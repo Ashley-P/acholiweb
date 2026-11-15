@@ -2,6 +2,10 @@
 
 Versions follow semantic versioning. During 0.x, minor versions introduce prototype capabilities and may change local interfaces/schema; patches fix behavior within that minor version. Schema migrations have their own integer version; the reset baseline has an independent semantic version.
 
+## 0.2.0 — 2026-11-15
+
+Combine relative search and selection, with explicit new-relative creation at the top. Reuse the full person form inside the relationship popup and atomically save the person and link. Show status/date fields only when relevant to spouse relationships. Retain existing authority, privacy, validation and draft protection. Richer discovery and profile cards remain future exploration. Baseline 1.0.0 and schema 1 are unchanged.
+
 ## 0.1.1 — 2026-11-15
 
 Add My profile between Overview and People & families, reusing the existing profile and permissions. Identity switching keeps My profile open for the selected member; following another person opens People & families, and viewing your own record highlights My profile.

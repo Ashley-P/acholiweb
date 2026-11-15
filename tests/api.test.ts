@@ -23,7 +23,7 @@ describe('local registry HTTP interface', () => {
     const { app } = fixture();
     const response = await app.inject({ url: '/api/bootstrap' });
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({ version: '0.1.1', baselineVersion: '1.0.0', counts: { people: 500 } });
+    expect(response.json()).toMatchObject({ version: '0.2.0', baselineVersion: '1.0.0', counts: { people: 500 } });
     expect(response.json().accounts.map((account: { id: string }) => account.id)).toEqual(expect.arrayContaining(['a-review', 'a-steward', 'a-admin', 'a-basic', 'a-requester']));
   });
   it('rejects cross-origin demo mutations and never caches actor-specific responses', async () => {

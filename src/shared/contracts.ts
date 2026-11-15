@@ -1,4 +1,4 @@
-export const APP_VERSION = '0.1.1';
+export const APP_VERSION = '0.2.0';
 export const BASELINE_VERSION = '1.0.0';
 export type RestrictedField = 'email' | 'phone' | 'identity';
 export interface Account { id: string; personId: string; label: string; admin: boolean; subscriber: boolean; scenario: string | null }
@@ -6,6 +6,9 @@ export interface PersonInput { displayName: string; birthYear: number | null; is
 export interface Person { id: string; displayName: string; identityHidden: boolean; birthYear?: number | null; isChild?: boolean; residence?: string; homeArea?: string; birthplace?: string; email?: string; phone?: string; accountId: string | null; stewardId?: string | null; skills?: string[]; available?: boolean; canEdit: boolean; restricted: RestrictedField[] }
 export interface Relationship { id: string; type: 'parent' | 'spouse'; fromId: string; toId: string; status: 'current' | 'past'; startDate: string | null; endDate: string | null }
 export type RelationshipInput = Omit<Relationship, 'id'>;
+export type RelativeKind = 'parent' | 'child' | 'spouse';
+export interface NewRelativeInput { kind: RelativeKind; person: PersonInput; status: 'current' | 'past'; startDate: string | null; endDate: string | null }
+export interface CreatedRelative { person: Person; relationship: Relationship }
 export interface AccessRequest { id: string; personId: string; personLabel: string; requesterId: string; requesterLabel: string; field: RestrictedField; reason: string; status: 'pending' | 'approved' | 'denied' | 'revoked'; canDecide: boolean }
 export interface BusinessInput { name: string; category: string; description: string; location: string; available: boolean }
 export interface Business extends BusinessInput { id: string; managerId: string; managerLabel: string; canEdit: boolean }

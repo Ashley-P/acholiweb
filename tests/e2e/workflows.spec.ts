@@ -185,7 +185,8 @@ test('family links reference shared people and reject a cross-account edit visib
   await page.getByRole('button', { name: /Add relationship/ }).click();
   const relationship = page.getByRole('dialog', { name: 'Add a family relationship' });
   await relationship.getByRole('combobox', { name: 'Relationship to Henry Otim', exact: true }).selectOption('child');
-  await relationship.getByRole('combobox', { name: 'Relative', exact: true }).selectOption(created.id);
+  await relationship.getByRole('combobox', { name: 'Find a relative', exact: true }).fill('E2E Family Child');
+  await relationship.getByRole('option').filter({ hasText: created.id }).click();
   await relationship.getByRole('button', { name: 'Add relationship', exact: true }).click();
   await expect(relationship).not.toBeVisible();
   await page.locator('.family-panel').getByRole('button', { name: /E2E Family Child/ }).click();
@@ -195,10 +196,11 @@ test('family links reference shared people and reject a cross-account edit visib
   await parents.getByRole('button', { name: /Henry Otim/ }).click();
   await page.getByRole('button', { name: /Add relationship/ }).click();
   await relationship.getByRole('combobox', { name: 'Relationship to Henry Otim', exact: true }).selectOption('child');
-  await relationship.getByRole('combobox', { name: 'Relative', exact: true }).selectOption('p004');
+  await relationship.getByRole('combobox', { name: 'Find a relative', exact: true }).fill('Ruth Akello');
+  await relationship.getByRole('option').filter({ hasText: 'p004' }).click();
   await relationship.getByRole('button', { name: 'Add relationship', exact: true }).click();
   await expect(relationship.getByRole('alert')).toContainText('This record belongs to another account or steward.');
-  await expect(relationship.getByRole('combobox', { name: 'Relative', exact: true })).toHaveValue('p004');
+  await expect(relationship.getByText(/^Selected:/)).toContainText('p004');
   await page.screenshot({ path: '.scratch/captures/family-authority.png', fullPage: true });
   page.once('dialog', dialog => dialog.accept());
   await relationship.getByRole('button', { name: 'Close dialog', exact: true }).click();

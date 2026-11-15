@@ -43,6 +43,7 @@ export function createApp(options: { dbPath?: string } = {}) {
     routes.get<{ Querystring: { q?: string } }>('/people', async request => registry.people(actor(request), search(request.query.q)));
     routes.get<{ Params: { id: string } }>('/people/:id', async request => registry.person(actor(request), request.params.id));
     routes.post('/people', async (request, reply) => reply.code(201).send(registry.createPerson(actor(request), request.body)));
+    routes.post<{ Params: { id: string } }>('/people/:id/relatives', async (request, reply) => reply.code(201).send(registry.createRelative(actor(request), request.params.id, request.body)));
     routes.patch<{ Params: { id: string } }>('/people/:id', async request => registry.updatePerson(actor(request), request.params.id, request.body));
     routes.post('/accounts', async (request, reply) => reply.code(201).send(registry.createAccount(actor(request), request.body)));
     routes.patch<{ Params: { id: string } }>('/accounts/:id/subscription', async request => registry.subscription(actor(request), request.params.id, request.body));

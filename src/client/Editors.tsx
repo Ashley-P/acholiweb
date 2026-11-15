@@ -1,22 +1,12 @@
 import { useRef, useState } from 'react';
 import { BUSINESS_CATEGORIES } from '../shared/catalogue';
-import type { Account, BusinessInput, Person, RelationshipInput } from '../shared/contracts';
+import type { Account, BusinessInput, Person } from '../shared/contracts';
 import { request, useResource } from './api';
 import { Badge, Modal, MutationForm, PersonFields, formText, personFromForm } from './ui';
-import type { Editor, PageProps } from './types';
+import type { EditorProps } from './types';
+import { RelationshipEditor } from './RelationshipEditor';
 
-interface Props extends PageProps {
-  editor: Editor;
-  dirty: boolean;
-  busy: boolean;
-  onDirty: () => void;
-  onBusy: (busy: boolean) => void;
-  close: () => void;
-  saved: () => void;
-  switchActor: (actor: string) => void;
-}
-
-export function Editors(props: Props) {
+export function Editors(props: EditorProps) {
   const { editor, actor, bootstrap, dirty, busy, onDirty, onBusy, close, saved } = props;
   const common = { onDirty, onBusy, onSaved: saved };
   if (editor.kind === 'person') return <Modal title={editor.person ? 'Edit person' : 'Add a person'} onClose={close} dirty={dirty} busy={busy}><MutationForm {...common} submitLabel={editor.person ? 'Save person' : 'Add person'} onSave={async form => { const payload = personFromForm(form); await request(actor, editor.person ? `/people/${editor.person.id}` : '/people', editor.person ? 'PATCH' : 'POST', payload); }}><p className="form-intro">{editor.person ? 'Update this shared record. Searches and views will use the saved information.' : 'Add an invented person. You will steward the record until an account is linked.'}</p><PersonFields person={editor.person} places={bootstrap.places} /></MutationForm></Modal>;
@@ -29,7 +19,7 @@ export function Editors(props: Props) {
   return <Modal title="Reset the complete demo" onClose={close} dirty={dirty} busy={busy}><MutationForm {...common} submitLabel="Restore original baseline" onSave={async form => { await request(actor, '/reset', 'POST', { confirmation: formText(form, 'confirmation') }); }}><p className="form-intro"><b>This removes all experimental changes.</b> People, relationships, accounts, stewardship, professional and business records, requests, grants and subscriptions return to the original 500-person baseline.</p><p>Normal restarts preserve your edits. Use reset only when you want a fresh demonstration.</p><label>Type RESET to confirm<input name="confirmation" required pattern="RESET" autoComplete="off" placeholder="RESET" /></label><p className="help-text">Seed baseline {bootstrap.baselineVersion}. There is no undo.</p></MutationForm></Modal>;
 }
 
-function AccountEditor(props: Props) {
+function AccountEditor(props: EditorProps) {
   const { actor, bootstrap, editor, dirty, busy, close, onDirty, onBusy, switchActor } = props;
   const existing = editor.kind === 'account' ? editor.person : undefined;
   const [mode, setMode] = useState<'new' | 'existing'>(existing ? 'existing' : 'new');
@@ -45,19 +35,7 @@ function AccountEditor(props: Props) {
   </MutationForm></Modal>;
 }
 
-function RelationshipEditor(props: Props & { person: Person }) {
-  const { actor, bootstrap, dirty, busy, close, onDirty, onBusy, saved, person } = props;
-  const [search, setSearch] = useState('');
-  const [kind, setKind] = useState('parent');
-  const people = useResource<Person[]>(actor, `/people?q=${encodeURIComponent(search)}`);
-  return <Modal title="Add a family relationship" onClose={close} dirty={dirty} busy={busy}><MutationForm onDirty={onDirty} onBusy={onBusy} onSaved={saved} submitLabel="Add relationship" onSave={async form => {
-    const relativeId = formText(form, 'relativeId');
-    const payload: RelationshipInput = { type: kind === 'spouse' ? 'spouse' : 'parent', fromId: kind === 'parent' ? relativeId : person.id, toId: kind === 'parent' ? person.id : relativeId, status: formText(form, 'status') as 'current' | 'past', startDate: formText(form, 'startDate') || null, endDate: formText(form, 'endDate') || null };
-    await request(actor, '/relationships', 'POST', payload);
-  }}><p className="form-intro">Connect an existing shared person to <b>{person.displayName}</b>. Create an incomplete person record first if a relative is not yet listed.</p><label>Relationship to {person.displayName}<select value={kind} onChange={event => setKind(event.target.value)}><option value="parent">Parent of this person</option><option value="child">Child of this person</option><option value="spouse">Spouse of this person</option></select></label><label>Find a relative<input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search name, place or skill…" /></label><label>Relative<select name="relativeId" required defaultValue=""><option value="" disabled>Choose a person</option>{people.data?.filter(item => item.id !== person.id).map(item => <option key={item.id} value={item.id}>{item.displayName} · {item.id}{!item.canEdit && !bootstrap.actor.admin ? ' · administrator required' : ''}</option>)}</select></label>{people.error && <p className="error" role="alert">{people.error}</p>}<label>Relationship status<select name="status" defaultValue="current"><option value="current">Current</option>{kind === 'spouse' && <option value="past">Past</option>}</select></label><div className="form-grid"><label>Start date <span className="optional">optional</span><input type="date" name="startDate" /></label><label>End date <span className="optional">optional</span><input type="date" name="endDate" /></label></div><p className="help-text">Parents and children do not need a recorded marriage. Changes outside your editing authority require the demo administrator.</p></MutationForm></Modal>;
-}
-
-function BusinessEditor(props: Props) {
+function BusinessEditor(props: EditorProps) {
   const { actor, editor, dirty, busy, close, onDirty, onBusy, saved } = props;
   const business = editor.kind === 'business' ? editor.business : undefined;
   const [description, setDescription] = useState(business?.description || '');

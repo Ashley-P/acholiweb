@@ -7,6 +7,7 @@ HTTP routes return plain JSON objects/arrays (errors: {error: string}).
 - GET /api/health -> {version}; GET /api/bootstrap -> Bootstrap.
 - GET /api/people?q= -> Person[]; GET /api/people/:id -> Person.
 - POST /api/people PersonInput -> Person (creator steward); PATCH /api/people/:id partial PersonInput -> Person.
+- POST /api/people/:id/relatives {kind:'parent'|'child'|'spouse',person:PersonInput,status,startDate,endDate} -> {person,relationship}. The route anchors on :id and saves the new person and link in one transaction. Both endpoints require editing authority; the creator stewards the new accountless person. Parent/child creation here requires current status without dates. Existing /relationships remains compatible with earlier metadata.
 - POST /api/accounts {personId} or {person: PersonInput} -> Account. Existing person must be accountless. The new account takes control; the operator can then switch to it.
 - PATCH /api/accounts/:id/subscription {subscriber:boolean} -> Account (self/admin).
 - PATCH /api/people/:id/steward {stewardId} -> Person (admin, accountless only).

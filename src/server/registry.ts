@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
+import type { CreatedRelative } from '../shared/contracts';
 import { APP_VERSION, BASELINE_VERSION, type Account, type Person, type PersonInput, type Relationship, type AccessRequest, type RestrictedField, type Business, type BusinessInput, type Family, type Insights, type Bootstrap } from '../shared/contracts';
 import { openDatabase, resetDatabase, transaction, PLACES } from './database';
 import { boolean, date, fail, keys, object, text } from './validation';
@@ -129,6 +130,27 @@ export class Registry {
   }
   private relation(row: RelationshipRow): Relationship { return { id: row.id, type: row.type, fromId: row.from_id, toId: row.to_id, status: row.status, startDate: row.start_date, endDate: row.end_date }; }
   addRelationship(actor: AccountRow, value: unknown): Relationship {
+    return transaction(this.db, () => this.insertRelationship(actor, value));
+  }
+  createRelative(actor: AccountRow, personId: string, value: unknown): CreatedRelative {
+    const anchor = this.personRow(personId);
+    this.editable(actor, anchor);
+    const body = object(value); keys(body, ['kind', 'person', 'status', 'startDate', 'endDate']);
+    if (body.kind !== 'parent' && body.kind !== 'child' && body.kind !== 'spouse') fail(400, 'Choose parent, child or spouse.');
+    if (body.kind !== 'spouse' && (body.startDate != null && body.startDate !== '' || body.endDate != null && body.endDate !== '')) fail(400, 'Parent and child links in this flow do not use dates.');
+    const input = this.personInput(body.person);
+    return transaction(this.db, () => {
+      const relativeId = this.insertPerson(actor, input);
+      const relationship = this.insertRelationship(actor, {
+        type: body.kind === 'spouse' ? 'spouse' : 'parent',
+        fromId: body.kind === 'parent' ? relativeId : anchor.id,
+        toId: body.kind === 'parent' ? anchor.id : relativeId,
+        status: body.status, startDate: body.startDate, endDate: body.endDate,
+      });
+      return { person: this.person(actor, relativeId), relationship };
+    });
+  }
+  private insertRelationship(actor: AccountRow, value: unknown): Relationship {
     const body = object(value); keys(body, ['type', 'fromId', 'toId', 'status', 'startDate', 'endDate']);
     if (body.type !== 'parent' && body.type !== 'spouse') fail(400, 'Choose parent or spouse relationship.');
     if (body.status !== 'current' && body.status !== 'past') fail(400, 'Choose current or past status.');
@@ -154,14 +176,12 @@ export class Registry {
       if (ancestor) fail(400, 'A spouse cannot be a direct ancestor or descendant.');
     }
     const relationId = id('relationship');
-    transaction(this.db, () => {
-      this.run('INSERT INTO relationships(id,type,from_id,to_id,status,start_date,end_date) VALUES(?,?,?,?,?,?,?)', relationId, body.type as string, from.id, to.id, body.status as string, start, end);
-      if (body.type === 'parent') {
-        const invalidSpouse = this.one(`${ancestry} SELECT s.id FROM relationships s JOIN descendants d ON (s.from_id=d.root AND s.to_id=d.id) OR (s.to_id=d.root AND s.from_id=d.id) WHERE s.type='spouse' LIMIT 1`);
-        if (invalidSpouse) fail(400, 'This ancestry link would make existing spouses ancestors or descendants.');
-      }
-      if (body.type === 'parent' && to.birth_year === null) this.run('UPDATE people SET is_child=1 WHERE id=?', to.id);
-    });
+    this.run('INSERT INTO relationships(id,type,from_id,to_id,status,start_date,end_date) VALUES(?,?,?,?,?,?,?)', relationId, body.type as string, from.id, to.id, body.status as string, start, end);
+    if (body.type === 'parent') {
+      const invalidSpouse = this.one(`${ancestry} SELECT s.id FROM relationships s JOIN descendants d ON (s.from_id=d.root AND s.to_id=d.id) OR (s.to_id=d.root AND s.from_id=d.id) WHERE s.type='spouse' LIMIT 1`);
+      if (invalidSpouse) fail(400, 'This ancestry link would make existing spouses ancestors or descendants.');
+    }
+    if (body.type === 'parent' && to.birth_year === null) this.run('UPDATE people SET is_child=1 WHERE id=?', to.id);
     return this.relation(this.one<RelationshipRow>('SELECT * FROM relationships WHERE id=?', relationId)!);
   }
   deleteRelationship(actor: AccountRow, relationshipId: string): {ok:true} {

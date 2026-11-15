@@ -21,3 +21,14 @@ export interface PageProps {
   edit: (editor: Editor) => void;
   changed: (message?: string) => void;
 }
+
+export interface EditorProps extends PageProps {
+  editor: Editor;
+  dirty: boolean;
+  busy: boolean;
+  onDirty: () => void;
+  onBusy: (busy: boolean) => void;
+  close: () => void;
+  saved: () => void;
+  switchActor: (actor: string) => void;
+}
