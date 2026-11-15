@@ -1,6 +1,6 @@
 import type { Bootstrap, Business, Person, RestrictedField } from '../shared/contracts';
 
-export type Section = 'overview' | 'people' | 'work' | 'requests' | 'admin';
+export type Section = 'overview' | 'profile' | 'people' | 'work' | 'requests' | 'admin';
 export interface PlaceFacet { field: 'residence' | 'homeArea'; value: string }
 export interface WorkFacet { field: 'skill' | 'category'; value: string }
 export type Editor =

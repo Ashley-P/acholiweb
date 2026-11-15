@@ -22,7 +22,7 @@ export function People(props: PageProps & { personId?: string; query: string; se
   </>;
 }
 
-function Profile(props: PageProps & { personId: string; back: () => void }) {
+export function Profile(props: PageProps & { personId: string; back: () => void }) {
   const { actor, revision, personId, bootstrap, edit, openPerson, changed } = props;
   const personState = useResource<Person>(actor, `/people/${personId}`, revision);
   const familyState = useResource<Family>(actor, `/family/${personId}`, revision);

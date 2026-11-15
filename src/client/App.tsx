@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import type { Bootstrap } from '../shared/contracts';
+import { APP_VERSION, type Bootstrap } from '../shared/contracts';
 import { request, useResource } from './api';
 import { Avatar, Badge, State } from './ui';
 import { Overview } from './Overview';
-import { People } from './People';
+import { People, Profile } from './People';
 import { Work } from './Work';
 import { Requests } from './Requests';
 import { Editors } from './Editors';
@@ -11,6 +11,7 @@ import type { Editor, PageProps, PlaceFacet, Section, WorkFacet } from './types'
 
 const navigation: { id: Section; label: string; symbol: string; subtitle: string }[] = [
   { id: 'overview', label: 'Overview', symbol: '◈', subtitle: 'Your community at a glance' },
+  { id: 'profile', label: 'My profile', symbol: '◉', subtitle: 'Your details and family connections' },
   { id: 'people', label: 'People & families', symbol: '♧', subtitle: 'Find people. Explore shared connections.' },
   { id: 'work', label: 'Skills & businesses', symbol: '▦', subtitle: 'Discover skills and local enterprise' },
   { id: 'requests', label: 'Access requests', symbol: '◇', subtitle: 'Specific information. Shared by choice.' },
@@ -60,7 +61,7 @@ export function App() {
   }
   function switchActor(next: string) {
     if (!guard()) return;
-    setActor(next); setPersonId(undefined); setSection('overview'); setActionError('');
+    setActor(next); setPersonId(undefined); setSection(current => current === 'profile' ? 'profile' : 'overview'); setActionError('');
     try { localStorage.setItem('acholiweb.actor', next); } catch { /* Actor remains usable for this tab. */ }
   }
   function changed(message = 'Changes saved.') { setRevision(value => value + 1); setNotice(message); }
@@ -69,7 +70,12 @@ export function App() {
     try { localStorage.setItem('acholiweb.actor', next); } catch { /* The new actor still works for this tab. */ }
     changed('Account created. You are now reviewing as the new member.');
   }
-  function openPerson(id: string) { if (guard()) { setPersonId(id); setSection('people'); } }
+  function openPerson(id: string) {
+    if (!guard()) return;
+    const ownProfile = id === bootstrap?.actor.personId;
+    setPersonId(ownProfile ? undefined : id);
+    setSection(ownProfile ? 'profile' : 'people');
+  }
   const active = navigation.find(item => item.id === section)!;
   const pageProps: PageProps | undefined = bootstrap ? { actor, revision, bootstrap, openPerson, edit: next => { setEditor(next); setDirty(false); setActionError(''); }, changed } : undefined;
 
@@ -87,7 +93,7 @@ export function App() {
       <a className="brand" href="#" onClick={event => { event.preventDefault(); navigate('overview'); }}><span className="brand-mark" aria-hidden="true">a<span>·</span></span><span>AcholiWeb<small>PEOPLE · FAMILY · OPPORTUNITY</small></span></a>
       <div className="rail-caption">EXPLORE YOUR COMMUNITY</div>
       <nav aria-label="Main navigation">{navigation.filter(item => item.id !== 'admin' || bootstrap?.actor.admin).map(item => <button key={item.id} className="nav-link" aria-current={section === item.id ? 'page' : undefined} onClick={() => navigate(item.id)}><span aria-hidden="true">{item.symbol}</span>{item.label}{section === item.id && <i aria-hidden="true" />}</button>)}</nav>
-      <div className="rail-bottom"><span className="local-dot" /> Local demonstration<p>Invented people. Real connections<br />between shared records.</p><small>PROTOTYPE {bootstrap?.version || '0.1.0'}</small></div>
+      <div className="rail-bottom"><span className="local-dot" /> Local demonstration<p>Invented people. Real connections<br />between shared records.</p><small>PROTOTYPE {bootstrap?.version || APP_VERSION}</small></div>
     </aside>
     <div className="workspace">
       <header className="topbar"><div className="breadcrumb">Community registry <span>/</span> <strong>{active.label}</strong></div><Badge tone="gold">SYNTHETIC DATA</Badge></header>
@@ -98,6 +104,7 @@ export function App() {
         <State loading={resource.loading} error={resource.error}>
           {bootstrap && pageProps && <div key={actor} className="page-content">
             {section === 'overview' && <Overview {...pageProps} switchActor={switchActor} browsePlace={(field, value) => { navigate('people'); setQuery(''); setPlaceFacet({ field, value }); }} browseWork={(field, value) => { navigate('work'); setWorkQuery(''); setWorkFacet({ field, value }); }} />}
+            {section === 'profile' && <Profile {...pageProps} personId={bootstrap.actor.personId} back={() => navigate('people')} />}
             {section === 'people' && <People {...pageProps} personId={personId} query={query} setQuery={setQuery} facet={placeFacet} clearFacet={() => setPlaceFacet(undefined)} back={() => setPersonId(undefined)} />}
             {section === 'work' && <Work {...pageProps} query={workQuery} setQuery={setWorkQuery} facet={workFacet} clearFacet={() => setWorkFacet(undefined)} />}
             {section === 'requests' && <Requests {...pageProps} />}

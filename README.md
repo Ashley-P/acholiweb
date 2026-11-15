@@ -1,6 +1,6 @@
 # AcholiWeb
 
-A locally runnable community-registry prototype for stakeholder feedback. All people, businesses and contacts are synthetic. Application version **0.1.0**, baseline **1.0.0**, SQLite schema **1**.
+A locally runnable community-registry prototype for stakeholder feedback. All people, businesses and contacts are synthetic. Application version **0.1.1**, baseline **1.0.0**, SQLite schema **1**.
 
 ## Requirements and setup
 
@@ -20,6 +20,8 @@ The database is created on first startup at `data/acholiweb.sqlite`. Ordinary re
 ## Trying the prototype
 
 The **Demo identity** control switches the acting member. Curated accounts demonstrate multiple spouses, stewardship, a non-subscriber with saved records, a requester and an administrator. Switching identities simulates account permissions; it does not authenticate the operator.
+
+**My profile**, below Overview, opens the acting member's existing personal/contact details and family explorer. It stays open for the new member when switching demo identities there; identity switching elsewhere returns to Overview. Following a relative opens People & families, and My profile takes you back to your own record.
 
 - Explore shared people and families; create a person, edit an authorized record, or add explicit parent/spouse links. A person can exist without an account. Missing relatives remain unrecorded rather than becoming fabricated people.
 - Create an account by linking an accountless person or creating a minimal new person. The new account takes control of that record. This is an intentional demo shortcut, without identity verification or a claim-approval workflow.
