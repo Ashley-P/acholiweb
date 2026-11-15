@@ -1,0 +1,49 @@
+# AcholiWeb
+
+A locally runnable community-registry prototype for stakeholder feedback. All people, businesses and contacts are synthetic. Application version **0.1.0**, baseline **1.0.0**, SQLite schema **1**.
+
+## Requirements and setup
+
+Use Node **24.14 or later in the 24.x line**, with npm. Node's built-in SQLite driver is experimental; its startup warning is expected. No database server, cloud account, API key or paid runtime service is required. Initial dependency/browser downloads require internet access; normal operation does not.
+
+```powershell
+npm ci
+npx playwright install chromium
+npm run build
+npm start
+```
+
+Open **http://127.0.0.1:3001** in your browser. `npm start` serves both the built interface and backend from this address. Build again after interface changes. For development, `npm run dev` runs Vite at **http://127.0.0.1:5173** and the backend at port **3001**; stop both with Ctrl+C. The launcher does not open a browser window.
+
+The database is created on first startup at `data/acholiweb.sqlite`. Ordinary restarts preserve edits. Only one backend can open a given database: stop it before opening that file in another tool or making a file backup. File-backed storage uses exclusive WAL with full synchronization; network shares are unsupported. `DB_PATH` can select another local database and `PORT` another backend port; the Vite development proxy expects port 3001. The default listener is loopback. Keep the prototype on the local computer.
+
+## Trying the prototype
+
+The **Demo identity** control switches the acting member. Curated accounts demonstrate multiple spouses, stewardship, a non-subscriber with saved records, a requester and an administrator. Switching identities simulates account permissions; it does not authenticate the operator.
+
+- Explore shared people and families; create a person, edit an authorized record, or add explicit parent/spouse links. A person can exist without an account. Missing relatives remain unrecorded rather than becoming fabricated people.
+- Create an account by linking an accountless person or creating a minimal new person. The new account takes control of that record. This is an intentional demo shortcut, without identity verification or a claim-approval workflow.
+- Request individual restricted fields. Switch to the account holder or steward to approve/deny; approved grants can be revoked. Minor identities use placeholders unless visible to that account. Birth-year-only ages are treated conservatively.
+- Browse professional skills and businesses as any member. Toggle the simulated subscription to create/edit authorized professional or business records. Turning it off preserves read access to saved owned records.
+- Compare current residence and home areas, explore skill/business breakdowns and recenter the family explorer on another person. These views derive from persisted, actor-visible records.
+
+To restore the versioned starting state, switch to **Alex Okello — administrator**, open **Demo administration**, choose **Reset demo** and complete the confirmation. This restores all 500 people, accounts, stewardship, relationships, professional/business records, requests and grants. New accounts and experimental edits disappear. Reset is an explicit action, never part of ordinary startup.
+
+## Checks
+
+```powershell
+npm run typecheck
+npm test
+npm run build
+npm run test:e2e
+```
+
+`npm run check` runs those checks in order. Vitest tests use isolated file-backed SQLite databases. Playwright runs Chromium **headless**, with a separate disposable database on port4173, and never uses `data/acholiweb.sqlite`. It refuses to reuse an existing server on that port. No visible window or HTML-report popup is launched. Run the build before browser checks. The suite removes normal test databases; interrupted runs may leave ignored `.scratch/browser-*` directories.
+
+See `docs/verification/completion.md` for actual results and remaining review. Automated checks and screenshots do not establish human usability, aesthetic acceptance, cultural representativeness or production security certification.
+
+## Design and limits
+
+React/Vite renders the interface; Fastify owns every mutation, permission decision and sanitized response. A registry module contains shared-record behavior and SQLite queries. SQL files in `migrations/` are applied transactionally; databases with newer schemas are rejected. The synthetic generator is deterministic and independent of display names. See `docs/seed-baseline.md`, `GLOSSARY.md` and `docs/adr/`.
+
+The authoritative design is **Design Handoff — AcholiWeb Local Prototype** in the attached Obsidian project folder. The supplied HTML and SRS are references. `docs/reference-departures.md` records the reduced field set and shortcuts. Hosting, real personal data, production authentication, live payments, files/BOQ libraries, AI/voice, staff HR, shared business editing, availability calendars, grant expiry and history are outside this milestone.

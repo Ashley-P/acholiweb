@@ -1,0 +1,113 @@
+import { useEffect, useState } from 'react';
+import type { Bootstrap } from '../shared/contracts';
+import { request, useResource } from './api';
+import { Avatar, Badge, State } from './ui';
+import { Overview } from './Overview';
+import { People } from './People';
+import { Work } from './Work';
+import { Requests } from './Requests';
+import { Editors } from './Editors';
+import type { Editor, PageProps, PlaceFacet, Section, WorkFacet } from './types';
+
+const navigation: { id: Section; label: string; symbol: string; subtitle: string }[] = [
+  { id: 'overview', label: 'Overview', symbol: '◈', subtitle: 'Your community at a glance' },
+  { id: 'people', label: 'People & families', symbol: '♧', subtitle: 'Find people. Explore shared connections.' },
+  { id: 'work', label: 'Skills & businesses', symbol: '▦', subtitle: 'Discover skills and local enterprise' },
+  { id: 'requests', label: 'Access requests', symbol: '◇', subtitle: 'Specific information. Shared by choice.' },
+  { id: 'admin', label: 'Demo administration', symbol: '⚙', subtitle: 'Review the local demonstration' },
+];
+
+function initialActor() {
+  try { return localStorage.getItem('acholiweb.actor') || 'a-review'; } catch { return 'a-review'; }
+}
+
+export function App() {
+  const [actor, setActor] = useState(initialActor);
+  const [revision, setRevision] = useState(0);
+  const [section, setSection] = useState<Section>('overview');
+  const [personId, setPersonId] = useState<string>();
+  const [query, setQuery] = useState('');
+  const [placeFacet, setPlaceFacet] = useState<PlaceFacet>();
+  const [workQuery, setWorkQuery] = useState('');
+  const [workFacet, setWorkFacet] = useState<WorkFacet>();
+  const [editor, setEditor] = useState<Editor>();
+  const [dirty, setDirty] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [actionError, setActionError] = useState('');
+  const resource = useResource<Bootstrap>(actor, '/bootstrap', revision);
+  const bootstrap = resource.data;
+
+  useEffect(() => {
+    if (!dirty) return;
+    const beforeUnload = (event: BeforeUnloadEvent) => { event.preventDefault(); };
+    window.addEventListener('beforeunload', beforeUnload);
+    return () => window.removeEventListener('beforeunload', beforeUnload);
+  }, [dirty]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(''), 6000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  function guard() {
+    if (busy || (dirty && !window.confirm('Discard unsaved changes?'))) return false;
+    setEditor(undefined); setDirty(false); return true;
+  }
+  function navigate(next: Section) {
+    if (!guard()) return;
+    setSection(next); setPersonId(undefined); setActionError('');
+  }
+  function switchActor(next: string) {
+    if (!guard()) return;
+    setActor(next); setPersonId(undefined); setSection('overview'); setActionError('');
+    try { localStorage.setItem('acholiweb.actor', next); } catch { /* Actor remains usable for this tab. */ }
+  }
+  function changed(message = 'Changes saved.') { setRevision(value => value + 1); setNotice(message); }
+  function accountCreated(next: string) {
+    setEditor(undefined); setDirty(false); setActor(next); setPersonId(undefined); setSection('overview');
+    try { localStorage.setItem('acholiweb.actor', next); } catch { /* The new actor still works for this tab. */ }
+    changed('Account created. You are now reviewing as the new member.');
+  }
+  function openPerson(id: string) { if (guard()) { setPersonId(id); setSection('people'); } }
+  const active = navigation.find(item => item.id === section)!;
+  const pageProps: PageProps | undefined = bootstrap ? { actor, revision, bootstrap, openPerson, edit: next => { setEditor(next); setDirty(false); setActionError(''); }, changed } : undefined;
+
+  async function toggleSubscription() {
+    if (!bootstrap || !guard()) return;
+    setBusy(true); setActionError('');
+    try { await request(actor, `/accounts/${actor}/subscription`, 'PATCH', { subscriber: !bootstrap.actor.subscriber }); changed('Demo subscription updated. Your saved records remain available.'); }
+    catch (error) { setActionError(error instanceof Error ? error.message : 'Unable to update subscription.'); }
+    finally { setBusy(false); }
+  }
+
+  return <div className="app-shell">
+    <a className="skip-link" href="#main">Skip to content</a>
+    <aside className="rail">
+      <a className="brand" href="#" onClick={event => { event.preventDefault(); navigate('overview'); }}><span className="brand-mark" aria-hidden="true">a<span>·</span></span><span>AcholiWeb<small>PEOPLE · FAMILY · OPPORTUNITY</small></span></a>
+      <div className="rail-caption">EXPLORE YOUR COMMUNITY</div>
+      <nav aria-label="Main navigation">{navigation.filter(item => item.id !== 'admin' || bootstrap?.actor.admin).map(item => <button key={item.id} className="nav-link" aria-current={section === item.id ? 'page' : undefined} onClick={() => navigate(item.id)}><span aria-hidden="true">{item.symbol}</span>{item.label}{section === item.id && <i aria-hidden="true" />}</button>)}</nav>
+      <div className="rail-bottom"><span className="local-dot" /> Local demonstration<p>Invented people. Real connections<br />between shared records.</p><small>PROTOTYPE {bootstrap?.version || '0.1.0'}</small></div>
+    </aside>
+    <div className="workspace">
+      <header className="topbar"><div className="breadcrumb">Community registry <span>/</span> <strong>{active.label}</strong></div><Badge tone="gold">SYNTHETIC DATA</Badge></header>
+      <div className="identity-bar"><span className="identity-caption">REVIEWING AS</span>{bootstrap && <Avatar name={bootstrap.actor.label} small />}<label className="actor-label"><span className="sr-only">Demo identity</span><select aria-label="Demo identity" value={actor} disabled={busy} onChange={event => switchActor(event.target.value)}>{bootstrap ? <>{bootstrap.accounts.filter(account => account.scenario).length > 0 && <optgroup label="Curated review scenarios">{bootstrap.accounts.filter(account => account.scenario).map(account => <option key={account.id} value={account.id}>{account.label} — {account.scenario}</option>)}</optgroup>}<optgroup label="Other member accounts">{bootstrap.accounts.filter(account => !account.scenario).map(account => <option key={account.id} value={account.id}>{account.label}</option>)}</optgroup></> : <option value={actor}>Loading demo identity…</option>}</select></label>{bootstrap && <><button className={`subscription-switch ${bootstrap.actor.subscriber ? 'on' : ''}`} disabled={busy} onClick={toggleSubscription} aria-label={bootstrap.actor.subscriber ? 'Turn demo subscription off' : 'Turn demo subscription on'}><span aria-hidden="true">●</span> {bootstrap.actor.subscriber ? 'Subscriber' : 'Free member'} <small>demo</small></button><button className="text-button" onClick={() => pageProps?.edit({ kind: 'account' })}>Create account <span aria-hidden="true">↗</span></button></>}</div>
+      <main id="main" tabIndex={-1}>
+        {actionError && <p className="error" role="alert">{actionError}</p>}
+        {resource.error && <p className="help-text">If a reset removed this demo account, <button className="text-button" onClick={() => switchActor('a-review')}>return to the original review identity</button>.</p>}
+        <State loading={resource.loading} error={resource.error}>
+          {bootstrap && pageProps && <div key={actor} className="page-content">
+            {section === 'overview' && <Overview {...pageProps} switchActor={switchActor} browsePlace={(field, value) => { navigate('people'); setQuery(''); setPlaceFacet({ field, value }); }} browseWork={(field, value) => { navigate('work'); setWorkQuery(''); setWorkFacet({ field, value }); }} />}
+            {section === 'people' && <People {...pageProps} personId={personId} query={query} setQuery={setQuery} facet={placeFacet} clearFacet={() => setPlaceFacet(undefined)} back={() => setPersonId(undefined)} />}
+            {section === 'work' && <Work {...pageProps} query={workQuery} setQuery={setWorkQuery} facet={workFacet} clearFacet={() => setWorkFacet(undefined)} />}
+            {section === 'requests' && <Requests {...pageProps} />}
+            {section === 'admin' && <><div className="page-heading"><div><span className="eyebrow">DEMO TOOLS</span><h1>Demo administration</h1><p>Review records, reassign stewardship, or restore the original baseline.</p></div></div><div className="two-columns"><section className="panel"><h2>Record stewardship</h2><p>Open a person without an account from the directory to assign their record steward. Account holders control their own records.</p><button className="button secondary" onClick={() => navigate('people')}>Browse people</button></section><section className="panel danger-panel"><h2>Restore the starting point</h2><p>Reset removes all experimental changes, new accounts, requests and grants. The original 500-person baseline is restored.</p><p className="help-text">Baseline version {bootstrap.baselineVersion}</p><button className="button danger" onClick={() => pageProps.edit({ kind: 'reset' })}>Reset demo</button></section></div></>}
+          </div>}
+        </State>
+        <footer className="page-footer"><span>AcholiWeb · Local prototype</span><span>Synthetic demonstration data · No population estimates</span></footer>
+      </main>
+    </div>
+    <div className="toast" role="status" aria-live="polite">{notice && <span><span aria-hidden="true">✓</span> {notice}</span>}</div>
+    {editor && bootstrap && pageProps && <Editors key={`${actor}-${editor.kind}-${'person' in editor ? editor.person?.id || 'new' : 'business' in editor ? editor.business?.id || 'new' : ''}`} {...pageProps} editor={editor} dirty={dirty} busy={busy} onDirty={() => setDirty(true)} onBusy={setBusy} close={() => { setEditor(undefined); setDirty(false); }} saved={() => { setEditor(undefined); setDirty(false); changed(); }} switchActor={accountCreated} />}
+  </div>;
+}

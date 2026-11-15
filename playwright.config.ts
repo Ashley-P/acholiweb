@@ -1,0 +1,12 @@
+import { defineConfig } from '@playwright/test';
+
+export default defineConfig({
+  testDir: './tests/e2e',
+  fullyParallel: false,
+  workers: 1,
+  retries: 0,
+  globalTeardown: './scripts/browser-teardown.ts',
+  reporter: [['list'], ['json', { outputFile: 'test-results/results.json' }]],
+  use: { baseURL: 'http://127.0.0.1:4173', headless: true, viewport: { width: 1440, height: 1000 }, screenshot: 'only-on-failure', trace: 'retain-on-failure' },
+  webServer: { command: 'node --import tsx scripts/test-server.ts', url: 'http://127.0.0.1:4173/api/health', reuseExistingServer: false, timeout: 30000 },
+});

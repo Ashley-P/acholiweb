@@ -1,2 +1,13 @@
-# No generated outputs, dependency directories or local secret-file conventions
-# are established yet. Add specific rules when website tooling is selected.
+node_modules/
+dist/
+data/
+.scratch/
+test-results/
+playwright-report/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+.env
+.env.*
+!.env.example
+.~lock.*#
