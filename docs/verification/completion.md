@@ -1,8 +1,8 @@
 # AcholiWeb 0.1.0 verification
 
-15 November 2026, Europe/London. Application 0.1.0, baseline 1.0.0, SQLite schema 1. The approved local-prototype implementation is complete and automated verification passed. Independent standards/spec review follows this verification snapshot; its findings and any rechecks will be recorded in code-review.md.
+15 November 2026, Europe/London. Application 0.1.0, baseline 1.0.0, SQLite schema 1. The approved local-prototype implementation is complete and automated verification passed. Independent standards/spec review found three low-priority Standards observations and no Spec findings; all three observations were fixed and independently rechecked. No findings remain. See code-review.md.
 
-## Fresh complete run
+## Complete pre-review run
 
 `npm run check` exited 0 after:
 
@@ -14,6 +14,10 @@
 | Headless Playwright | 10 journeys passed; 29.1 seconds including setup/teardown. |
 
 Browser checks used the built interface, actual Fastify backend and isolated file-backed SQLite on E:. No test used the default user database. Chromium ran headless; no browser/report/trace window was opened. Final test-server cleanup completed and historical disposable browser/development databases were removed. Node's expected experimental SQLite warning and the test runner's color-environment warning are not new product failures.
+
+## Verification after review fixes
+
+Typechecking and the production build passed again. The 17 affected API/database-lifecycle checks passed; the previously passed development-proxy test was unaffected. All **11 headless browser journeys passed in 25.0 seconds**, including a new actual red-to-green regression for category suggestions feeding the existing business-sector aggregate. Independent source rechecks confirmed all three review findings resolved. No further application changes followed this verification.
 
 The dependency installation audit reported zero known vulnerabilities after replacing the initially flagged static-server/test-runner versions. The lockfile records the installed versions. This is an advisory result at installation time, not a permanent security guarantee.
 

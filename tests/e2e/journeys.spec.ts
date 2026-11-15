@@ -16,6 +16,23 @@ test('business-sector exploration opens the matching business directory', async 
   await expect(page.locator('.business-card').first()).toBeVisible();
 });
 
+test('suggested business sectors join the existing breakdown instead of splitting equivalent categories', async ({ page, request }) => {
+  const headers = { 'x-actor-id': 'a-review' };
+  const insights = await (await request.get('/api/insights', { headers })).json();
+  const before = insights.businesses.find((row: { label: string; count: number }) => row.label === 'Health and social services').count;
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Skills & businesses', exact: true }).click();
+  await page.getByRole('button', { name: /Add business/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add a business' });
+  const suggestion = await dialog.locator('datalist option[value^="Health"]').getAttribute('value');
+  await dialog.getByLabel('Business name').fill('Suggested-sector review fixture');
+  await dialog.getByLabel('Category').fill(suggestion!);
+  await dialog.getByRole('button', { name: 'Add business', exact: true }).click();
+  await expect(dialog).not.toBeVisible();
+  await page.getByRole('button', { name: 'Overview', exact: true }).click();
+  await expect(page.getByRole('button', { name: `Explore Health and social services, ${before + 1}`, exact: true })).toBeVisible();
+});
+
 test('geography drilldowns match their visible counts including unrecorded places', async ({ page, request }) => {
   const person = await request.post('/api/people', { headers: { 'x-actor-id': 'a-review' }, data: { displayName: 'Unrecorded residence fixture', birthYear: 1990 } });
   expect(person.ok()).toBeTruthy();

@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { BASELINE_VERSION } from '../shared/contracts.js';
+import { BUSINESS_CATEGORIES as categories } from '../shared/catalogue.js';
 
 // This is a fictional fixture distribution, not a population or naming model.
 // Typed geographic labels keep cities/towns distinct from namesake districts.
@@ -21,7 +22,6 @@ const components = [
 const givenNames = ['Alex', 'Grace', 'Henry', 'Ruth', 'Daniel', 'Esther', 'Sam', 'Rose', 'Peter', 'Joy', 'David', 'Anna'];
 const internationalNames = ['Morgan Ellis', 'Jordan Taylor', 'Camille Martin', 'Robin Fischer'];
 const skills = ['Produce trading', 'Tailoring', 'Mechanical repairs', 'Building work', 'Catering', 'Teaching', 'Nursing', 'Bookkeeping', 'Digital support', 'Farm supplies', 'Logistics', 'Language tutoring'];
-const categories = ['Trade', 'Manufacturing', 'Accommodation and food', 'Mechanical repairs', 'Business support', 'Construction', 'Finance', 'Health and social services', 'Education', 'Information and communication', 'Logistics', 'Agriculture'];
 
 interface SeedPerson {
   id: string;

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import { APP_VERSION, BASELINE_VERSION, type Account, type Person, type PersonInput, type Relationship, type AccessRequest, type RestrictedField, type Business, type BusinessInput, type Family, type Insights, type Bootstrap } from '../shared/contracts';
-import { openDatabase, resetDatabase, PLACES } from './database';
+import { openDatabase, resetDatabase, transaction, PLACES } from './database';
 import { boolean, date, fail, keys, object, text } from './validation';
 
 interface PersonRow { id: string; display_name: string; birth_year: number | null; is_child: number; residence: string; home_area: string; birthplace: string; email: string; phone: string; steward_id: string | null; account_id: string | null; skills: string | null; available: number | null }
@@ -10,6 +10,7 @@ interface RelationshipRow { id: string; type: 'parent' | 'spouse'; from_id: stri
 interface RequestRow { id: string; person_id: string; requester_id: string; field: RestrictedField; reason: string; status: AccessRequest['status'] }
 interface BusinessRow { id: string; manager_id: string; name: string; category: string; description: string; location: string; available: number }
 const peopleQuery = `SELECT p.*, a.id AS account_id, f.skills, f.available FROM people p LEFT JOIN accounts a ON a.person_id=p.id LEFT JOIN professions f ON f.person_id=p.id`;
+const ancestry = `WITH RECURSIVE descendants(root,id) AS (SELECT from_id,to_id FROM relationships WHERE type='parent' UNION SELECT d.root,r.to_id FROM descendants d JOIN relationships r ON r.from_id=d.id WHERE r.type='parent')`;
 const personFields = ['displayName', 'birthYear', 'isChild', 'residence', 'homeArea', 'birthplace', 'email', 'phone'];
 const businessFields = ['name', 'category', 'description', 'location', 'available'];
 const restrictedFields: RestrictedField[] = ['email', 'phone', 'identity'];
@@ -23,11 +24,6 @@ export class Registry {
   private all<T>(sql: string, ...parameters: SQLInputValue[]): T[] { return this.db.prepare(sql).all(...parameters) as unknown as T[]; }
   private one<T>(sql: string, ...parameters: SQLInputValue[]): T | undefined { return this.db.prepare(sql).get(...parameters) as unknown as T | undefined; }
   private run(sql: string, ...parameters: SQLInputValue[]) { return this.db.prepare(sql).run(...parameters); }
-  private transaction<T>(operation: () => T): T {
-    this.db.exec('BEGIN IMMEDIATE');
-    try { const result = operation(); this.db.exec('COMMIT'); return result; }
-    catch (error) { this.db.exec('ROLLBACK'); throw error; }
-  }
   actor(actorId: unknown): AccountRow {
     if (typeof actorId !== 'string') fail(401, 'Choose a valid demo account.');
     const actor = this.one<AccountRow>('SELECT * FROM accounts WHERE id=?', actorId);
@@ -103,7 +99,7 @@ export class Registry {
   createAccount(actor: AccountRow, value: unknown): Account {
     const body = object(value); keys(body, ['personId', 'person']);
     if ((body.personId === undefined) === (body.person === undefined)) fail(400, 'Choose one existing person or create one new person.');
-    return this.transaction(() => {
+    return transaction(this.db, () => {
       const personId = body.personId === undefined ? this.insertPerson(actor, this.personInput(body.person)) : text(body.personId, 'Person', 100, true);
       const person = this.personRow(personId);
       if (person.account_id) fail(409, 'This person already has an account.');
@@ -154,14 +150,14 @@ export class Registry {
     }
     if (body.type === 'spouse') {
       if (this.isMinor(from) || this.isMinor(to)) fail(400, 'Spouse links require established adult records.');
-      const ancestor = this.one(`WITH RECURSIVE descendants(root,id) AS (SELECT from_id,to_id FROM relationships WHERE type='parent' UNION SELECT d.root,r.to_id FROM descendants d JOIN relationships r ON r.from_id=d.id WHERE r.type='parent') SELECT id FROM descendants WHERE (root=? AND id=?) OR (root=? AND id=?)`, from.id, to.id, to.id, from.id);
+      const ancestor = this.one(`${ancestry} SELECT id FROM descendants WHERE (root=? AND id=?) OR (root=? AND id=?)`, from.id, to.id, to.id, from.id);
       if (ancestor) fail(400, 'A spouse cannot be a direct ancestor or descendant.');
     }
     const relationId = id('relationship');
-    this.transaction(() => {
+    transaction(this.db, () => {
       this.run('INSERT INTO relationships(id,type,from_id,to_id,status,start_date,end_date) VALUES(?,?,?,?,?,?,?)', relationId, body.type as string, from.id, to.id, body.status as string, start, end);
       if (body.type === 'parent') {
-        const invalidSpouse = this.one(`WITH RECURSIVE descendants(root,id) AS (SELECT from_id,to_id FROM relationships WHERE type='parent' UNION SELECT d.root,r.to_id FROM descendants d JOIN relationships r ON r.from_id=d.id WHERE r.type='parent') SELECT s.id FROM relationships s JOIN descendants d ON (s.from_id=d.root AND s.to_id=d.id) OR (s.to_id=d.root AND s.from_id=d.id) WHERE s.type='spouse' LIMIT 1`);
+        const invalidSpouse = this.one(`${ancestry} SELECT s.id FROM relationships s JOIN descendants d ON (s.from_id=d.root AND s.to_id=d.id) OR (s.to_id=d.root AND s.from_id=d.id) WHERE s.type='spouse' LIMIT 1`);
         if (invalidSpouse) fail(400, 'This ancestry link would make existing spouses ancestors or descendants.');
       }
       if (body.type === 'parent' && to.birth_year === null) this.run('UPDATE people SET is_child=1 WHERE id=?', to.id);

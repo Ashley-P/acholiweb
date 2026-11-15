@@ -7,11 +7,12 @@ export { PLACES } from './seed.js';
 
 const migrations = [new URL('../../migrations/001-initial.sql', import.meta.url)];
 
-function transaction(db: DatabaseSync, operation: () => void): void {
+export function transaction<T>(db: DatabaseSync, operation: () => T): T {
   db.exec('BEGIN IMMEDIATE');
   try {
-    operation();
+    const result = operation();
     db.exec('COMMIT');
+    return result;
   } catch (error) {
     db.exec('ROLLBACK');
     throw error;
