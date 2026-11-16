@@ -29,6 +29,9 @@ to execute automatically.
 
 ## Working commands
 
+For implementation or debugging, read `docs/development-workflow.md` for focused
+verification, recovery checkpoints and runtime handover.
+
 Use Node 24.14 or later in the 24.x line. Run `npm ci` for dependencies;
 `npx playwright install chromium` installs the headless test browser.
 `npm run dev` starts Vite and Fastify without opening browser windows.

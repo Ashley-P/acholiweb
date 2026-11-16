@@ -13,7 +13,7 @@ npm run build
 npm start
 ```
 
-Open **http://127.0.0.1:3001** in your browser. `npm start` serves both the built interface and backend from this address. Build again after interface changes. For development, `npm run dev` runs Vite at **http://127.0.0.1:5173** and the backend at port **3001**; stop both with Ctrl+C. The launcher does not open a browser window.
+Open **http://127.0.0.1:3001** in your browser. `npm start` serves both the built interface and backend from this address. Build again after interface changes, and stop/restart `npm start` after backend changes to load new routes and behaviour. For development, `npm run dev` runs Vite at **http://127.0.0.1:5173** and the backend at port **3001**; stop both with Ctrl+C. The launcher does not open a browser window.
 
 The database is created on first startup at `data/acholiweb.sqlite`. Ordinary restarts preserve edits. Only one backend can open a given database: stop it before opening that file in another tool or making a file backup. File-backed storage uses exclusive WAL with full synchronization; network shares are unsupported. `DB_PATH` can select another local database and `PORT` another backend port; the Vite development proxy expects port 3001. The default listener is loopback. Keep the prototype on the local computer.
 
@@ -44,6 +44,30 @@ npm run test:e2e
 `npm run check` runs those checks in order. Vitest tests use isolated file-backed SQLite databases. Playwright runs Chromium **headless**, with a separate disposable database on port4173, and never uses `data/acholiweb.sqlite`. It refuses to reuse an existing server on that port. No visible window or HTML-report popup is launched. Run the build before browser checks. The suite removes normal test databases; interrupted runs may leave ignored `.scratch/browser-*` directories.
 
 See `docs/verification/completion.md` for actual results and remaining review. Automated checks and screenshots do not establish human usability, aesthetic acceptance, cultural representativeness or production security certification.
+
+For compact verification output with complete saved logs:
+
+```powershell
+npm run verify -- test -- tests/verification-tools.test.ts
+npm run verify -- test:e2e -- tests/e2e/relationships.spec.ts
+npm run verify -- typecheck
+npm run verify
+```
+
+The final command wraps the existing complete `check`; focused browser checks
+still need an up-to-date build. Each run prints paths to its ignored
+`.scratch/verification/<run>/output.log` and `summary.json`. The summary records
+command, status, exit code, timestamps and duration. Failures keep their nonzero
+exit code and print a bounded excerpt. Full logs may contain anything emitted by
+the check, so keep secrets out of arguments and fixture output.
+
+Before handover, use `npm run check:runtime` (default
+`http://127.0.0.1:3001`) or `npm run check:runtime -- http://127.0.0.1:5173`.
+It reads `/api/health`, compares with package.json and fails for mismatched,
+unreachable or invalid responses. It never starts/stops a server or changes data.
+Matching versions do not prove identical source or built assets.
+See [the development workflow](docs/development-workflow.md) for the implementation
+loop, ignored recovery checkpoint and deferred commit-gate candidate.
 
 ## Design and limits
 
