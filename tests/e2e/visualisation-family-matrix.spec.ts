@@ -28,11 +28,38 @@ test('family tree expands a third recorded generation, collapses the branch and 
     .click();
   await page.getByRole('button', { name: 'More views', exact: true }).click();
   await page.getByRole('button', { name: 'Family explorer', exact: true }).click();
-  await page.getByRole('button', { name: 'Expand David Ogena p012' }).click();
-  await page.getByRole('button', { name: 'Expand Henry Omara p014' }).click();
+  const origin = page.getByRole('heading', { name: 'Family of Henry Otim', exact: true });
+  await expect(origin).toBeVisible();
+  const scroll = page.locator('.kin-surface');
+  await scroll.evaluate(el => { el.scrollLeft = 0; el.scrollTop = 0; });
+  await page.getByRole('button', {name:'Reset view',exact:true}).click();
+  await expect.poll(()=>scroll.evaluate(el=>el.scrollLeft > 0 && el.scrollTop > 0)).toBe(true);
+  const expandFather = page.getByRole('button', {name:'Expand David Ogena p012',exact:true});
+  const before = await expandFather.boundingBox();
+  await expandFather.click();
+  const after = await page.getByRole('button',{name:'Collapse David Ogena p012',exact:true}).boundingBox();
+  expect(Math.abs(after!.x-before!.x)).toBeLessThan(4);
+  expect(Math.abs(after!.y-before!.y)).toBeLessThan(4);
+  const father = page.getByRole('button', { name: 'Inspect relative David Ogena p012', exact: true }).first();
+  await father.click();
+  await expect(origin).toBeVisible();
+  const grandparent = page.getByRole('button', { name: 'Inspect relative Henry Omara p014', exact: true }).first();
+  await grandparent.click();
   await expect(page.getByRole('button', { name: /Inspect relative Third generation fixture/ })).toBeVisible();
-  await page.getByRole('button', { name: 'Collapse David Ogena p012' }).click();
-  await expect(page.getByRole('button', { name: /Inspect relative Third generation fixture/ })).toHaveCount(0);
+  await expect(page.locator('.kin-record.active')).toContainText('Henry Omara');
+  await expect(page.locator('.kin-record.on-trail')).toHaveCount(3);
+  await expect(page.locator('.kin-command p')).toContainText('Parent → parent');
+  await page.getByRole('button',{name:'Collapse David Ogena p012',exact:true}).click();
+  await expect(origin).toBeVisible();
+  await expect(page.locator('.kin-record.active')).toContainText('David Ogena');
+  await expect(page.getByLabel('Selected person')).toContainText('David Ogena');
+  await page.getByRole('button',{name:'Expand David Ogena p012',exact:true}).click();
+  await grandparent.click();
+  await page.getByRole('button', {name:'Centre on this person'}).click();
+  await expect(page.getByRole('heading',{name:'Family of Henry Omara'})).toBeVisible();
+  await page.getByLabel('Find a person').fill('p001');
+  await page.getByRole('button',{name:'Inspect Henry Otim p001'}).click();
+  await expect(origin).toBeVisible();
   await page.getByLabel('Family arrangement').selectOption('radial');
   await expect(page.getByRole('group', { name: 'Radial family diagram' })).toBeVisible();
   await page
@@ -43,10 +70,19 @@ test('family tree expands a third recorded generation, collapses the branch and 
   await page.setViewportSize({width:390,height:844});
   await expect(page.getByRole('group',{name:'Radial family diagram'})).toBeVisible();
   await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+  await page.getByRole('button',{name:'Fit tree',exact:true}).click();
+  await expect.poll(()=>page.locator('.kin-surface').evaluate(el=>{
+    const view=el.getBoundingClientRect();
+    return [...el.querySelectorAll('.kin-record')].every(card=>{
+      const rect=card.getBoundingClientRect();
+      return rect.left>=view.left && rect.top>=view.top && rect.right<=view.right && rect.bottom<=view.bottom;
+    });
+  })).toBe(true);
   await expect(page.getByRole('complementary', { name: 'Selected person' })).toContainText('Rose Auma');
 });
 
 test('matrix explains direct links, missing disclosures and shared memberships', async ({ page }, testInfo) => {
+  await page.setViewportSize({width:1366,height:768});
   await page.goto('/');
   await page
     .getByRole('button', { name: /Visualisations/ })
@@ -62,8 +98,11 @@ test('matrix explains direct links, missing disclosures and shared memberships',
   await page
     .getByRole('region', { name: 'People-by-people matrix' })
     .screenshot({ path: testInfo.outputPath('relationship-matrix.png') });
+  const headers = page.locator('.pair-matrix thead th');
+  const initial = await headers.allTextContents();
   await page.getByLabel('Cell meaning').selectOption('skills');
-  await pair('p002', 'p005').click();
+  await expect(pair('p002','p005')).toHaveAttribute('aria-pressed','true');
+  expect(await headers.allTextContents()).toEqual(initial);
   await expect(detail).toContainText('Unavailable');
   await page.getByLabel('Cell meaning').selectOption('places');
   await pair('p001', 'p002').click();
@@ -71,4 +110,9 @@ test('matrix explains direct links, missing disclosures and shared memberships',
   await page.getByLabel('Cell meaning').selectOption('businesses');
   await pair('p002', 'p008').click();
   await expect(detail).toContainText('No shared visible business');
+  await page.getByRole('button', {name:'Group similar rows'}).click();
+  await expect(pair('p002','p008')).toHaveAttribute('aria-pressed','true');
+  await expect(detail).toContainText('No shared visible business');
+  await pair('p001','p002').focus();
+  await expect(page.locator('.pair-matrix th.crosshair')).toHaveCount(2);
 });

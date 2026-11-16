@@ -163,7 +163,7 @@ export function App() {
     finally { if (currentContext()) setBusy(false); }
   }
 
-  const immersive = section === 'visualisations' && ['Diaspora globe', 'Community galaxy'].includes(exploration.view);
+  const immersive = section === 'visualisations';
   return <div className={immersive ? 'app-shell immersive-app' : 'app-shell'}>
     <a className="skip-link" href="#main">Skip to content</a>
     <aside className="rail">

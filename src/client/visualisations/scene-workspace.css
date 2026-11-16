@@ -357,3 +357,25 @@
   border-radius: 6px;
   font-size: 18px;
 }
+.scene-seven {
+  --stage-paper: #f5f2e9;
+  --stage-ink: #233e36;
+  --stage-secondary: #526b62;
+}
+.scene-seven .scene-bay { background: var(--stage-paper); color: var(--stage-ink); }
+.scene-seven .scene-heading { text-shadow: none; }
+.scene-seven .scene-heading h1 { color: var(--stage-ink); }
+.scene-seven .scene-heading span, .scene-seven .scene-disclosure { color: var(--stage-secondary); }
+.scene-seven .scene-actions button { color: var(--stage-ink); background: var(--stage-paper); border-color: var(--stage-secondary); }
+.scene-seven .scene-heading { top: 17px; left: clamp(16px,2.3vw,38px); }
+.scene-seven .scene-heading h1 { font-size: clamp(26px,2.5vw,42px); }
+.scene-seven .scene-actions { top: 21px; }
+.scene-seven .seven-content {
+  position: absolute; inset: 100px 0 0; min-width: 0; min-height: 0; overflow: auto;
+}
+.scene-community-network, .scene-constellations {
+  --stage-paper: #0a1422;
+  --stage-ink: #eef6ee;
+  --stage-secondary: #b0c5cb;
+}
+.scene-menu button[aria-current="page"] { background: #27443c; }

@@ -1,0 +1,207 @@
+.family-paper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  min-height: 300px;
+  min-width: 0;
+  background: #f5f0e5;
+  color: #333c36;
+  font:
+    13px/1.4 system-ui,
+    sans-serif;
+}
+.kin-command,
+.kin-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px clamp(12px, 2vw, 28px);
+  background: #f6f2e9;
+}
+.kin-command {
+  border-block: 1px solid #cbc8ba;
+}
+.kin-command h2 {
+  font:
+    normal clamp(17px, 1.55vw, 26px) / 1.15 Georgia,
+    serif;
+  color: #303e37;
+}
+.kin-command p,
+.kin-foot {
+  font-size: 11px;
+  color: #645d51;
+}
+.kin-tools {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.kin-tools :is(button, select) {
+  background: #fdfaf3;
+  border: 1px solid #bab7a9;
+  padding: 6px 9px;
+  color: #49483e;
+  font:
+    500 12px/1.3 system-ui,
+    sans-serif;
+}
+.kin-tools button:hover:not(:disabled) {
+  background: #e8dac3;
+}
+.kin-surface {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  scrollbar-width: thin;
+  scrollbar-color: #c9c0ac #f5f0e5;
+  background:
+    radial-gradient(#98805f31 0.8px, transparent 0.8px) 4px 4px/17px 17px,
+    radial-gradient(ellipse at 50% 38%, #fcfaf2, #eee8db);
+}
+.kin-page,
+.kin-drawing {
+  position: relative;
+}
+.kin-drawing {
+  position: absolute;
+  transform-origin: 0 0;
+}
+.kin-wires {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.kin-wires path {
+  fill: none;
+  stroke: #899384;
+  stroke-width: 1.5;
+}
+.kin-wires path.traced {
+  stroke: #ab512c;
+  stroke-width: 3;
+}
+.kin-record {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  background: #fffcf4;
+  border: 1px solid #b6b7a5;
+  border-radius: 5px;
+  box-shadow: 0 2px 4px #66563d17;
+  animation: kin-appear 0.26s ease-out;
+}
+.kin-record.on-trail {
+  border-color: #b15e35;
+}
+.kin-record.active {
+  background: #f7e6ca;
+  border-color: #9c4827;
+  box-shadow: 0 0 0 2px #b15e3524;
+}
+.kin-record.reference {
+  border-style: dashed;
+}
+.kin-person {
+  padding: 6px 8px;
+  align-self: stretch;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+.kin-person strong {
+  font:
+    500 16px/1.04 Georgia,
+    serif;
+  color: #282f28;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.kin-person span {
+  font:
+    600 9px/1.05 system-ui,
+    sans-serif;
+  letter-spacing: 0.05em;
+  color: #755c44;
+  text-transform: uppercase;
+}
+.kin-person small {
+  font: 10px/1.1 monospace;
+  color: #686456;
+}
+.kin-branch-action {
+  flex-shrink: 0;
+  width: 24px;
+  height: 26px;
+  margin-right: 6px;
+  border: 1px solid #c4bba6;
+  background: #f0eadc;
+  color: #635740;
+  font-size: 16px;
+}
+.kin-more {
+  position: absolute;
+  top: calc(100% + 1px);
+  left: 0;
+  background: #f6efe0;
+  color: #574333;
+  font-size: 10px;
+  padding: 3px;
+}
+.kin-foot {
+  border-top: 1px solid #d1c9b8;
+}
+.kin-empty {
+  padding: 30px;
+}
+@keyframes kin-appear {
+  from {
+    opacity: 0.35;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kin-record {
+    animation: none;
+  }
+}
+@media (max-width: 760px) {
+  .family-paper {
+    height: 490px;
+    max-height: 85dvh;
+  }
+  .kin-command,
+  .kin-foot {
+    padding: 8px;
+  }
+  .kin-command {
+    gap: 7px;
+  }
+  .kin-command h2 {
+    font-size: 18px;
+  }
+  .kin-tools :is(button, select) {
+    font-size: 11px;
+  }
+}

@@ -4,12 +4,14 @@ import { emptyFilters, matches, places, type ViewProps } from './workspace';
 import { visibleBusinessLinks } from './arrangements';
 import { ConnectionsFlow } from './ConnectionsFlow';
 
+import './analytical-scenes.css';
+
 const dimensions = [
   'Current residence',
   'Home area',
   'Recorded skills',
-  'Birth decade',
   'Business sectors',
+  'Birth decade',
 ] as const;
 type Dimension = (typeof dimensions)[number];
 type Bucket = { people: Set<string>; entities: Set<string> };
@@ -64,7 +66,7 @@ function buildChart(
   return { rows, denominator: entities.size, memberships };
 }
 
-function Comparisons({ data, people, settings, setting, inspectGroup }: ViewProps) {
+function Comparisons({ data, people, settings, setting, inspectGroup, clearInspection }: ViewProps) {
   const links = useMemo(() => {
     const map = new Map<string, VisualBusiness[]>();
     for (const { personId, business } of visibleBusinessLinks(data)) {
@@ -74,164 +76,208 @@ function Comparisons({ data, people, settings, setting, inspectGroup }: ViewProp
     }
     return map;
   }, [data]);
-  const percentage = settings.unit === 'percent',
-    businessMode = settings.sectors === 'businesses';
-  const cohorts = ['A', 'B'].map((id) => {
-    const defaultPlace =
-      id === 'B' && data.people.some((p) => places(p).includes('Gulu City, Uganda')) ? 'Gulu City, Uganda' : '';
-    const place = settings['place' + id] ?? defaultPlace;
-    const name = settings['name' + id] || (id === 'B' && place ? 'Group B · ' + place : 'Group ' + id);
-    const filters = {
-      ...emptyFilters,
-      place,
-      skill: settings['skill' + id] || '',
-      search: settings['search' + id] || '',
-    };
-    return { id, name, people: people.filter((p) => matches(p, filters)), filters };
-  });
+  const percentage = settings.unit !== 'count';
+  const businessMode = settings.sectors === 'businesses';
+  const active = dimensions.find((dimension) => dimension === settings.dimension) ?? dimensions[0];
+  const cohorts = useMemo(
+    () =>
+      ['A', 'B'].map((id) => {
+        const defaultPlace =
+          id === 'B' && data.people.some((p) => places(p).includes('Gulu City, Uganda'))
+            ? 'Gulu City, Uganda'
+            : '';
+        const place = settings['place' + id] ?? defaultPlace;
+        const name = settings['name' + id] || (id === 'B' && place ? 'Group B · ' + place : 'Group ' + id);
+        const filters = {
+          ...emptyFilters,
+          place,
+          skill: settings['skill' + id] || '',
+          search: settings['search' + id] || '',
+        };
+        return { id, name, people: people.filter((p) => matches(p, filters)), filters };
+      }),
+    [people, data, settings],
+  );
+  const charts = useMemo(
+    () =>
+      dimensions.map((dimension) => {
+        const groups = cohorts.map((g) => buildChart(dimension, g.people, links, businessMode));
+        const score = (chart: Chart, key: string) => {
+          const n = chart.rows.get(key)?.entities.size ?? 0;
+          return percentage && chart.denominator ? n / chart.denominator : n;
+        };
+        const scoreKey = (key: string) => Math.max(...groups.map((chart) => score(chart, key)));
+        const keys = [...new Set(groups.flatMap((c) => [...c.rows.keys()]))].sort(
+          (a, b) => scoreKey(b) - scoreKey(a) || a.localeCompare(b),
+        );
+        const peak = percentage || !keys.length ? 1 : Math.max(1, scoreKey(keys[0]));
+        return {
+          dimension,
+          groups,
+          keys,
+          width: (chart: Chart, key: string) => (score(chart, key) * 100) / peak,
+        };
+      }),
+    [cohorts, links, businessMode, percentage],
+  );
+  const chart = charts.find((c) => c.dimension === active)!;
+  const unit = active === 'Business sectors' && businessMode ? 'businesses' : 'people';
   const choices = (values: string[]) => [...new Set(values)].sort().map((v) => <option key={v}>{v}</option>);
   const [limits, setLimits] = useState<Partial<Record<Dimension, number>>>({});
+  const limit = limits[active] || 7;
+  function change(key: string, value: string) {
+    clearInspection();
+    setting(key, value);
+  }
   return (
-    <>
-      <details className="vis-cohorts">
-        <summary>Comparison groups · {cohorts.map((g) => g.name).join(' / ')}</summary>
-        <div className="vis-pair">
-          {cohorts.map((g) => (
-            <fieldset key={g.id}>
-              <legend>Filter group {g.id}</legend>
-              <label>
-                Group name
-                <input
-                  value={settings['name' + g.id] ?? g.name}
-                  onChange={(e) => setting('name' + g.id, e.target.value)}
-                />
-              </label>
-              <label>
-                Search
-                <input value={g.filters.search} onChange={(e) => setting('search' + g.id, e.target.value)} />
-              </label>
-              <label>
-                Place
-                <select value={g.filters.place} onChange={(e) => setting('place' + g.id, e.target.value)}>
-                  <option value="">All places</option>
-                  {choices(data.people.flatMap(places))}
-                </select>
-              </label>
-              <label>
-                Skill
-                <select value={g.filters.skill} onChange={(e) => setting('skill' + g.id, e.target.value)}>
-                  <option value="">All skills</option>
-                  {choices(data.people.flatMap((p) => p.skills || []))}
-                </select>
-              </label>
-            </fieldset>
+    <div className="comparison-spread">
+      <div className="comparison-controls">
+        <details className="vis-cohorts">
+          <summary>Comparison groups · {cohorts.map((g) => g.name).join(' / ')}</summary>
+          <div className="vis-pair">
+            {cohorts.map((g) => (
+              <fieldset key={g.id}>
+                <legend>Filter group {g.id}</legend>
+                <label>
+                  Group name
+                  <input
+                    value={settings['name' + g.id] ?? g.name}
+                    onChange={(e) => change('name' + g.id, e.target.value)}
+                  />
+                </label>
+                <label>
+                  Search
+                  <input value={g.filters.search} onChange={(e) => change('search' + g.id, e.target.value)} />
+                </label>
+                <label>
+                  Place
+                  <select value={g.filters.place} onChange={(e) => change('place' + g.id, e.target.value)}>
+                    <option value="">All places</option>
+                    {choices(data.people.flatMap(places))}
+                  </select>
+                </label>
+                <label>
+                  Skill
+                  <select value={g.filters.skill} onChange={(e) => change('skill' + g.id, e.target.value)}>
+                    <option value="">All skills</option>
+                    {choices(data.people.flatMap((p) => p.skills || []))}
+                  </select>
+                </label>
+              </fieldset>
+            ))}
+          </div>
+        </details>
+        <div className="vis-tools">
+          <label>
+            Measure
+            <select value={percentage ? 'percent' : 'count'} onChange={(e) => change('unit', e.target.value)}>
+              <option value="count">Counts</option>
+              <option value="percent">Percentages</option>
+            </select>
+          </label>
+          {active === 'Business sectors' && (
+            <label>
+              Sector measure
+              <select
+                value={businessMode ? 'businesses' : 'people'}
+                onChange={(e) => change('sectors', e.target.value)}
+              >
+                <option value="people">People</option>
+                <option value="businesses">Businesses</option>
+              </select>
+            </label>
+          )}
+        </div>
+      </div>
+      <section className="vis-chart comparison-chart" aria-label={active + ' comparison'}>
+        <div className="comparison-chart-title">
+          <h2>{active}</h2>
+          <span>{percentage ? 'Share of group' : 'Distinct ' + unit}</span>
+        </div>
+        <div className="comparison-legend">
+          {chart.groups.map((g, i) => (
+            <div key={cohorts[i].id}>
+              <i className={'ink-' + i} />
+              <span>{cohorts[i].name}</span>
+              <small>
+                {countLabel(g.denominator, unit)}
+                {(active === 'Recorded skills' || active === 'Business sectors') &&
+                  ' · ' + g.memberships + ' recorded memberships'}
+              </small>
+            </div>
           ))}
         </div>
-      </details>
-      <div className="vis-tools">
-        <label>
-          Measure
-          <select value={percentage ? 'percent' : 'count'} onChange={(e) => setting('unit', e.target.value)}>
-            <option value="count">Counts</option>
-            <option value="percent">Percentages</option>
-          </select>
-        </label>
-        <label>
-          Sector measure
-          <select
-            value={businessMode ? 'businesses' : 'people'}
-            onChange={(e) => setting('sectors', e.target.value)}
-          >
-            <option value="people">People</option>
-            <option value="businesses">Businesses</option>
-          </select>
-        </label>
-      </div>
-      <p className="vis-caption">
-        People may belong to both groups and to several skills or sectors. Each bar counts distinct records within
-        its group.
-      </p>
-      <div className="vis-charts">
-        {dimensions.map((dimension) => {
-          const charts = cohorts.map((g) => buildChart(dimension, g.people, links, businessMode));
-          function strongestMeasure(label: string) {
-            return Math.max(...charts.map((chart) => {
-              const count = chart.rows.get(label)?.entities.size ?? 0;
-              return percentage && chart.denominator ? count / chart.denominator : count;
-            }));
-          }
-          const labels = [...new Set(charts.flatMap((c) => [...c.rows.keys()]))].sort(
-            (a, b) => strongestMeasure(b) - strongestMeasure(a) || a.localeCompare(b),
-          );
-          const unit = dimension === 'Business sectors' && businessMode ? 'businesses' : 'people';
-          const peak = Math.max(1, ...charts.flatMap((c) => [...c.rows.values()].map((b) => b.entities.size)));
-          const limit = limits[dimension] || 6;
-          return (
-            <section className="vis-chart panel" key={dimension}>
-              <h2>{dimension}</h2>
-              <div className="vis-legend">
-                {charts.map((c, i) => (
-                  <span key={i}>
-                    <i className={'swatch tone' + i} />
-                    {cohorts[i].name} · {countLabel(c.denominator, unit)}
-                    {(dimension === 'Recorded skills' || dimension === 'Business sectors') &&
-                      ' · ' + c.memberships + ' recorded memberships'}
-                  </span>
-                ))}
+        <div className="comparison-plot" key={active}>
+          {!chart.keys.length && <p>No matching records</p>}
+          {chart.keys.slice(0, limit).map((key) => {
+            const label = key.slice(key.indexOf(':') + 1);
+            return (
+              <div className="comparison-row" key={key}>
+                <strong>{label}</strong>
+                <div className="comparison-pair">
+                  {chart.groups.map((g, i) => {
+                    const bucket = g.rows.get(key),
+                      n = bucket?.entities.size ?? 0;
+                    const value = percentage
+                      ? g.denominator
+                        ? ((100 * n) / g.denominator).toFixed(1) + '%'
+                        : '—'
+                      : String(n);
+                    return (
+                      <button
+                        key={cohorts[i].id}
+                        disabled={!n}
+                        aria-label={
+                          cohorts[i].name + ', ' + label + ', ' + n + ' of ' + countLabel(g.denominator, unit)
+                        }
+                        onClick={() =>
+                          inspectGroup(cohorts[i].name + ' · ' + label + ' · ' + countLabel(n, unit), [
+                            ...(bucket?.people || []),
+                          ])
+                        }
+                      >
+                        <i className={'ink-' + i} style={{ width: chart.width(g, key) + '%' }} />
+                        <small>{value}</small>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              {!labels.length && <p>No matching records</p>}
-              {labels.slice(0, limit).map((key) => {
-                const label = key.slice(key.indexOf(':') + 1);
-                return (
-                  <div className="vis-rank" key={key}>
-                    <b>{label}</b>
-                    {charts.map((c, i) => {
-                      const bucket = c.rows.get(key),
-                        n = bucket?.entities.size || 0,
-                        percent = c.denominator ? (n / c.denominator) * 100 : 0;
-                      const measure = percentage ? percent.toFixed(1) + '%' : String(n);
-                      return (
-                        <button
-                          key={i}
-                          disabled={!n}
-                          title={cohorts[i].name + ' · ' + n + ' of ' + countLabel(c.denominator, unit)}
-                          aria-label={
-                            cohorts[i].name + ', ' + label + ', ' + n + ' of ' + countLabel(c.denominator, unit)
-                          }
-                          onClick={() =>
-                            inspectGroup(cohorts[i].name + ' · ' + label + ' · ' + countLabel(n, unit), [
-                              ...(bucket?.people || []),
-                            ])
-                          }
-                        >
-                          <span className="vis-track">
-                            <i
-                              className={'tone' + i}
-                              style={{ width: (percentage ? percent : (n / peak) * 100) + '%' }}
-                            />
-                          </span>
-                          <small>{measure}</small>
-                        </button>
-                      );
-                    })}
-                  </div>
-                );
-              })}
-              {labels.length > 6 && (
-                <button
-                  className="text-button"
-                  onClick={() =>
-                    setLimits((v) => ({ ...v, [dimension]: limit >= labels.length ? 6 : limit + 12 }))
-                  }
-                >
-                  {limit >= labels.length ? 'Show fewer categories' : 'Show more categories'}
-                </button>
-              )}
-            </section>
-          );
-        })}
-      </div>
-    </>
+            );
+          })}
+          {chart.keys.length > 7 && (
+            <button
+              className="comparison-more"
+              onClick={() =>
+                setLimits((v) => ({ ...v, [active]: limit >= chart.keys.length ? 7 : limit + 12 }))
+              }
+            >
+              {limit >= chart.keys.length ? 'Show fewer categories' : 'Show more categories'}
+            </button>
+          )}
+        </div>
+      </section>
+      <nav className="comparison-previews" aria-label="Comparison measures">
+        {charts.map((preview) => (
+          <button
+            key={preview.dimension}
+            aria-pressed={preview.dimension === active}
+            onClick={() => change('dimension', preview.dimension)}
+          >
+            <span>{preview.dimension}</span>
+            <span className="mini-chart" aria-hidden="true">
+              {preview.keys.slice(0, 4).map((key) => (
+                <span key={key}>
+                  {preview.groups.map((g, i) => (
+                    <i key={i} className={'ink-' + i} style={{ width: preview.width(g, key) + '%' }} />
+                  ))}
+                </span>
+              ))}
+            </span>
+          </button>
+        ))}
+      </nav>
+    </div>
   );
 }
 

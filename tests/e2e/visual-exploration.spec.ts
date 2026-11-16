@@ -19,7 +19,10 @@ test('exploration survives a profile detour and an identity change, and clears o
   await page.getByRole('button', { name: 'More views', exact: true }).click();
   await page.getByRole('button', { name: 'Comparisons', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Comparisons', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
   await page.getByLabel('Search people in visualisations').fill('p001');
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  await page.getByLabel('Find a person').fill('p001');
   await page
     .getByRole('button', { name: /Inspect .*p001/i })
     .first()
@@ -33,9 +36,12 @@ test('exploration survives a profile detour and an identity change, and clears o
   await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Henry revised' })).toBeVisible();
   await page.getByRole('button', { name: 'Back to Visualisations', exact: false }).click();
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
   await expect(page.getByLabel('Search people in visualisations')).toHaveValue('p001');
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
   await expect(page.getByLabel('Selected person')).toContainText('Henry revised');
   await expect(page.getByRole('button', { name: 'Open profile', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'More views', exact: true }).click();
   await page.getByRole('button', { name: 'Relationship matrix', exact: true }).click();
   await page.getByLabel('Demo identity').selectOption('a-admin');
   await expect(page.getByRole('heading', { name: 'Relationship matrix', exact: true })).toBeVisible();

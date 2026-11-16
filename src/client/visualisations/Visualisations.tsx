@@ -7,6 +7,8 @@ import { AnalyticalView } from './AnalyticalView';
 import { SceneWorkspace } from './SceneWorkspace';
 import './visualisations.css';
 
+const Atlas = lazy(() => import('./Atlas').then((m) => ({ default: m.Atlas })));
+const StarAtlas = lazy(() => import('./StarAtlas').then((m) => ({ default: m.StarAtlas })));
 const FamilyMatrix = lazy(() => import('./FamilyMatrix').then((m) => ({ default: m.FamilyMatrix })));
 const Networks = lazy(() => import('./Networks').then((m) => ({ default: m.Networks })));
 const Geography = lazy(() => import('./Geography').then((m) => ({ default: m.Geography })));
@@ -40,6 +42,19 @@ function resetPosition(settings: Record<string, string>) {
       ([key]) => !positionKeys.includes(key) && !key.startsWith('expanded-') && !key.startsWith('limit-'),
     ),
   );
+}
+
+function Scene(props: ViewProps) {
+  switch (props.view) {
+    case 'Diaspora globe': return <Atlas {...props} />;
+    case 'Community galaxy': return <StarAtlas {...props} />;
+    case 'World map': return <Geography {...props} />;
+    case 'Community network':
+    case 'Constellations': return <Networks {...props} />;
+    case 'Family explorer':
+    case 'Relationship matrix': return <FamilyMatrix {...props} />;
+    default: return <AnalyticalView {...props} />;
+  }
 }
 
 function Members({ people, select }: { people: VisualPerson[]; select: (id: string) => void }) {
@@ -126,11 +141,14 @@ function Explorer({
     };
   }, [update]);
   const go: ViewProps['go'] = (view) => {
-    update((s) => ({ ...s, view, inspection: undefined }));
+    update((s) => ({
+      ...s, view, inspection: undefined,
+      selectedId: view === 'Community network' && s.view !== view ? '' : s.selectedId,
+    }));
   };
-  const immersive = x.view === 'Diaspora globe' || x.view === 'Community galaxy';
+  const orbital = x.view === 'Diaspora globe' || x.view === 'Community galaxy';
   function selectPerson(id: string) {
-    update((s) => ({ ...s, selectedId: id, inspection: immersive ? undefined : s.inspection, paused: immersive ? s.paused : true }));
+    update((s) => ({ ...s, selectedId: id, inspection: !orbital && s.inspection?.ids.has(id) ? s.inspection : undefined }));
     requestAnimationFrame(() => detailPanel.current?.focus());
   }
   const settings = x.settings[x.view] || {};
@@ -153,16 +171,17 @@ function Explorer({
     inspectGroup: (title, ids) => {
       const inspection = {title, ids: new Set(ids), projectionId: data.projectionId};
       requestAnimationFrame(() => groupPanel.current?.focus());
-      update((s) => ({ ...s, inspection, selectedId: immersive ? '' : s.selectedId, paused: immersive ? s.paused : true }));
+      update((s) => ({ ...s, inspection, selectedId: '' }));
     },
     setting: (key, value) =>
-      update((s) => ({ ...s, inspection: immersive ? s.inspection : undefined, settings: { ...s.settings, [s.view]: { ...s.settings[s.view], [key]: value } } })),
+      update((s) => ({ ...s, inspection: orbital ? s.inspection : undefined, settings: { ...s.settings, [s.view]: { ...s.settings[s.view], [key]: value } } })),
   };
   const unavailable = narrow && !responsive.includes(x.view);
   const setFilter = (key: keyof typeof filters, value: string) =>
     update((s) => ({ ...s, inspection: undefined, filters: { ...s.filters, [key]: value } }));
-  if (immersive && !unavailable) {
+  if (!narrow) {
     return <SceneWorkspace scene={scene} group={group} groupMembers={groupMembers} person={person}
+      backToGroup={() => update(s => ({...s, selectedId:''}))}
       openPerson={openPerson} filters={filters} setFilter={setFilter} places={allPlaces} skills={allSkills}
       loaded={loaded} refresh={refresh}
       clearFilters={()=>update(s=>({...s, filters:emptyFilters, inspection:undefined}))}
@@ -170,9 +189,9 @@ function Explorer({
       reset={()=>{
         setResetKey(k=>k+1);
         update(s=>({...s,selectedId:'',inspection:undefined,
-          settings:{...s.settings,[s.view]:resetPosition(s.settings[s.view] || {})}}));
+          settings:{...s.settings,[s.view]:orbital ? resetPosition(s.settings[s.view] || {}) : {}}}));
       }}
-    />;
+    ><Scene key={x.view} {...scene} /></SceneWorkspace>;
   }
   return (
     <section className="visualisations">
@@ -287,7 +306,7 @@ function Explorer({
                   update((s) => ({
                     ...s,
                     inspection: undefined,
-                    settings: { ...s.settings, [s.view]: resetPosition(s.settings[s.view] || {}) },
+                    settings: { ...s.settings, [s.view]: {} },
                   }));
                 }}
               >
@@ -296,15 +315,7 @@ function Explorer({
             </div>
           )}
           <Suspense fallback={<p role="status">Loading view…</p>}>
-            {x.view === 'World map' ? (
-              <Geography key={x.view} {...scene} />
-            ) : ['Community network', 'Constellations'].includes(x.view) ? (
-              <Networks key={x.view} {...scene} />
-            ) : ['Family explorer', 'Relationship matrix'].includes(x.view) ? (
-              <FamilyMatrix key={x.view} {...scene} />
-            ) : (
-              <AnalyticalView key={x.view} {...scene} />
-            )}
+            <div className="seven-content"><Scene key={x.view} {...scene} /></div>
           </Suspense>
         </>
       )}

@@ -16,35 +16,82 @@ test('network layers identify actual recorded connections and their endpoints', 
   await page.getByRole('button', { name: 'Visualisations', exact: true }).click({ timeout: 4000 });
   await page.getByRole('button', { name: 'More views' }).click();
   await page.getByRole('button', { name: 'Community network', exact: true }).click();
+  const drawing = page.getByLabel('Layered community network');
+  await expect(drawing).toHaveAttribute('data-person-count', '20');
+  await page.getByRole('button', { name: /Connection layers/ }).click();
   await expect(page.getByLabel('Parent / child', { exact: true })).toBeChecked();
   await expect(page.getByLabel('Recorded skills', { exact: true })).not.toBeChecked();
   await page.getByLabel('Recorded skills', { exact: true }).check();
+  await page.getByRole('button', { name: /Connection layers/ }).click();
   const connections = page.getByLabel('Inspect a connection');
   await connections.selectOption({ index: 1 });
   await expect(page.getByRole('region', { name: 'Recorded connection' })).toBeVisible();
+  await page.getByRole('button', { name: 'Reset view', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Recorded connection' })).toHaveCount(0);
+  await page.getByLabel('Find a person').fill('p001');
+  await page.getByRole('button', { name: 'Inspect Henry Otim p001' }).click();
+  const inspector = page.getByLabel('Selected person');
+  await expect(drawing).not.toHaveAttribute('data-zoom', '1.000');
+  const relative = inspector.getByRole('button', { name: /^Follow .* · Parent \/ child$/ }).first();
+  const relativeName = (await relative.getAttribute('aria-label'))!.split(' · ')[0].slice(7);
+  await relative.click();
+  await expect(inspector.getByRole('heading', { name: relativeName, exact: true })).toBeVisible();
+
+  await page.getByLabel('Demo identity').selectOption('a-requester');
+  await page.getByLabel('Find a person').fill('p008');
+  await page.getByRole('button', { name: /^Inspect .* p008$/ }).click();
+  await page.getByRole('button', { name: /Connection layers/ }).click();
+  await page.getByLabel('Management', { exact: true }).check();
+  await page.getByLabel('Confirmed associations', { exact: true }).check();
+  const association = inspector.getByRole('button', { name: /^Follow .* · Confirmed associations$/ }).first();
+  const businessName = (await association.getAttribute('aria-label'))!.split(' · ')[0].slice(7);
+  await association.click();
+  const members = page.getByLabel('Selected group');
+  await expect(members.getByRole('heading', { name: businessName, exact: true })).toBeVisible();
+  await expect(members).toContainText('p008');
+  await expect(members.getByRole('button', { name: /^Inspect / })).toHaveCount(2);
 });
 
-test('constellations keep one mark and every recorded skill for a person', async ({ page }, testInfo) => {
+test('constellations intersect overlapping memberships while retaining one star per person', async ({
+  page,
+}, testInfo) => {
+  await page.route('**/api/visualisations', async route => {
+    const response = await route.fetch();
+    const snapshot = await response.json();
+    snapshot.people.at(-1).skills = null;
+    snapshot.people.at(-2).skills = [];
+    await route.fulfill({ response, json: snapshot });
+  });
   await page.goto('/');
   await page.getByRole('button', { name: 'Visualisations', exact: true }).click();
   await page.getByRole('button', { name: 'More views' }).click();
   await page.getByRole('button', { name: 'Constellations', exact: true }).click();
+  const chart = page.getByLabel('Constellation of people and group anchors');
   await page.getByLabel('Arrange by').selectOption('Recorded skills');
-  await expect(page.locator('.net-night svg title').filter({ hasText: 'Henry Otim' })).toHaveCount(1);
+  const add = page.getByLabel('Add a group');
+  await expect(add.locator('option[value="empty-skills"]')).toContainText('No skills recorded');
+  await expect(add.locator('option[value="unavailable"]')).toContainText('Skills unavailable');
+  await add.selectOption('value:Nursing');
+  await add.selectOption('value:Tailoring');
+  const only = page.getByLabel('Only shared members');
+  await only.check();
+  const henry = chart.locator('[data-person="p001"]');
+  await expect(henry).toHaveCount(1);
+  await page.getByRole('button', { name: /Inspect .*shared member/ }).click();
+  await expect(page.getByLabel('Selected group')).toContainText('Henry Otim');
+  await page.getByRole('button', { name: 'Inspect Henry Otim p001' }).click();
+  const selection = page.getByLabel('Selected person');
+  await expect(selection.getByRole('button', { name: /Tailoring/ })).toBeVisible();
+  await expect(selection.getByRole('button', { name: /Nursing/ })).toBeVisible();
+  const third = await add.locator('option').nth(1).getAttribute('value');
+  await add.selectOption(third!);
+  await expect(henry).toHaveCount(0);
+  await expect(page.getByText('No people belong to every selected group.')).toBeVisible();
+  await page.getByRole('button', { name: 'Show all stars' }).click();
+  await expect(chart).toHaveAttribute('data-person-count', '20');
   await page
-    .locator('.net-night g')
-    .filter({ has: page.locator('title').filter({ hasText: 'Henry Otim' }) })
-    .click();
-  await expect(page.getByRole('complementary', { name: 'Selected person' })).toContainText('Henry Otim');
-  await expect(
-    page.locator('.net-memberships').getByRole('button', { name: 'Tailoring', exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.locator('.net-memberships').getByRole('button', { name: 'Nursing', exact: true }),
-  ).toBeVisible();
-  await page.locator('.net-memberships').getByRole('button', { name: 'Nursing', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Nursing', exact: true })).toBeVisible();
-  await page.locator('.net-module').screenshot({ path: testInfo.outputPath('constellations-scenario.png') });
+    .locator('.constellation-plane')
+    .screenshot({ path: testInfo.outputPath('constellations-scenario.png') });
 });
 
 test('galaxy without WebGL gives a reachable network alternative', async ({ page }) => {

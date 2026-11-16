@@ -10,6 +10,8 @@ export interface Branch {
   key: string;
   path: string;
   depth: number;
+  generation: number;
+  relation: string;
   reference: boolean;
   children: Branch[];
   available: number;
@@ -47,7 +49,10 @@ export function familyIndex(relationships: Relationship[]) {
     for (const parent of parents.get(id) ?? []) {
       for (const sibling of children.get(parent) ?? []) if (sibling !== id) include(sibling, 'Sibling');
     }
-    return [...relatives].map(([relative, meanings]) => ({ id: relative, meaning: [...meanings].join(' / ') }));
+    return [...relatives].map(([relative, meanings]) => ({
+      id: relative,
+      meaning: [...meanings].join(' / '),
+    }));
   };
 }
 
@@ -58,37 +63,48 @@ export function familyBranches(
   expanded: Set<string>,
   limits: Record<string, string>,
 ) {
-  const seen = new Set<string>();
-  function branch(person: VisualPerson, key: string, path: string, ancestors: string[]): Branch {
-    const reference = seen.has(person.id);
-    seen.add(person.id);
-    const next = reference
-      ? []
-      : neighbours(person.id).filter((n) => people.has(n.id) && !ancestors.includes(n.id));
-    const open = ancestors.length === 0 || expanded.has(person.id);
-    const limit = Number(limits['limit-' + key] ?? 8);
-    const children = open
-      ? next
-          .slice(0, limit)
-          .map((n) =>
-            branch(
-              people.get(n.id)!,
-              key + '/' + n.id,
-              ancestors.length ? path + ' → ' + n.meaning.toLowerCase() : n.meaning,
-              [...ancestors, person.id],
-            ),
-          )
-      : [];
-    return {
-      person,
-      key,
-      path,
-      depth: ancestors.length,
-      reference,
-      children,
-      available: next.length,
-      expanded: open,
-    };
+  const tree: Branch = {
+    person: root,
+    key: root.id,
+    path: 'Focus',
+    depth: 0,
+    generation: 0,
+    relation: 'Starting person',
+    reference: false,
+    children: [],
+    available: 0,
+    expanded: true,
+  };
+  // Give a person's closest visible appearance the full branch. Additional paths
+  // retain their own meanings without duplicating its entire descendant tree.
+  const seen = new Set([root.id]);
+  const queue = [tree];
+  for (let i = 0; i < queue.length; i++) {
+    const node = queue[i];
+    if (node.reference) continue;
+    const ancestors = new Set(node.key.split('/'));
+    const next = neighbours(node.person.id).filter((n) => people.has(n.id) && !ancestors.has(n.id));
+    node.available = next.length;
+    if (!node.expanded) continue;
+    for (const edge of next.slice(0, Number(limits['limit-' + node.key] ?? 8))) {
+      const relation = edge.meaning;
+      const generation = relation.includes('Parent') ? -1 : relation.includes('Child') ? 1 : 0;
+      const child: Branch = {
+        person: people.get(edge.id)!,
+        key: node.key + '/' + edge.id,
+        path: node.depth ? node.path + ' → ' + relation.toLowerCase() : relation,
+        depth: node.depth + 1,
+        generation: node.generation + generation,
+        relation,
+        reference: seen.has(edge.id),
+        expanded: expanded.has(edge.id),
+        available: 0,
+        children: [],
+      };
+      seen.add(edge.id);
+      node.children.push(child);
+      queue.push(child);
+    }
   }
-  return branch(root, root.id, 'Focus', []);
+  return tree;
 }

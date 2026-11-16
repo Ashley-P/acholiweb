@@ -1,0 +1,524 @@
+.comparison-spread,
+.river-scene,
+.matrix-studio {
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 clamp(16px, 2.4vw, 44px) clamp(12px, 2vh, 24px);
+  gap: 12px;
+  color: #203e3b;
+  background: #f5f3e9;
+  font-family: system-ui, sans-serif;
+}
+.scene-comparisons .scene-bay,
+.scene-relationship-matrix .scene-bay,
+.scene-connections-flow .scene-bay {
+  background: #f5f3e9;
+}
+.comparison-controls,
+.analytic-tools,
+.comparison-controls .vis-tools {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.comparison-controls {
+  position: relative;
+  z-index: 2;
+  justify-content: space-between;
+  border-top: 1px solid #bebfaf;
+  border-bottom: 1px solid #c9cbbc;
+  padding: 8px 0;
+}
+.comparison-controls label,
+.analytic-tools label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #375052;
+  font: 600 12px/1.4 system-ui;
+}
+.comparison-controls select,
+.analytic-tools select,
+.comparison-controls input {
+  color: #1e3e3b;
+  background: #fcfbf5;
+  border: 1px solid #b6c2b6;
+  padding: 5px 8px;
+  border-radius: 4px;
+  font: 500 12px system-ui;
+  max-width: 100%;
+}
+.comparison-controls .vis-cohorts {
+  position: static;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  color: #34534f;
+  font-size: 13px;
+}
+.comparison-controls .vis-pair {
+  position: absolute;
+  z-index: 3;
+  top: 100%;
+  left: 0;
+  width: min(620px, 100%);
+  box-sizing: border-box;
+  padding: 14px;
+  border: 1px solid #b8c4b7;
+  border-radius: 6px;
+  background: #fcfbf5;
+  box-shadow: 0 12px 35px #304a3d38;
+}
+.comparison-controls .vis-pair label {
+  display: grid;
+  gap: 3px;
+}
+.comparison-chart {
+  flex: 1;
+  min-height: 150px;
+  display: flex;
+  flex-direction: column;
+  background: transparent;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.comparison-chart-title,
+.comparison-legend,
+.comparison-legend > div {
+  display: flex;
+  gap: 9px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.comparison-chart-title {
+  justify-content: space-between;
+}
+.comparison-chart-title span,
+.comparison-legend small,
+.river-sheet footer,
+.matrix-pager {
+  font: 500 12px/1.4 system-ui;
+  color: #52655f;
+}
+.comparison-chart h2,
+.river-columns h2,
+.matrix-pin h2 {
+  font:
+    normal clamp(22px, 3vw, 47px) / 1.12 Georgia,
+    serif;
+  letter-spacing: -0.045em;
+  color: #243f39;
+  margin: 0;
+}
+.comparison-legend {
+  gap: 8px 22px;
+  margin: 6px 0;
+  color: #294943;
+  font-size: 12px;
+}
+.comparison-legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.comparison-legend small {
+  font-size: 11px;
+}
+.comparison-spread .ink-0 {
+  background: #147a70;
+}
+.comparison-spread .ink-1 {
+  background: #bc643d;
+}
+.comparison-plot {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+  border-top: 1px solid #b8c2b4;
+}
+.comparison-row {
+  display: grid;
+  grid-template-columns: minmax(88px, 24%) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  flex: 1 0 40px;
+  border-bottom: 1px solid #d1d4c6;
+  padding: 3px 0;
+}
+.comparison-row strong {
+  font: 600 clamp(12px, 1vw, 17px) / 1.2 system-ui;
+  color: #29403a;
+  overflow-wrap: anywhere;
+}
+.comparison-pair {
+  display: grid;
+  gap: 2px;
+  padding-right: 46px;
+}
+.comparison-pair button {
+  background: transparent;
+  color: #203e38;
+  display: flex;
+  align-items: center;
+  padding: 1px 0;
+  text-align: left;
+  border: 0;
+  border-radius: 0;
+  width: 100%;
+  overflow: visible;
+  min-height: 16px;
+}
+.comparison-pair button:disabled {
+  opacity: 0.75;
+}
+.comparison-pair button:hover i {
+  filter: brightness(1.13);
+}
+.comparison-pair button i {
+  height: clamp(6px, 1.15vh, 15px);
+  display: block;
+  transition: width 0.45s cubic-bezier(0.2, 0.72, 0.25, 1);
+  flex-shrink: 0;
+  border-radius: 0 2px 2px 0;
+}
+.comparison-pair small {
+  font: 600 11px/1 system-ui;
+  font-variant-numeric: tabular-nums;
+  margin-left: 6px;
+  white-space: nowrap;
+}
+.comparison-more,
+.analytic-tools button,
+.matrix-pager button {
+  color: #214e46;
+  border: 1px solid #b8c6b8;
+  background: #fcfbf5;
+  padding: 6px 10px;
+  font: 600 12px system-ui;
+}
+.comparison-more {
+  align-self: flex-start;
+  margin: 8px 0;
+}
+.comparison-previews {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  border: 1px solid #bac6b9;
+}
+.comparison-previews button {
+  padding: 9px 12px;
+  text-align: left;
+  background: #f5f3e9;
+  color: #2c463e;
+  border: 0;
+  border-radius: 0;
+  border-right: 1px solid #c8cdbf;
+  min-width: 0;
+  font: 600 clamp(11px, 1vw, 15px) system-ui;
+}
+.comparison-previews button:last-child {
+  border: 0;
+}
+.comparison-previews button[aria-pressed='true'] {
+  background: #e0e9dd;
+  box-shadow: inset 0 3px #1e675d;
+}
+.mini-chart {
+  display: grid;
+  height: 34px;
+  margin-top: 6px;
+  gap: 2px;
+}
+.mini-chart > span {
+  display: grid;
+  gap: 1px;
+  align-content: start;
+}
+.mini-chart i {
+  display: block;
+  height: 3px;
+}
+.river-scene {
+  background: #f3f5ee;
+}
+.scene-connections-flow .scene-bay {
+  background: #f3f5ee;
+}
+.analytic-tools {
+  border-block: 1px solid #bdc9bd;
+  padding: 8px 0;
+  flex: none;
+}
+.analytic-tools select {
+  max-width: min(36vw, 380px);
+}
+.river-sheet {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+.river-columns {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 4px 8px;
+  border-bottom: 1px solid #b9c8b9;
+}
+.river-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.river-scroll svg {
+  display: block;
+  min-width: 480px;
+}
+.river-end text,
+.flow-end text {
+  font: 500 12px system-ui;
+  fill: #27453d;
+  user-select: none;
+}
+.flow-end,
+.flow-ribbon {
+  cursor: pointer;
+}
+.flow-ribbon {
+  transition: opacity 0.18s;
+  opacity: 0.75;
+  stroke: transparent;
+  stroke-width: 0.6;
+}
+.flow-ribbon.dim {
+  opacity: 0.09;
+}
+.flow-ribbon[aria-pressed='true'],
+.flow-ribbon:focus,
+.flow-ribbon:hover {
+  opacity: 1;
+  stroke: #183c3a;
+  stroke-width: 1.2;
+}
+.flow-end[aria-pressed='true'] text,
+.flow-end:hover text,
+.flow-end:focus text {
+  font-weight: 750;
+  fill: #022d27;
+  text-decoration: underline;
+}
+.river-sheet footer {
+  padding: 9px 0 0;
+  border-top: 1px solid #bdc9bd;
+}
+.river-sheet footer span {
+  margin: 0 8px;
+}
+@media (max-height: 750px) {
+  .comparison-spread,
+  .river-scene,
+  .matrix-studio {
+    gap: 6px;
+  }
+  .mini-chart {
+    height: 24px;
+  }
+  .comparison-row {
+    flex-basis: 34px;
+  }
+}
+@media (max-width: 760px) {
+  .comparison-spread {
+    height: auto;
+    padding: 14px;
+    gap: 10px;
+  }
+  .comparison-previews {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .comparison-controls {
+    gap: 5px;
+  }
+  .comparison-controls .vis-pair {
+    grid-template-columns: 1fr;
+    max-height: 55vh;
+    overflow: auto;
+  }
+  .comparison-controls .vis-tools {
+    gap: 6px;
+  }
+  .comparison-plot {
+    max-height: 58vh;
+    min-height: 200px;
+  }
+  .comparison-chart-title span {
+    display: none;
+  }
+  .comparison-previews button {
+    border: 1px solid #ccd0c3;
+  }
+  .comparison-pair {
+    padding-right: 38px;
+  }
+  .comparison-pair small {
+    font-size: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .comparison-pair button i,
+  .flow-ribbon {
+    transition: none;
+  }
+}
+
+.matrix-studio {
+  background: #edf2ef;
+}
+.scene-relationship-matrix .scene-bay {
+  background: #edf2ef;
+}
+.matrix-studio .analytic-tools {
+  justify-content: flex-start;
+}
+.matrix-pager {
+  display: flex;
+  gap: 10px;
+  margin-left: auto;
+  align-items: center;
+}
+.matrix-studio .matrix-scroll {
+  flex: 1;
+  min-height: 165px;
+  overflow: auto;
+}
+.matrix-studio .pair-matrix {
+  border-spacing: 3px;
+  table-layout: fixed;
+  width: 100%;
+  height: 100%;
+  min-height: 285px;
+}
+.matrix-studio .pair-matrix th {
+  color: #274841;
+  font:
+    600 clamp(10px, 1vw, 15px) / 1.12 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.matrix-studio .pair-matrix thead th {
+  padding: 6px 3px;
+  vertical-align: bottom;
+  text-align: center;
+}
+.matrix-studio .pair-matrix th:first-child {
+  width: 18%;
+  text-align: left;
+}
+.matrix-studio .pair-matrix th small {
+  display: block;
+  font: 10px monospace;
+  color: #57766a;
+  margin-top: 3px;
+}
+.matrix-studio .pair-matrix th button {
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  width: 100%;
+  border: 0;
+  text-align: left;
+  padding: 5px;
+}
+.matrix-studio .pair-matrix td {
+  padding: 0;
+}
+.matrix-studio .pair-cell {
+  width: 100%;
+  height: 100%;
+  min-height: 26px;
+  margin: 0;
+  aspect-ratio: auto;
+  display: grid;
+  place-content: center;
+  border-radius: 2px;
+  background: #dfe9e2;
+  border: 1px solid #cbdacf;
+  color: #476052;
+  font: 500 clamp(13px, 1.4vw, 22px) / 1 monospace;
+}
+.matrix-studio .pair-cell.shared {
+  background: #257265;
+  color: #fff;
+  border-color: #276957;
+}
+.matrix-studio .pair-cell.unknown {
+  background: repeating-linear-gradient(135deg, #e8e8de, #e8e8de 4px, #d8ded2 4px, #d8ded2 5px);
+  color: #515e51;
+}
+.matrix-studio .pair-cell.self {
+  background: #d1ded7;
+  color: #526e60;
+}
+.matrix-studio .pair-cell.crosshair {
+  box-shadow: inset 0 0 0 1px #668a7e;
+}
+.matrix-studio th.crosshair {
+  background: #c7dbce;
+}
+.matrix-studio .pair-cell[aria-pressed='true'],
+.matrix-studio .pair-cell:focus-visible {
+  outline: 2px solid #a75234;
+  outline-offset: -2px;
+}
+.matrix-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-top: 1px solid #b6c8bc;
+  padding-top: 9px;
+}
+.matrix-pin h2 {
+  font-size: clamp(17px, 1.5vw, 24px);
+}
+.matrix-pin p,
+.matrix-legend {
+  font: 500 12px/1.45 system-ui;
+  color: #445c50;
+  margin: 4px 0;
+}
+
+.river-scene .analytic-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.45fr) auto;
+  align-items: end;
+}
+.river-scene .analytic-tools label {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.river-scene .analytic-tools select {
+  width: 100%;
+  max-width: 100%;
+}
+.river-scene .analytic-tools button {
+  min-height: 29px;
+}
+.river-scroll {
+  scrollbar-gutter: auto;
+}
+.flow-end.traced text {
+  font-weight: 750;
+}

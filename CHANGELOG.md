@@ -2,6 +2,13 @@
 
 Versions follow semantic versioning. During 0.x, minor versions introduce prototype capabilities and may change local interfaces/schema; patches fix behavior within that minor version. Schema migrations have their own integer version; the reset baseline has an independent semantic version.
 
+## 0.7.0 — 2026-11-16
+
+All nine visualisations now use the desktop workspace. The seven analytical views
+add a full-population network, multi-group constellations, a daylight geographic
+inset, a traceable family tree, comparison previews, interactive ribbons and a
+pinnable relationship matrix. See the [Population trial](docs/seven-view-trial.md).
+
 ## 0.6.0 — 2026-11-16
 
 The Diaspora globe and Community galaxy now fill the desktop workspace. The globe

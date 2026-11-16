@@ -1,18 +1,22 @@
 import { writeFileSync } from 'node:fs';
-import { test, expect } from './fixtures';
+import { test, expect, type Page } from './fixtures';
 
-test('Population draws five thousand galaxy points and permits inspection of the last record', async ({
-  page,
-}, testInfo) => {
-  const timings: Record<string, number> = {};
-  async function measure(key: string, action: () => Promise<void>) {
+function measureFrames(page: Page, timings: Record<string, number>) {
+  return async function measure(key: string, action: () => Promise<void>) {
     const start = performance.now();
     await action();
     await page.evaluate(
       () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
     );
     timings[key] = Math.round(performance.now() - start);
-  }
+  };
+}
+
+test('Population draws five thousand galaxy points and permits inspection of the last record', async ({
+  page,
+}, testInfo) => {
+  const timings: Record<string, number> = {};
+  const measure = measureFrames(page, timings);
   await page.goto('/');
   await page.getByRole('combobox', { name: 'Registry', exact: true }).selectOption('population');
   await expect(page.locator('.stat-card').filter({ hasText: 'PEOPLE IN THE REGISTRY' })).toContainText(
@@ -74,27 +78,6 @@ test('Population draws five thousand galaxy points and permits inspection of the
     };
   });
   await page.locator('.scene-workspace').screenshot({ path: testInfo.outputPath('galaxy-population.png') });
-  await page.getByRole('button', { name: 'More views' }).click();
-  for (const [label, mark] of [
-    ['Community network', 'Layered community network'],
-    ['Constellations', 'Constellation of people and group anchors'],
-  ]) {
-    await measure(label, async () => {
-      await page.getByRole('button', { name: label, exact: true }).click();
-      await expect(page.getByLabel(mark)).toBeVisible();
-    });
-    await expect(page.getByText('48 of 5,000 people', { exact: true })).toBeVisible();
-    await measure(label + 'NextPage', async () => {
-      await page.getByRole('button', { name: 'Next marks', exact: true }).click();
-      await expect(page.getByText('People 49–96 of 5,000')).toBeVisible();
-    });
-    await page.locator('.net-module').screenshot({
-      path: testInfo.outputPath(
-        label === 'Constellations' ? 'constellations-population.png' : 'network-population.png',
-      ),
-    });
-  }
-  await page.getByRole('button', { name: 'Community galaxy', exact: true }).click();
   const finalId = snapshot.people.find((p: { id: string }) => p.id === 'p5000').id;
   await measure('searchAndInspectLastRecord', async () => {
     await page.getByLabel('Find a person').fill(finalId);
@@ -113,6 +96,59 @@ test('Population draws five thousand galaxy points and permits inspection of the
         renderer,
         timings,
         pixels: { initial, arranged, rotated },
+      },
+      null,
+      2,
+    ),
+  );
+});
+
+test('Population network and constellations show all eligible people on a laptop', async ({
+  page,
+}, testInfo) => {
+  const timings: Record<string, number> = {};
+  const measure = measureFrames(page, timings);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  await page.getByRole('combobox', { name: 'Registry', exact: true }).selectOption('population');
+  await expect(page.locator('.stat-card').filter({ hasText: 'PEOPLE IN THE REGISTRY' })).toContainText(
+    '5,000',
+  );
+  await page.getByRole('button', { name: 'Visualisations', exact: true }).click();
+  for (const [label, mark] of [
+    ['Community network', 'Layered community network'],
+    ['Constellations', 'Constellation of people and group anchors'],
+  ]) {
+    await page.getByRole('button', { name: 'More views' }).click();
+    await measure(label, async () => {
+      await page.getByRole('button', { name: label, exact: true }).click();
+      await expect(page.getByLabel(mark)).toHaveAttribute('data-person-count', '5000');
+    });
+    await page.screenshot({
+      path: testInfo.outputPath(
+        label === 'Constellations' ? 'constellations-population.png' : 'network-population.png',
+      ),
+    });
+    if (label === 'Community network') {
+      await measure('networkFindLastRecord', async () => {
+        await page.getByLabel('Find a person').fill('p5000');
+        await page.getByRole('button', { name: /^Inspect .* p5000$/ }).click();
+        await expect(page.getByLabel('Selected person')).toContainText('p5000');
+        await expect(page.getByLabel(mark)).not.toHaveAttribute('data-zoom', '1.000');
+      });
+      await page.getByRole('button', { name: 'Close person details' }).click();
+    }
+  }
+
+  writeFileSync(
+    testInfo.outputPath('network-and-constellation-timings.json'),
+    JSON.stringify(
+      {
+        people: 5000,
+        viewport: await page.viewportSize(),
+        timings,
+        conditions:
+          'Headless Chromium, 2D canvas and SVG, isolated local Population, default reviewer. Input to populated mark count plus two browser frames.',
       },
       null,
       2,

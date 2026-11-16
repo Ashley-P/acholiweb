@@ -1,14 +1,14 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { VisualPerson } from '../../shared/visualisation-contracts';
 import { emptyFilters, matches, views, type Exploration, type Filters, type ViewProps } from './workspace';
 import './scene-workspace.css';
 
-const Atlas = lazy(() => import('./Atlas').then((m) => ({ default: m.Atlas })));
-const StarAtlas = lazy(() => import('./StarAtlas').then((m) => ({ default: m.StarAtlas })));
 type Panel = 'views' | 'filters' | 'find';
 type Props = {
   scene: ViewProps;
+  children: ReactNode;
+  backToGroup: () => void;
   group: Exploration['inspection'];
   groupMembers: VisualPerson[];
   person?: VisualPerson;
@@ -54,6 +54,7 @@ export function SceneWorkspace(props: Props) {
   const inspector = useRef<HTMLElement>(null);
   const activeFilters = (Object.keys(filters) as (keyof Filters)[]).filter((key) => !!filters[key]);
   const destination = document.getElementById('scene-navigation');
+  const globe = scene.view === 'Diaspora globe';
   const galaxy = scene.view === 'Community galaxy';
   useEffect(() => {
     if (!panel) return;
@@ -90,7 +91,7 @@ export function SceneWorkspace(props: Props) {
   const toolbar = (
     <div className="scene-nav" role="navigation" aria-label="Visualisation controls" ref={nav}>
       <div className="scene-switch">
-        <button aria-label="Diaspora globe" aria-pressed={!galaxy} onClick={() => go('Diaspora globe')}>
+        <button aria-label="Diaspora globe" aria-pressed={globe} onClick={() => go('Diaspora globe')}>
           Globe
         </button>
         <button aria-label="Community galaxy" aria-pressed={galaxy} onClick={() => go('Community galaxy')}>
@@ -101,7 +102,7 @@ export function SceneWorkspace(props: Props) {
           aria-label="More views"
           onClick={() => setPanel(panel === 'views' ? undefined : 'views')}
         >
-          More ▾
+          {globe || galaxy ? 'More' : scene.view} ▾
         </button>
       </div>
       <input
@@ -133,7 +134,7 @@ export function SceneWorkspace(props: Props) {
               {views
                 .filter((v) => v !== 'Diaspora globe' && v !== 'Community galaxy')
                 .map((v) => (
-                  <button key={v} onClick={() => go(v)}>
+                  <button aria-current={scene.view === v ? 'page' : undefined} key={v} onClick={() => go(v)}>
                     {v}
                   </button>
                 ))}
@@ -180,7 +181,7 @@ export function SceneWorkspace(props: Props) {
     </div>
   );
   return (
-    <section className={'visualisations scene-workspace ' + (galaxy ? 'is-galaxy' : 'is-globe')}>
+    <section className={'visualisations scene-workspace ' + (galaxy ? 'is-galaxy' : globe ? 'is-globe' : 'scene-seven scene-' + scene.view.toLowerCase().replaceAll(' ', '-'))}>
       {destination ? createPortal(toolbar, destination) : toolbar}
       <div className="scene-bay">
         <div className="scene-heading">
@@ -198,9 +199,9 @@ export function SceneWorkspace(props: Props) {
           ))}
         </div>
         <div className="scene-actions">
-          <button aria-pressed={scene.paused} onClick={props.toggleMotion}>
+          {(globe || galaxy || scene.view === 'Community network' || scene.view === 'Constellations') && <button aria-pressed={scene.paused} onClick={props.toggleMotion}>
             {scene.paused ? 'Resume motion' : 'Pause motion'}
-          </button>
+          </button>}
           <button onClick={props.reset}>Reset view</button>
         </div>
         <Suspense
@@ -210,7 +211,7 @@ export function SceneWorkspace(props: Props) {
             </p>
           }
         >
-          {galaxy ? <StarAtlas {...scene} /> : <Atlas {...scene} />}
+          {globe || galaxy ? props.children : <div className="seven-content">{props.children}</div>}
         </Suspense>
       </div>
       {(person || group) && (
@@ -225,7 +226,9 @@ export function SceneWorkspace(props: Props) {
             <button
               aria-label={person ? 'Close person details' : 'Close group'}
               onClick={() => {
-                if (!galaxy) scene.setting('atlasSubject', '');
+                if (globe) scene.setting('atlasSubject', '');
+                if (scene.view === 'World map') scene.setting('geoPlace', '');
+                if (scene.view === 'Connections flow') scene.setting('ribbon', '');
                 scene.clearInspection();
               }}
             >
@@ -234,6 +237,7 @@ export function SceneWorkspace(props: Props) {
           </div>
           {person ? (
             <>
+              {group && <button className="scene-profile" onClick={props.backToGroup}>Back to group</button>}
               <h2>{person.displayName}</h2>
               <small>{person.id}</small>
               <dl>
@@ -256,6 +260,7 @@ export function SceneWorkspace(props: Props) {
                 Open profile
               </button>
               {galaxy && <div id="galaxy-inspector-tools" />}
+              {!globe && !galaxy && <div id="scene-inspector-tools" />}
             </>
           ) : (
             group && (

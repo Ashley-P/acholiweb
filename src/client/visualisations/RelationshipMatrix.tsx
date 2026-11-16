@@ -1,7 +1,9 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { VisualPerson, VisualisationSnapshot } from '../../shared/visualisation-contracts';
 import { visibleBusinessLinks } from './arrangements';
 import { places, type ViewProps } from './workspace';
+
+import './analytical-scenes.css';
 
 const meanings = {
   family: 'Direct family links',
@@ -11,7 +13,7 @@ const meanings = {
 };
 type Meaning = keyof typeof meanings;
 const symbols = { shared: '●', none: '–', unknown: '?', self: '◆' };
-type Cell = { state: keyof typeof symbols; text: string };
+type Cell = { state: keyof typeof symbols; text: string; count?: number };
 const groupSize = 8;
 
 function matrixIndex(data: VisualisationSnapshot) {
@@ -40,7 +42,7 @@ function matrixIndex(data: VisualisationSnapshot) {
     if (meaning === 'family') {
       const links = family.get(JSON.stringify([a.id, b.id].sort()));
       return links
-        ? { state: 'shared', text: links.join('. ') }
+        ? { state: 'shared', count: links.length, text: links.join('. ') }
         : { state: 'none', text: 'No direct parent/child or spouse link is recorded between these people.' };
     }
     if (meaning === 'businesses') {
@@ -48,8 +50,10 @@ function matrixIndex(data: VisualisationSnapshot) {
       return shared.length
         ? {
             state: 'shared',
+            count: shared.length,
             text:
-              'Shared through management or confirmed association: ' + shared.map(([, name]) => name).join(', '),
+              'Shared through management or confirmed association: ' +
+              shared.map(([, name]) => name).join(', '),
           }
         : {
             state: 'unknown',
@@ -63,11 +67,15 @@ function matrixIndex(data: VisualisationSnapshot) {
     if (shared.length)
       return {
         state: 'shared',
+        count: shared.length,
         text: (skills ? 'Shared recorded skills: ' : 'Shared recorded places: ') + shared.join(', '),
       };
-    const incomplete = skills ? !left.length || !right.length : left.length < 3 || right.length < 3;
+    const incomplete = skills ? a.skills === null || b.skills === null : left.length < 3 || right.length < 3;
     if (incomplete)
-      return { state: 'unknown', text: 'Unavailable or unrecorded information prevents a complete comparison.' };
+      return {
+        state: 'unknown',
+        text: 'Unavailable or unrecorded information prevents a complete comparison.',
+      };
     return { state: 'none', text: skills ? 'No shared recorded skills.' : 'No shared recorded places.' };
   };
 }
@@ -80,20 +88,35 @@ export function RelationshipMatrix({ people, data, selectedId, selectPerson, set
   const perPage = groupSize - Number(Boolean(focus));
   const pages = Math.max(1, Math.ceil(others.length / perPage));
   const page = Math.min(Number(settings.page ?? 0), pages - 1);
-  const group = [...(focus ? [focus] : []), ...others.slice(page * perPage, (page + 1) * perPage)];
+  const members = [...(focus ? [focus] : []), ...others.slice(page * perPage, (page + 1) * perPage)];
+  const savedOrder = JSON.parse(settings.matrixOrder ?? '[]') as string[];
+  const sameSet = members.length === savedOrder.length && members.every((p) => savedOrder.includes(p.id));
+  const group = sameSet
+    ? [...members].sort((a, b) => savedOrder.indexOf(a.id) - savedOrder.indexOf(b.id))
+    : members;
   const [first, second] = JSON.parse(settings.cell ?? '[]') as string[];
   const left = group.find((p) => p.id === first),
     right = group.find((p) => p.id === second);
+  const [hover, setHover] = useState<string[]>([]);
+  const [currentRow, currentCol] = hover.length ? hover : left && right ? [first, second] : [];
+  const explanation = left && right ? cell(left, right, meaning) : undefined;
+  function groupSimilar() {
+    const remaining = [...members],
+      ordered = remaining.splice(0, 1);
+    while (remaining.length) {
+      const last = ordered[ordered.length - 1];
+      const related = (p: VisualPerson) => cell(last, p, meaning).count ?? 0;
+      remaining.sort(
+        (a, b) =>
+          related(b) - related(a) || a.displayName.localeCompare(b.displayName) || a.id.localeCompare(b.id),
+      );
+      ordered.push(remaining.shift()!);
+    }
+    setting('matrixOrder', JSON.stringify(ordered.map((p) => p.id)));
+  }
   return (
-    <section className="panel matrix-panel" aria-label="People-by-people matrix">
-      <div className="fm-heading">
-        <div>
-          <h2>Connections between people</h2>
-          <p>
-            {group.length} of {people.length.toLocaleString()} eligible people on both axes. Selecting a person
-            keeps them on every page.
-          </p>
-        </div>
+    <section className="matrix-studio" aria-label="People-by-people matrix">
+      <div className="analytic-tools">
         <label>
           Cell meaning
           <select value={meaning} onChange={(e) => setting('meaning', e.target.value)}>
@@ -104,17 +127,46 @@ export function RelationshipMatrix({ people, data, selectedId, selectPerson, set
             ))}
           </select>
         </label>
+        <button disabled={group.length < 2} onClick={groupSimilar}>
+          Group similar rows
+        </button>
+        <div className="matrix-pager">
+          {group.length} of {people.length.toLocaleString()} people
+          {pages > 1 && (
+            <>
+              <button
+                aria-label="Previous group"
+                disabled={!page}
+                onClick={() => setting('page', String(page - 1))}
+              >
+                ←
+              </button>
+              <span>
+                Group {page + 1} of {pages}
+              </span>
+              <button
+                aria-label="Next group"
+                disabled={page + 1 >= pages}
+                onClick={() => setting('page', String(page + 1))}
+              >
+                →
+              </button>
+            </>
+          )}
+        </div>
       </div>
+      {!group.length && <p>No eligible people in this selection.</p>}
       {group.length > 0 && (
-        <div className="matrix-scroll">
+        <div className="matrix-scroll" onPointerLeave={() => setHover([])}>
           <table className="pair-matrix">
             <caption className="sr-only">{meanings[meaning]} between the same group of people</caption>
             <thead>
               <tr>
                 <th scope="col">Person</th>
                 {group.map((p) => (
-                  <th key={p.id} scope="col">
-                    <abbr title={p.displayName}>{p.id}</abbr>
+                  <th key={p.id} scope="col" className={currentCol === p.id ? 'crosshair' : ''}>
+                    <span>{p.displayName}</span>
+                    <small>{p.id}</small>
                   </th>
                 ))}
               </tr>
@@ -122,7 +174,7 @@ export function RelationshipMatrix({ people, data, selectedId, selectPerson, set
             <tbody>
               {group.map((a) => (
                 <tr key={a.id}>
-                  <th scope="row">
+                  <th scope="row" className={currentRow === a.id ? 'crosshair' : ''}>
                     <button onClick={() => selectPerson(a.id)}>
                       {a.displayName}
                       <small>{a.id}</small>
@@ -133,13 +185,24 @@ export function RelationshipMatrix({ people, data, selectedId, selectPerson, set
                     return (
                       <td key={b.id}>
                         <button
-                          className={'pair-cell ' + result.state}
+                          className={
+                            'pair-cell ' +
+                            result.state +
+                            (currentRow === a.id || currentCol === b.id ? ' crosshair' : '')
+                          }
+                          onPointerEnter={() => setHover([a.id, b.id])}
+                          onFocus={() => setHover([a.id, b.id])}
+                          onBlur={() => setHover([])}
                           title={result.text}
                           aria-pressed={a.id === first && b.id === second}
                           aria-label={'Inspect connection ' + a.id + ' and ' + b.id}
                           onClick={() => setting('cell', JSON.stringify([a.id, b.id]))}
                         >
-                          {symbols[result.state]}
+                          {result.state === 'none'
+                            ? '0'
+                            : result.state === 'shared' && meaning !== 'family'
+                              ? result.count
+                              : symbols[result.state]}
                         </button>
                       </td>
                     );
@@ -150,30 +213,20 @@ export function RelationshipMatrix({ people, data, selectedId, selectPerson, set
           </table>
         </div>
       )}
-      <p className="pair-legend">
-        ● Recorded connection　 – No matching recorded link　 ? Unavailable or incomplete　 ◆ Same person
-      </p>
-      {pages > 1 && (
-        <div className="vis-tools">
-          <button disabled={!page} onClick={() => setting('page', String(page - 1))}>
-            Previous group
-          </button>
-          <span>
-            Group {page + 1} of {pages}
-          </span>
-          <button disabled={page + 1 >= pages} onClick={() => setting('page', String(page + 1))}>
-            Next group
-          </button>
-        </div>
-      )}
-      {left && right && (
-        <section className="pair-explanation" aria-label="Cell explanation" aria-live="polite">
-          <h3>
-            {left.displayName} · {right.displayName}
-          </h3>
-          <p>{cell(left, right, meaning).text}</p>
-        </section>
-      )}
+      <div className="matrix-bottom">
+        {left && right && explanation && (
+          <section className="matrix-pin" aria-label="Cell explanation" aria-live="polite">
+            <h2>
+              {left.displayName} · {right.displayName}
+            </h2>
+            <p>{explanation.text}</p>
+          </section>
+        )}
+        <p className="matrix-legend">
+          {meaning === 'family' ? '● Direct relationship' : 'Number of shared records'}　 0 No recorded
+          match　 ? Unavailable　 ◆ Same person
+        </p>
+      </div>
     </section>
   );
 }

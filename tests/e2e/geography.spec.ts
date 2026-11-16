@@ -49,6 +49,42 @@ test('world references distinguish custom text, visible members, districts and m
   await expect(page.getByRole('heading', { name: 'Residences by country' })).toBeVisible();
 });
 
+test('daylight atlas retains the world frame while inspecting the two Gulu boundaries', async ({page,request},info)=>{
+  const headers = {'x-actor-id':'a-admin'};
+  for (const [id,residence] of [['p001','Gulu City, Uganda'],['p002','Gulu District, Uganda']]) {
+    expect((await request.patch('/api/people/' + id, {headers,data:{residence}})).ok()).toBeTruthy();
+  }
+  await page.setViewportSize({width:1366,height:768});
+  await page.goto('/');
+  await page.getByLabel('Demo identity').selectOption('a-admin');
+  await page.getByRole('button',{name:'Visualisations',exact:true}).click();
+  await page.getByRole('button',{name:'More views',exact:true}).click();
+  await page.getByRole('button',{name:'World map',exact:true}).click();
+  await page.getByRole('button',{name:'Northern Uganda',exact:true}).click();
+  for (const [id,place] of [['p001','Gulu City'],['p002','Gulu District']]){
+    await page.getByLabel('Inspect reference place').selectOption(place+', Uganda');
+    await expect(page.locator('.geo-district.chosen')).toHaveAttribute('aria-label',place+' boundary');
+    await expect(page.getByLabel('Selected group')).toContainText(id);
+    await expect(page.locator('.geo-world .geo-frame')).toBeVisible();
+    await expect(page.locator('.geo-regional-mark text').filter({hasText:/^Gulu City$/})).toBeVisible();
+    await expect(page.locator('.geo-regional-mark text').filter({hasText:/^Gulu District$/})).toBeVisible();
+    expect(await page.locator('.geo-settlement').count()).toBeGreaterThan(0);
+  }
+  await page.screenshot({path:info.outputPath('daylight-gulu-laptop.png')});
+  await page.getByRole('button',{name:'Filters',exact:true}).click();
+  await page.getByLabel('Search people in visualisations').fill('no-person-with-this-record');
+  await page.keyboard.press('Escape');
+  const district = page.getByRole('button',{name:'Gulu District boundary',exact:true});
+  await district.focus();
+  await page.keyboard.press('Space');
+  await expect(page.getByLabel('Selected group')).toContainText('0 eligible people');
+  await expect(district).toHaveAttribute('aria-pressed','true');
+  const city = page.getByRole('button',{name:'Gulu City boundary',exact:true});
+  await city.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Selected group')).toContainText('Gulu City, Uganda');
+});
+
 test('Population atlas renders offline relief, lands regionally and inspects accurate residence and endpoint groups', async ({
   page,
   request,
