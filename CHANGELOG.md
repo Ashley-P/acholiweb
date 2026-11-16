@@ -2,6 +2,14 @@
 
 Versions follow semantic versioning. During 0.x, minor versions introduce prototype capabilities and may change local interfaces/schema; patches fix behavior within that minor version. Schema migrations have their own integer version; the reset baseline has an independent semantic version.
 
+## 0.4.1 — 2026-11-16
+
+Improve Population seed variety: 5,000 distinct full names and 80% of generated
+background residences across 59 overseas cities in 42 countries. Core Scenario
+records and existing saved data remain unchanged. Population reset baseline is
+1.1.0; Scenario/legacy stay 1.0.0. Bootstrap reports actual saved baseline metadata.
+An explicit Population reset is required to replace an existing dataset.
+
 ## Development tooling — 2026-11-16
 
 Use compact HTTP fixtures, two isolated test workers, one typecheck per complete

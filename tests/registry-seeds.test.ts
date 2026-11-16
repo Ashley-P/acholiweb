@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { performance } from 'node:perf_hooks';
 import { createApp } from '../src/server/app';
+import { DatabaseSync } from 'node:sqlite';
 
 const fixtures: { app: ReturnType<typeof createApp>; directory: string }[] = [];
 function fixture(profile: 'scenario' | 'population') {
@@ -89,12 +90,25 @@ it.each([
 });
 
 it('generates 5,000 deterministic people with meaningful family and discovery data', async () => {
+  const { app: scenario } = fixture('scenario');
+  const administrator = { 'x-actor-id': 'a-admin' };
+  const core = (await scenario.inject({ url: '/api/people', headers: administrator })).json();
   const started = performance.now();
   const { app, directory: fixtureDirectory } = fixture('population');
   const generationMs = performance.now() - started;
   const headers = { 'x-actor-id': 'a-review' };
   const bootstrap = (await app.inject({ url: '/api/bootstrap', headers })).json();
   expect(bootstrap.counts).toEqual({ people: 5000, accounts: 1001, businesses: 1009 });
+  const population = (await app.inject({ url: '/api/people', headers: administrator })).json() as { id: string; displayName: string; residence: string }[];
+  expect(new Set(population.map(person => person.displayName.toLowerCase())).size).toBe(5000);
+  expect(population.filter(person => Number(person.id.slice(1)) <= 20)).toEqual(core);
+  const background = population.filter(person => Number(person.id.slice(1)) > 20);
+  expect(background.filter(person => !person.residence.endsWith(', Uganda'))).toHaveLength(3984);
+  expect(new Set(background.map(person => person.residence.split(', ').at(-1))).size).toBeGreaterThanOrEqual(30);
+  for (const place of ['Nairobi, Kenya', 'Berlin, Germany', 'Toronto, Canada', 'São Paulo, Brazil', 'Tokyo, Japan', 'Sydney, Australia']) {
+    expect(background.some(person => person.residence === place), place).toBe(true);
+  }
+  expect(bootstrap.baselineVersion).toBe('1.1.0');
   const browseStarted = performance.now();
   const directory = await app.inject({ url: '/api/people?q=Gulu', headers });
   const browsingMs = performance.now() - browseStarted;
@@ -118,12 +132,20 @@ it('generates 5,000 deterministic people with meaningful family and discovery da
   expect((await app.inject({ method: 'POST', url: '/api/reset', headers: { 'x-actor-id': 'a-admin' }, payload: { confirmation: 'RESET' } })).statusCode).toBe(200);
   const resetMs = performance.now() - resetStarted;
   expect((await app.inject({ url: '/api/people?q=Gulu', headers })).json()).toEqual(first);
+  expect((await app.inject({ url: '/api/people', headers: administrator })).json()).toEqual(population);
   await app.close();
+  // Simulate an existing Population 1.0.0 file: opening must preserve both its
+  // actual metadata and edits rather than silently replacing it with 1.1.0.
+  const existing = new DatabaseSync(join(fixtureDirectory, 'registry.sqlite'));
+  existing.exec("UPDATE meta SET value='1.0.0' WHERE key='baseline_version'; UPDATE people SET display_name='Saved Population experiment' WHERE id='p021';");
+  existing.close();
   const reopenStarted = performance.now();
   const reopened = createApp({ dbPath: join(fixtureDirectory, 'registry.sqlite'), seedProfile: 'population' });
   const warmOpeningMs = performance.now() - reopenStarted;
   fixtures[fixtures.length - 1].app = reopened;
   expect((await reopened.inject({ url: '/api/bootstrap', headers })).json().counts.people).toBe(5000);
+  expect((await reopened.inject({ url: '/api/bootstrap', headers })).json().baselineVersion).toBe('1.0.0');
+  expect((await reopened.inject({ url: '/api/people/p021', headers: administrator })).json().displayName).toBe('Saved Population experiment');
   const measurements = { recordedAt: new Date().toISOString(), generationMs, warmOpeningMs, browsingMs, insightsMs, familyMs, businessesMs, resetMs, people: 5000, storage: 'isolated OS temporary directory', actor: 'a-review', node: process.version };
   mkdirSync(resolve('.scratch/measurements'), { recursive: true });
   writeFileSync(resolve('.scratch/measurements/population-seed.json'), JSON.stringify(measurements, null, 2));

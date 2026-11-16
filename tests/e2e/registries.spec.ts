@@ -5,6 +5,26 @@ test.beforeEach(async ({ request }, testInfo) => {
   expect((await request.post('/api/reset', { headers: { 'x-actor-id': 'a-admin' }, data: { confirmation: 'RESET' } })).ok()).toBeTruthy();
 });
 
+test('reset preview uses the available Population baseline when saved metadata is older', async ({ page }) => {
+  // HTTP persistence tests cover real older files; this fixture checks the UI's
+  // interpretation of that supported bootstrap metadata without resetting data.
+  await page.route('**/api/bootstrap', async route => {
+    const response = await route.fetch();
+    const value = await response.json();
+    await route.fulfill({ response, json: value.registry?.id === 'population' ? { ...value, baselineVersion: '1.0.0' } : value });
+  });
+  await page.goto('/');
+  await page.getByRole('combobox', { name: 'Registry', exact: true }).selectOption('population');
+  await expect(page.getByRole('combobox', { name: 'Registry', exact: true })).toHaveValue('population');
+  await page.getByRole('combobox', { name: 'Demo identity', exact: true }).selectOption('a-admin');
+  await page.getByRole('navigation').getByRole('button', { name: 'Demo administration', exact: true }).click();
+  await expect(page.getByText('Baseline version 1.1.0', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Reset demo', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Reset Population demo' });
+  await expect(dialog.getByText('Seed baseline 1.1.0.', { exact: false })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Close dialog', exact: true }).click();
+});
+
 test('registry selection is visible and its guide explains the reset scenarios', async ({ page }, testInfo) => {
   await page.goto('/');
   const selector = page.getByRole('combobox', { name: 'Registry', exact: true });

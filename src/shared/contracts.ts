@@ -1,7 +1,8 @@
 import type { RegistryId } from './registry-contracts';
 
-export const APP_VERSION = '0.4.0';
+export const APP_VERSION = '0.4.1';
 export const BASELINE_VERSION = '1.0.0';
+export const REGISTRY_BASELINE_VERSIONS: Record<RegistryId, string> = { scenario: BASELINE_VERSION, population: '1.1.0' };
 export type RestrictedField = 'email' | 'phone' | 'identity';
 export interface Account { id: string; personId: string; label: string; admin: boolean; subscriber: boolean; scenario: string | null }
 export interface PersonInput { displayName: string; birthYear: number | null; isChild: boolean; residence: string; homeArea: string; birthplace: string; email: string; phone: string }

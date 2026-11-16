@@ -2,10 +2,11 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import type { CreatedRelative } from '../shared/contracts';
 import type { RegistryId } from '../shared/registry-contracts';
-import { APP_VERSION, BASELINE_VERSION, type Account, type Person, type PersonInput, type Relationship, type AccessRequest, type RestrictedField, type Business, type BusinessInput, type Family, type Insights, type Bootstrap } from '../shared/contracts';
+import { APP_VERSION, type Account, type Person, type PersonInput, type Relationship, type AccessRequest, type RestrictedField, type Business, type BusinessInput, type Family, type Insights, type Bootstrap } from '../shared/contracts';
 import { openDatabase, resetDatabase, transaction, PLACES } from './database';
 import { boolean, date, fail, keys, object, text } from './validation';
 import { ConsentWorkflow } from './consent';
+import { OVERSEAS_RESIDENCES } from './population-seed';
 import type { Grant, Inbox } from '../shared/consent-contracts';
 
 export interface PersonRow { id: string; display_name: string; birth_year: number | null; is_child: number; residence: string; home_area: string; birthplace: string; email: string; phone: string; steward_id: string | null; account_id: string | null; skills: string | null; available: number | null }
@@ -71,7 +72,9 @@ export class Registry {
     return { id: row.id, personId: row.person_id, label: person.identityHidden ? 'Private minor account' : person.displayName, admin: !!row.admin, subscriber: !!row.subscriber, scenario: row.scenario };
   }
   bootstrap(actor: AccountRow): Bootstrap {
-    return { version: APP_VERSION, baselineVersion: BASELINE_VERSION, actor: this.account(actor, actor), accounts: this.all<AccountRow>('SELECT * FROM accounts ORDER BY scenario IS NULL, label,id').map(row => this.account(actor, row)), counts: { people: Number(this.one<{count:number}>('SELECT count(*) AS count FROM people')!.count), accounts: Number(this.one<{count:number}>('SELECT count(*) AS count FROM accounts')!.count), businesses: this.businesses(actor).length }, places: PLACES };
+    const baselineVersion = this.one<{value:string}>("SELECT value FROM meta WHERE key='baseline_version'")!.value;
+    const population = this.one<{value:string}>("SELECT value FROM meta WHERE key='registry_profile'")?.value === 'population';
+    return { version: APP_VERSION, baselineVersion, actor: this.account(actor, actor), accounts: this.all<AccountRow>('SELECT * FROM accounts ORDER BY scenario IS NULL, label,id').map(row => this.account(actor, row)), counts: { people: Number(this.one<{count:number}>('SELECT count(*) AS count FROM people')!.count), accounts: Number(this.one<{count:number}>('SELECT count(*) AS count FROM accounts')!.count), businesses: this.businesses(actor).length }, places: population ? [...new Set([...PLACES, ...OVERSEAS_RESIDENCES])] : PLACES };
   }
   people(actor: AccountRow, query = '', professionals = false, available = false): Person[] {
     const search = query.trim().toLocaleLowerCase();

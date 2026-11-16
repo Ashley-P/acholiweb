@@ -1,4 +1,9 @@
-# Implementation contract 0.4.0
+# Implementation contract 0.4.1
+
+Scenario/legacy reset baselines remain 1.0.0; Population is 1.1.0. Bootstrap's
+baselineVersion comes from persisted metadata, while discovery descriptors name
+the available reset baseline. Reopening older data never applies a new seed.
+Population's location suggestions include the static overseas seed catalogue.
 
 Standard startup uses RegistryManager with `REGISTRY_DATA_DIR` or data/registries,
 fixed scenario.sqlite/population.sqlite and an atomic selection.json. It does not

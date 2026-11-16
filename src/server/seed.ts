@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { BASELINE_VERSION } from '../shared/contracts.js';
+import { BASELINE_VERSION, REGISTRY_BASELINE_VERSIONS } from '../shared/contracts.js';
+import { populationNamePicker, populationResidence } from './population-seed.js';
 import { BUSINESS_CATEGORIES as categories } from '../shared/catalogue.js';
 import type { RegistryId } from '../shared/registry-contracts.js';
 
@@ -47,7 +48,7 @@ interface SeedAccount {
 const personId = (n: number) => `p${String(n).padStart(3, '0')}`;
 const accountId = (n: number) => `a${String(n).padStart(3, '0')}`;
 
-function peopleAndAccounts(groupCount: number): { people: SeedPerson[]; accounts: SeedAccount[] } {
+function peopleAndAccounts(groupCount: number, profile?: RegistryId): { people: SeedPerson[]; accounts: SeedAccount[] } {
   const fixtureNames = [
     'Henry Otim', 'Grace Atim', 'Alex Okello', 'Ruth Akello', 'Sam Ocen',
     'Joy Acen', 'Daniel Owor', 'Esther Lawino', 'Rose Auma', 'Peter Ojok',
@@ -75,6 +76,8 @@ function peopleAndAccounts(groupCount: number): { people: SeedPerson[]; accounts
     { id: 'a-requester', personId: 'p008', label: 'Esther Lawino · access requester', admin: false, subscriber: true, scenario: 'Request restricted fields from a separate approver' },
   ];
 
+  const nextName = profile === 'population' ? populationNamePicker(components, fixtureNames) : undefined;
+  const ugandaPlaces = PLACES.slice(0, 11);
   // Complete ten-person groups complement the 20 hand-written scenario fixtures.
   // Names are chosen independently of explicit relationship links.
   for (let group = 0; group < groupCount; group++) {
@@ -88,11 +91,11 @@ function peopleAndAccounts(groupCount: number): { people: SeedPerson[]; accounts
     ];
     for (let offset = 0; offset < 10; offset++) {
       const n = first + offset;
-      const name = offset === 8 && group % 6 === 0
+      const name = nextName ? nextName() : offset === 8 && group % 6 === 0
         ? internationalNames[(group / 6) % internationalNames.length]
         : `${givenNames[(n * 7 + group) % givenNames.length]} ${components[(n * 11 + group * 3) % components.length]}`;
       const home = group % 7 === 0 && offset === 9 ? '' : PLACES[(group + offset % 3) % 8];
-      const residence = offset === 8 && group % 6 === 0
+      const residence = profile === 'population' ? populationResidence(n - 21, ugandaPlaces) : offset === 8 && group % 6 === 0
         ? PLACES[11 + group % 2]
         : PLACES[(group * 7 + offset * 3) % PLACES.length];
       people.push({
@@ -118,7 +121,7 @@ function peopleAndAccounts(groupCount: number): { people: SeedPerson[]; accounts
 /** Populate an empty migrated database. The caller owns the transaction. */
 export function seedDatabase(db: DatabaseSync, profile?: RegistryId): void {
   const groupCount = profile === 'scenario' ? 0 : profile === 'population' ? 498 : 48;
-  const { people, accounts } = peopleAndAccounts(groupCount);
+  const { people, accounts } = peopleAndAccounts(groupCount, profile);
   const insertPerson = db.prepare('INSERT INTO people (id,display_name,birth_year,is_child,residence,home_area,birthplace,email,phone,steward_id) VALUES (?,?,?,?,?,?,?,?,?,?)');
   for (const person of people) {
     const number = Number(person.id.slice(1));
@@ -188,7 +191,7 @@ export function seedDatabase(db: DatabaseSync, profile?: RegistryId): void {
   if (profile) seedConsentScenarios(db);
 
   const insertMeta = db.prepare('INSERT INTO meta (key,value) VALUES (?,?)');
-  insertMeta.run('baseline_version', BASELINE_VERSION);
+  insertMeta.run('baseline_version', profile ? REGISTRY_BASELINE_VERSIONS[profile] : BASELINE_VERSION);
   insertMeta.run('synthetic', 'true');
   insertMeta.run('baseline_reference_year', '2026');
   if (profile) insertMeta.run('registry_profile', profile);

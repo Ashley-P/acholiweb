@@ -1,6 +1,6 @@
-# Named registry baselines — 0.4.0
+# Named registry baselines — 0.4.1
 
-Production now uses two independent baseline 1.0.0 profiles under
+Production uses Scenario baseline 1.0.0 and Population baseline 1.1.0 under
 `data/registries/`, or `REGISTRY_DATA_DIR`. Scenario has20people/5accounts/10businesses;
 Population has5,000people/1,001accounts/1,009businesses. Both include the20core
 people, original field requests and curated family/business consent states.
@@ -13,6 +13,22 @@ Reset reads the stored profile and recreates its complete baseline; another
 registry and the separate selection.json are untouched. Selection survives
 server restart, initially Scenario; Population is created on first selection.
 The old single-registry file remains intact, unused and unlisted.
+
+Population 1.1.0 replaces the 245-name repeating pool with 5,000 distinct seeded
+full names. It combines more ordinary given names with the same bounded Acholi
+name components, reserving the core names. This is seed variety, not a uniqueness
+constraint on people; deliberate duplicate-name workflows remain supported.
+Of the 4,980 generated background records, 3,984 reside overseas, across 59 cities
+in 42 countries covering Africa, Europe, Asia, North/South America and Oceania.
+The other 996 reside in Uganda. Home areas/birthplaces remain mostly Uganda-based;
+residence is independent of name, kinship and nationality. Distribution is fictional.
+All 20 core records, IDs, accounts, relationships and consent examples are unchanged.
+
+Existing files keep their saved records and actual baseline metadata on reopen.
+Only a fresh Population file or administrator-confirmed Population reset adopts
+1.1.0. Discovery advertises the available reset baseline; bootstrap reports the
+actual persisted version, which can remain 1.0.0 until reset. Scenario/legacy
+baselines remain 1.0.0; no automatic reseeding or schema migration is involved.
 
 ## Legacy baseline reference
 

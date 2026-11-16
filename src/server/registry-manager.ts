@@ -3,12 +3,12 @@ import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { Registry } from './registry';
 import { fail } from './validation';
-import { BASELINE_VERSION } from '../shared/contracts';
+import { REGISTRY_BASELINE_VERSIONS } from '../shared/contracts';
 import type { RegistryDescriptor, RegistryId, RegistrySelection } from '../shared/registry-contracts';
 
 const descriptors: RegistryDescriptor[] = [
-  { id: 'scenario', label: 'Scenario demo', description: 'A compact cast covering the demonstration workflows.', baselineVersion: BASELINE_VERSION, baselinePeople: 20 },
-  { id: 'population', label: 'Population demo', description: 'The same scenarios within a larger synthetic community.', baselineVersion: BASELINE_VERSION, baselinePeople: 5000 },
+  { id: 'scenario', label: 'Scenario demo', description: 'A compact cast covering the demonstration workflows.', baselineVersion: REGISTRY_BASELINE_VERSIONS.scenario, baselinePeople: 20 },
+  { id: 'population', label: 'Population demo', description: 'The same scenarios within a larger synthetic community.', baselineVersion: REGISTRY_BASELINE_VERSIONS.population, baselinePeople: 5000 },
 ];
 const knownId = (value: unknown): value is RegistryId => value === 'scenario' || value === 'population';
 type Selection = Pick<RegistrySelection, 'activeId' | 'epoch'>;

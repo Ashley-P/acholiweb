@@ -32,6 +32,7 @@ export interface PageProps {
 }
 
 export interface EditorProps extends PageProps {
+  resetBaselineVersion?: string;
   editor: Editor;
   dirty: boolean;
   busy: boolean;

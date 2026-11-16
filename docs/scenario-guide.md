@@ -5,6 +5,11 @@ Use the Registry selector beside Demo identity. Scenario demo has 20 people,
 plus background families, totalling 5,000 people, 1,001 accounts and 1,009 businesses.
 These are fictional coverage datasets, not demographic models.
 
+Population baseline 1.1.0 gives seeded people distinct full names and spreads
+background residences across Uganda and 42 overseas countries. Its core cast
+and scenario states match Scenario; home areas and birthplaces remain mainly
+Uganda-based. Existing Population experiments change only through explicit reset.
+
 The in-app Scenario guide is the detailed task reference. Its source is
 `src/shared/scenario-guide.ts`, shared by both profiles. Examples assume the reset
 baseline; later experiments may change their starting conditions. Opening the

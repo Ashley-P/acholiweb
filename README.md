@@ -1,6 +1,6 @@
 # AcholiWeb
 
-A locally runnable community-registry prototype for stakeholder feedback. All people, businesses and contacts are synthetic. Application version **0.4.0**, registry baselines **1.0.0** per named profile, SQLite schema **2**.
+A locally runnable community-registry prototype for stakeholder feedback. All people, businesses and contacts are synthetic. Application version **0.4.1**, Scenario baseline **1.0.0**, Population baseline **1.1.0**, SQLite schema **2**.
 
 ## Requirements and setup
 
@@ -20,6 +20,14 @@ The app stores two independent registries under `data/registries/`: `scenario.sq
 Only one backend can own these files at a time. Stop it before opening a registry in another database tool or making a file backup. File-backed storage uses exclusive WAL with full synchronization; network shares are unsupported. `PORT` can select another backend port; the Vite development proxy expects port 3001. The default listener is loopback. Keep the prototype on the local computer.
 
 ## Trying the prototype
+
+Population baseline 1.1.0 gives all 5,000 seeded people distinct full names and
+spreads its generated background across Uganda plus 59 overseas cities in 42
+countries (80% of background residences overseas). Home areas and birthplaces
+remain predominantly Uganda-based for a fictional diaspora demonstration. The
+20 core scenario people and all relationships remain unchanged. Existing files
+adopt the new seed only after an explicit Population reset, which discards that
+registry's experiments; rebuilding/restarting alone preserves them.
 
 Use **Registry** beside the identity controls to select **Scenario demo** (20 people, 5 accounts, 10 businesses) or **Population demo** (5,000 people, 1,001 accounts, 1,009 businesses). These are baseline counts, not demographic claims. Both have the same core examples and independent edits, permissions and resets. Registry selection is shared by connected tabs/browsers and survives server restarts; demo identity remains tab-local, falling back to Henry if absent in the destination.
 
