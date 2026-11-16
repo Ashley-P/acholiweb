@@ -56,11 +56,11 @@ test('an authorized person edit updates discovery and both place breakdowns', as
   await page.goto('/');
   await page.getByRole('button', { name: /^Explore my family/ }).click();
   await page.getByRole('button', { name: 'Edit person', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Edit person' });
+  const dialog = page.getByRole('region', { name: 'Edit person details' });
   await dialog.getByLabel('Display name').fill('E2E Changed Person');
   await dialog.getByLabel('Current residence').fill('E2E Review Town, Uganda');
   await dialog.getByLabel('Ancestral / home area').fill('E2E Review Home, Uganda');
-  await dialog.getByRole('button', { name: 'Save person', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'E2E Changed Person', exact: true })).toBeVisible();
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'People & families', exact: true }).click();
   await page.getByRole('searchbox', { name: 'Search people' }).fill('E2E Changed Person');
@@ -84,13 +84,13 @@ test('separate review identities approve, revoke and deny named information requ
   const phoneReason = 'E2E phone request for a review decision';
   await page.goto('/');
   await switchIdentity(page, 'a-steward');
-  await navigate(page, 'Access requests');
+  await navigate(page, 'Requests');
   const identityDecision = page.locator('.request-card').filter({ hasText: identityReason });
   await identityDecision.getByRole('button', { name: 'Approve', exact: true }).click();
   await expect(identityDecision.getByText('approved', { exact: true })).toBeVisible();
 
   await switchIdentity(page, 'a-requester');
-  await navigate(page, 'Access requests');
+  await navigate(page, 'Requests');
   await page.getByRole('button', { name: 'My outgoing requests', exact: true }).click();
   await page.locator('.request-card').filter({ hasText: identityReason }).getByRole('heading').getByRole('button').click();
   await expect(page.getByRole('heading', { name: 'Sam Ocen', exact: true })).toBeVisible();
@@ -98,11 +98,12 @@ test('separate review identities approve, revoke and deny named information requ
   await expect(page.locator('.contact-list').getByText('Restricted', { exact: true })).toHaveCount(2);
 
   await switchIdentity(page, 'a-steward');
-  await navigate(page, 'Access requests');
+  await navigate(page, 'Requests');
   await page.locator('.request-card').filter({ hasText: identityReason }).getByRole('button', { name: 'Revoke access', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Confirm revocation', exact: true }).click();
   await expect(page.locator('.request-card').filter({ hasText: identityReason }).getByText('revoked', { exact: true })).toBeVisible();
   await switchIdentity(page, 'a-requester');
-  await navigate(page, 'Access requests');
+  await navigate(page, 'Requests');
   await page.getByRole('button', { name: 'My outgoing requests', exact: true }).click();
   await page.locator('.request-card').filter({ hasText: identityReason }).getByRole('heading').getByRole('button').click();
   await expect(page.getByRole('heading', { name: 'Private minor', exact: true })).toBeVisible();
@@ -113,17 +114,17 @@ test('separate review identities approve, revoke and deny named information requ
   await page.getByRole('searchbox', { name: 'Search people' }).fill('Grace Atim');
   await page.locator('.person-card').filter({ hasText: 'p002' }).click();
   await page.getByRole('button', { name: 'Request access', exact: true }).click();
-  const requestDialog = page.getByRole('dialog', { name: 'Request phone access' });
+  const requestDialog = page.getByRole('dialog', { name: 'Request information access' });
   await requestDialog.getByLabel('Reason for this request').fill(phoneReason);
   await requestDialog.getByRole('button', { name: 'Send request', exact: true }).click();
   await expect(requestDialog).not.toBeVisible();
   await switchIdentity(page, 'a-steward');
-  await navigate(page, 'Access requests');
+  await navigate(page, 'Requests');
   const phoneDecision = page.locator('.request-card').filter({ hasText: phoneReason });
   await phoneDecision.getByRole('button', { name: 'Deny', exact: true }).click();
   await expect(phoneDecision.getByText('denied', { exact: true })).toBeVisible();
   await switchIdentity(page, 'a-requester');
-  await navigate(page, 'Access requests');
+  await navigate(page, 'Requests');
   await page.getByRole('button', { name: 'My outgoing requests', exact: true }).click();
   await expect(page.locator('.request-card').filter({ hasText: phoneReason }).getByText('denied', { exact: true })).toBeVisible();
   await page.screenshot({ path: '.scratch/captures/requests.png', fullPage: true });
@@ -171,7 +172,7 @@ test('subscription toggling gates edits while retaining saved skills and multipl
   await page.screenshot({ path: '.scratch/captures/businesses.png', fullPage: true });
 });
 
-test('family links reference shared people and reject a cross-account edit visibly', async ({ page }) => {
+test('family links reference shared people and cross-account additions await the other controller', async ({ page, request }) => {
   await page.goto('/');
   await page.locator('.page-heading').getByRole('button', { name: /Add person/ }).click();
   const personDialog = page.getByRole('dialog', { name: 'Add a person' });
@@ -198,15 +199,20 @@ test('family links reference shared people and reject a cross-account edit visib
   await relationship.getByRole('combobox', { name: 'Relationship to Henry Otim', exact: true }).selectOption('child');
   await relationship.getByRole('combobox', { name: 'Find a relative', exact: true }).fill('Ruth Akello');
   await relationship.getByRole('option').filter({ hasText: 'p004' }).click();
-  await relationship.getByRole('button', { name: 'Add relationship', exact: true }).click();
-  await expect(relationship.getByRole('alert')).toContainText('This record belongs to another account or steward.');
-  await expect(relationship.getByText(/^Selected:/)).toContainText('p004');
-  await page.screenshot({ path: '.scratch/captures/family-authority.png', fullPage: true });
-  page.once('dialog', dialog => dialog.accept());
-  await relationship.getByRole('button', { name: 'Close dialog', exact: true }).click();
+  await relationship.getByRole('button', { name: 'Send family proposal', exact: true }).click();
   await expect(relationship).not.toBeVisible();
   await expect(page.locator('.family-panel').getByRole('button', { name: /E2E Family Child/ })).toBeVisible();
   await expect(page.locator('.family-panel').getByRole('button', { name: /Ruth Akello/ })).toHaveCount(0);
+  await switchIdentity(page, 'a-basic');
+  await navigate(page, 'Requests');
+  const proposal = page.locator('.proposal-card').filter({ hasText: 'Ruth Akello' });
+  await expect(proposal).toContainText('pending');
+  await expect(proposal.locator('.proposal-details')).toContainText('Henry Otim is parent of Ruth Akello');
+  await proposal.getByRole('button', { name: 'Approve proposal', exact: true }).click();
+  await expect(proposal).not.toBeVisible();
+  const family = await (await request.get('/api/family/p001', { headers: { 'x-actor-id': 'a-review' } })).json();
+  expect(family.relationships).toContainEqual(expect.objectContaining({ type: 'parent', fromId: 'p001', toId: 'p004' }));
+  await page.screenshot({ path: '.scratch/captures/family-authority.png', fullPage: true });
 });
 
 test('the administrator confirms complete reset and removes a newly created account and person', async ({ page }) => {

@@ -181,6 +181,7 @@ export function seedDatabase(db: DatabaseSync): void {
   insertRequest.run('req-seed-pending', 'p005', 'a-requester', 'identity', 'Synthetic review: demonstrate an approval decision.', 'pending');
   insertRequest.run('req-seed-approved', 'p002', 'a-requester', 'email', 'Synthetic review: demonstrate revocation of an existing grant.', 'approved');
   insertRequest.run('req-seed-denied', 'p007', 'a-basic', 'phone', 'Synthetic review: demonstrate a denied request.', 'denied');
+  db.exec("UPDATE requests SET bundle_id=id; INSERT INTO grants SELECT id,person_id,requester_id,field,'request' FROM requests WHERE status='approved';");
 
   const insertMeta = db.prepare('INSERT INTO meta (key,value) VALUES (?,?)');
   insertMeta.run('baseline_version', BASELINE_VERSION);

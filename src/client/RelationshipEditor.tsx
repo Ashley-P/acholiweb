@@ -29,7 +29,7 @@ export function RelationshipEditor(props: EditorProps & { person: Person }) {
 
   return <Modal title="Add a family relationship" onClose={close} dirty={dirty} busy={busy}>
     <MutationForm onDirty={onDirty} onBusy={onBusy} onSaved={saved}
-      submitLabel={mode === 'new' ? 'Create & link relative' : 'Add relationship'}
+      submitLabel={mode === 'new' ? 'Create & link relative' : selected && !selected.canEdit && !bootstrap.actor.admin ? 'Send family proposal' : 'Add relationship'}
       onSave={async form => {
         const relationship = {
           status: kind === 'spouse' ? status : 'current' as const,
@@ -47,7 +47,7 @@ export function RelationshipEditor(props: EditorProps & { person: Person }) {
             toId: kind === 'parent' ? person.id : selected.id,
             ...relationship,
           };
-          await request(actor, '/relationships', 'POST', payload);
+          await request(actor, '/relationship-proposals', 'POST', { action: 'add', relationship: payload, reason: String(new FormData(form).get('reason') || '').trim() });
         }
       }}>
       <p className="form-intro">Add a shared family connection for <b>{person.displayName}</b>. Choose an existing person or create a relative here.</p>
@@ -63,6 +63,7 @@ export function RelationshipEditor(props: EditorProps & { person: Person }) {
         onSearch={value => { setSearch(value); setSelected(undefined); onDirty(); }}
         onSelect={relative => { setSelected(relative); setSearch(relative.displayName); onDirty(); }}
         onCreate={createNew} />}
+      {mode === 'existing' && selected && !selected.canEdit && !bootstrap.actor.admin && <label>Note for the other controller <span className="optional">optional</span><textarea name="reason" rows={3} maxLength={500} /></label>}
       {hasNewForm && <div ref={newFields} hidden={mode !== 'new'}>
         <fieldset disabled={mode !== 'new'} className="form-fields new-relative-fields">
           <div className="new-relative-heading"><h3>New relative details</h3>
@@ -82,7 +83,7 @@ export function RelationshipEditor(props: EditorProps & { person: Person }) {
           <input type="date" value={endDate} onChange={event => setEndDate(event.target.value)} />
         </label>}</div>
       </>}
-      <p className="help-text">Parents and children do not need a recorded marriage. Changes outside your editing authority require the demo administrator.</p>
+      <p className="help-text">Parents and children do not need a recorded marriage. Connections involving another controller wait for their agreement.</p>
     </MutationForm>
   </Modal>;
 }

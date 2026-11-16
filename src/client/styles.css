@@ -30,3 +30,7 @@
 .selected-relative { padding: 9px 12px; border-radius: 6px; background: #edf3e9; color: #23463a; overflow-wrap: anywhere; }
 .new-relative-fields { min-width: 0; padding: 0; margin: 0; border: 0; }
 .new-relative-heading { display: flex; gap: 12px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+/* Pending decisions remain discoverable without relying on colour alone. */
+.nav-link.has-requests { background: #d6b4691c; box-shadow: inset 3px 0 #d6b469; color: #fff; }
+.nav-link .request-count { margin-left: auto; width: auto; min-width: 24px; padding: 2px 6px; border-radius: 12px; background: #dfbd74; color: #17383b; font-size: 11px; font-weight: 700; line-height: 19px; }
+@media (max-width: 760px) { .nav-link .request-count { min-width: 19px; font-size: 10px; line-height: 15px; } }

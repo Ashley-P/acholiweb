@@ -47,7 +47,7 @@ test('the combined picker distinguishes repeated names, supports keyboard choice
     expect((await request.post('/api/people', { headers, data: { displayName: 'Repeated picker relative', birthYear } })).ok()).toBeTruthy();
   }
   const writes: unknown[] = [];
-  page.on('request', request => { if (request.url().endsWith('/api/relationships') && request.method() === 'POST') writes.push(request.postDataJSON()); });
+  page.on('request', request => { if (request.url().endsWith('/api/relationship-proposals') && request.method() === 'POST') writes.push(request.postDataJSON().relationship); });
   await page.goto('/');
   await page.getByRole('button', { name: 'My profile', exact: true }).click();
   await page.getByRole('button', { name: /Add relationship/ }).click();

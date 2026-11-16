@@ -1,9 +1,21 @@
-# Implementation contract 0.1.0
+# Implementation contract 0.3.0
 
 The accepted vault handoff owns scope. Shared response types live in src/shared/contracts.ts.
+Consent workflow projections live in src/shared/consent-contracts.ts. ADR 0005
+extends the original cross-controller family rules with proposals.
 All /api routes except /api/health and initial /api/bootstrap use x-actor-id; missing/invalid actor returns 401. Bootstrap defaults to a-review. No real authentication is implied.
 
 HTTP routes return plain JSON objects/arrays (errors: {error: string}).
+- GET /api/inbox -> {access,grants,proposals,updates,pendingCount}. Count uses current assigned authority; a pending access bundle counts once. System-generated labels are projected for the current actor.
+- POST /api/request-bundles {personId,fields,reason} -> AccessRequest[]. Fields share a reason and bundle but retain individual decisions.
+- POST /api/grants {personId,recipientId,fields} -> Grant[]. Controller creates explicit proactive named access; recipient receives an update.
+- POST /api/grants/revoke {ids} -> {ok:true}. All IDs must be active and controlled; validation and revocation are atomic. UI previews exact scope; blanket selection is own person only.
+- POST /api/relationship-proposals {action:'add',relationship:RelationshipInput,reason?} or {action:'remove',relationshipId,reason} -> Proposal or an immediate Relationship/{ok:true} when both records are controlled. Different controllers use agreement; declined corrections can explicitly escalate.
+- POST /api/relationships/:id/end {endDate?} -> Relationship. Either endpoint controller can mark current spouse Past and notify the other.
+- PATCH /api/proposals/:id {action:'approve'|'decline'|'cancel'|'escalate'|'resolve',explanation?,resolution?:'approve'|'decline'} -> Proposal. Checks current controller/party authority and validation at decision time; pending claims are not canonical links.
+- GET /api/associations?personId=&businessId= -> Association[]. Hidden/ended associations are omitted for uninvolved actors; involved management views retain private details. Named Associate omits role for uninvolved actors.
+- POST /api/associations {personId,businessId,role} -> Proposal; POST /api/associations/:id/role {role,reason?} -> Proposal. Adult member and business manager consent; subscriber-gated proposal/confirmation.
+- PATCH /api/associations/:id {action:'visibility',visibility:'hidden'|'associate'|'role'} or {action:'end'} -> Association. Person owns visibility; increasing disclosure requires subscription, reducing/hiding/ending does not.
 - GET /api/health -> {version}; GET /api/bootstrap -> Bootstrap.
 - GET /api/people?q= -> Person[]; GET /api/people/:id -> Person.
 - POST /api/people PersonInput -> Person (creator steward); PATCH /api/people/:id partial PersonInput -> Person.
@@ -20,6 +32,11 @@ HTTP routes return plain JSON objects/arrays (errors: {error: string}).
 - POST /api/reset {confirmation:'RESET'} -> Bootstrap (admin only; resets complete baseline).
 
 SQLite schema (snake_case; booleans INTEGER):
+Schema 2 adds bundle IDs on requests, explicit grants, proposals, associations and
+in-app updates via migration 002. Existing approved requests migrate to grants;
+existing people/accounts/edits survive. Reset clears all consent state and restores
+the seed grant, with unchanged baseline 1.0.0. Controller changes retain explicit
+grants; requests/proposals route to the current controller. Historical base tables:
 - meta(key TEXT PRIMARY KEY,value TEXT).
 - people(id TEXT PRIMARY KEY,display_name TEXT NOT NULL,birth_year INTEGER NULL,is_child INTEGER NOT NULL,residence TEXT NOT NULL,home_area TEXT NOT NULL,birthplace TEXT NOT NULL,email TEXT NOT NULL,phone TEXT NOT NULL,steward_id TEXT NULL).
 - accounts(id TEXT PRIMARY KEY,person_id TEXT UNIQUE NOT NULL REFERENCES people(id),label TEXT NOT NULL,admin INTEGER NOT NULL,subscriber INTEGER NOT NULL,scenario TEXT NULL).

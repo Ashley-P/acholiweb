@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { APP_VERSION, type Bootstrap } from '../shared/contracts';
+import type { Inbox } from '../shared/consent-contracts';
 import { request, useResource } from './api';
 import { Avatar, Badge, State } from './ui';
 import { Overview } from './Overview';
@@ -14,7 +15,7 @@ const navigation: { id: Section; label: string; symbol: string; subtitle: string
   { id: 'profile', label: 'My profile', symbol: '◉', subtitle: 'Your details and family connections' },
   { id: 'people', label: 'People & families', symbol: '♧', subtitle: 'Find people. Explore shared connections.' },
   { id: 'work', label: 'Skills & businesses', symbol: '▦', subtitle: 'Discover skills and local enterprise' },
-  { id: 'requests', label: 'Access requests', symbol: '◇', subtitle: 'Specific information. Shared by choice.' },
+  { id: 'requests', label: 'Requests', symbol: '◇', subtitle: 'Decisions, sharing and connection updates' },
   { id: 'admin', label: 'Demo administration', symbol: '⚙', subtitle: 'Review the local demonstration' },
 ];
 
@@ -37,6 +38,8 @@ export function App() {
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
   const resource = useResource<Bootstrap>(actor, '/bootstrap', revision);
+  const inbox = useResource<Inbox>(actor, '/inbox', revision);
+  const pendingCount = inbox.data?.pendingCount || 0;
   const bootstrap = resource.data;
 
   useEffect(() => {
@@ -77,7 +80,17 @@ export function App() {
     setSection(ownProfile ? 'profile' : 'people');
   }
   const active = navigation.find(item => item.id === section)!;
-  const pageProps: PageProps | undefined = bootstrap ? { actor, revision, bootstrap, openPerson, edit: next => { setEditor(next); setDirty(false); setActionError(''); }, changed } : undefined;
+  const inlinePerson = editor?.kind === 'person' ? editor.person : undefined;
+  const pageProps: PageProps | undefined = bootstrap ? {
+    actor, revision, bootstrap, openPerson, changed,
+    edit: next => { if (guard()) { setEditor(next); setActionError(''); } },
+    inlineEdit: inlinePerson ? {
+      personId: inlinePerson.id, dirty, busy,
+      onDirty: () => setDirty(true), onBusy: setBusy,
+      onCancel: () => { if (!busy) { setEditor(undefined); setDirty(false); } },
+      onSaved: () => { setEditor(undefined); setDirty(false); changed(); },
+    } : undefined,
+  } : undefined;
 
   async function toggleSubscription() {
     if (!bootstrap || !guard()) return;
@@ -92,7 +105,7 @@ export function App() {
     <aside className="rail">
       <a className="brand" href="#" onClick={event => { event.preventDefault(); navigate('overview'); }}><span className="brand-mark" aria-hidden="true">a<span>·</span></span><span>AcholiWeb<small>PEOPLE · FAMILY · OPPORTUNITY</small></span></a>
       <div className="rail-caption">EXPLORE YOUR COMMUNITY</div>
-      <nav aria-label="Main navigation">{navigation.filter(item => item.id !== 'admin' || bootstrap?.actor.admin).map(item => <button key={item.id} className="nav-link" aria-current={section === item.id ? 'page' : undefined} onClick={() => navigate(item.id)}><span aria-hidden="true">{item.symbol}</span>{item.label}{section === item.id && <i aria-hidden="true" />}</button>)}</nav>
+      <nav aria-label="Main navigation">{navigation.filter(item => item.id !== 'admin' || bootstrap?.actor.admin).map(item => <button key={item.id} className={`nav-link${item.id === 'requests' && pendingCount ? ' has-requests' : ''}`} aria-label={item.label} aria-describedby={item.id === 'requests' && pendingCount ? 'pending-requests-count' : undefined} aria-current={section === item.id ? 'page' : undefined} onClick={() => navigate(item.id)}><span aria-hidden="true">{item.symbol}</span>{item.label}{item.id === 'requests' && pendingCount > 0 && <b id="pending-requests-count" className="request-count" aria-label={`${pendingCount} items awaiting your action`}>{pendingCount}</b>}{section === item.id && <i aria-hidden="true" />}</button>)}</nav>
       <div className="rail-bottom"><span className="local-dot" /> Local demonstration<p>Invented people. Real connections<br />between shared records.</p><small>PROTOTYPE {bootstrap?.version || APP_VERSION}</small></div>
     </aside>
     <div className="workspace">
@@ -105,7 +118,7 @@ export function App() {
           {bootstrap && pageProps && <div key={actor} className="page-content">
             {section === 'overview' && <Overview {...pageProps} switchActor={switchActor} browsePlace={(field, value) => { navigate('people'); setQuery(''); setPlaceFacet({ field, value }); }} browseWork={(field, value) => { navigate('work'); setWorkQuery(''); setWorkFacet({ field, value }); }} />}
             {section === 'profile' && <Profile {...pageProps} personId={bootstrap.actor.personId} back={() => navigate('people')} />}
-            {section === 'people' && <People {...pageProps} personId={personId} query={query} setQuery={setQuery} facet={placeFacet} clearFacet={() => setPlaceFacet(undefined)} back={() => setPersonId(undefined)} />}
+            {section === 'people' && <People {...pageProps} personId={personId} query={query} setQuery={setQuery} facet={placeFacet} clearFacet={() => setPlaceFacet(undefined)} back={() => { if (guard()) setPersonId(undefined); }} />}
             {section === 'work' && <Work {...pageProps} query={workQuery} setQuery={setWorkQuery} facet={workFacet} clearFacet={() => setWorkFacet(undefined)} />}
             {section === 'requests' && <Requests {...pageProps} />}
             {section === 'admin' && <><div className="page-heading"><div><span className="eyebrow">DEMO TOOLS</span><h1>Demo administration</h1><p>Review records, reassign stewardship, or restore the original baseline.</p></div></div><div className="two-columns"><section className="panel"><h2>Record stewardship</h2><p>Open a person without an account from the directory to assign their record steward. Account holders control their own records.</p><button className="button secondary" onClick={() => navigate('people')}>Browse people</button></section><section className="panel danger-panel"><h2>Restore the starting point</h2><p>Reset removes all experimental changes, new accounts, requests and grants. The original 500-person baseline is restored.</p><p className="help-text">Baseline version {bootstrap.baselineVersion}</p><button className="button danger" onClick={() => pageProps.edit({ kind: 'reset' })}>Reset demo</button></section></div></>}
@@ -115,6 +128,6 @@ export function App() {
       </main>
     </div>
     <div className="toast" role="status" aria-live="polite">{notice && <span><span aria-hidden="true">✓</span> {notice}</span>}</div>
-    {editor && bootstrap && pageProps && <Editors key={`${actor}-${editor.kind}-${'person' in editor ? editor.person?.id || 'new' : 'business' in editor ? editor.business?.id || 'new' : ''}`} {...pageProps} editor={editor} dirty={dirty} busy={busy} onDirty={() => setDirty(true)} onBusy={setBusy} close={() => { setEditor(undefined); setDirty(false); }} saved={() => { setEditor(undefined); setDirty(false); changed(); }} switchActor={accountCreated} />}
+    {editor && !inlinePerson && bootstrap && pageProps && <Editors key={`${actor}-${editor.kind}-${'person' in editor ? editor.person?.id || 'new' : 'business' in editor ? editor.business?.id || 'new' : ''}`} {...pageProps} editor={editor} dirty={dirty} busy={busy} onDirty={() => setDirty(true)} onBusy={setBusy} close={() => { setEditor(undefined); setDirty(false); }} saved={() => { setEditor(undefined); setDirty(false); changed(); }} switchActor={accountCreated} />}
   </div>;
 }

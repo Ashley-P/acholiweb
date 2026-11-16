@@ -98,7 +98,7 @@ export function RelativePicker(props: RelativePickerProps) {
         {rows.map((person, index) => <li key={person.id} id={`${identifier}-${person.id}`} role="option"
           aria-selected={activeIndex === index} className={activeIndex === index ? 'active' : ''}
           onMouseDown={event => event.preventDefault()} onClick={() => choose(person)}>
-          <strong>{person.displayName}</strong><small>{person.id}{!person.canEdit && !administrator ? ' · administrator required' : ''}</small>
+          <strong>{person.displayName}</strong><small>{person.id}{!person.canEdit && !administrator ? ' · approval required' : ''}</small>
         </li>)}
       </ul>
     </div>}

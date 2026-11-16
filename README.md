@@ -1,6 +1,6 @@
 # AcholiWeb
 
-A locally runnable community-registry prototype for stakeholder feedback. All people, businesses and contacts are synthetic. Application version **0.2.0**, baseline **1.0.0**, SQLite schema **1**.
+A locally runnable community-registry prototype for stakeholder feedback. All people, businesses and contacts are synthetic. Application version **0.3.0**, baseline **1.0.0**, SQLite schema **2**.
 
 ## Requirements and setup
 
@@ -25,6 +25,11 @@ The **Demo identity** control switches the acting member. Curated accounts demon
 
 - Explore shared people and families; create a person, edit an authorized record, or add explicit parent/spouse links. A person can exist without an account. Missing relatives remain unrecorded rather than becoming fabricated people.
 - In **Add relationship**, choose a parent, child or spouse. Type in **Find a relative** and select the intended record (Arrow keys and Enter also work), or use **Add a new relative** at the top to fill the full person form in the popup. The new person and link save together; cancelling creates nothing. Parent/child links have no status/date controls; spouse dates depend on Current/Past status. Creating a relative does not create an account.
+- Existing profile details edit inline with **Save changes** and **Cancel editing**. Failed saves keep your input, and leaving a changed form asks before discarding it. Siblings have a dedicated group based on recorded shared parents; full/half sibling status is not inferred.
+- **Requests** collects access bundles, family/business proposals, shared access and updates. Its sidebar number counts actionable bundles/proposals, not individual fields or read/unread messages. Select several restricted fields for one person and submit one reason; recipients still decide each field separately. Group by person or information type and filter status/type.
+- **Share information** proactively grants selected fields to a named account after an exact preview. Shared access supports individual/group revocation and a separate per-stewarded-person revoke-all. **Revoke all access to my information** affects only your own person. Explicit grants persist when a person gains an account or changes steward; current controllers handle pending decisions and former stewards lose automatic control access.
+- Cross-controller family additions await the other controller. Pending proposals do not appear as links. Either controller can **Mark as past spouse** immediately. **Correct connection** proposes deleting an incorrect link; a refusal may explicitly go to the administrator, and the existing connection stays until agreement/resolution.
+- Adult member accounts can associate with businesses by mutual proposal/confirmation, with an optional agreed job role. Later role changes need agreement. Associations start Hidden; the person can reveal their name as Associate or with the agreed role. Proposing/confirming, role changes and revealing more require a subscription. Reading, declining/cancelling, hiding/reducing visibility and ending remain free. Either side can end an association; it leaves ordinary listings and stays in involved history.
 - Create an account by linking an accountless person or creating a minimal new person. The new account takes control of that record. This is an intentional demo shortcut, without identity verification or a claim-approval workflow.
 - Request individual restricted fields. Switch to the account holder or steward to approve/deny; approved grants can be revoked. Minor identities use placeholders unless visible to that account. Birth-year-only ages are treated conservatively.
 - Browse professional skills and businesses as any member. Toggle the simulated subscription to create/edit authorized professional or business records. Turning it off preserves read access to saved owned records.
@@ -44,6 +49,9 @@ npm run test:e2e
 `npm run check` runs those checks in order. Vitest tests use isolated file-backed SQLite databases. Playwright runs Chromium **headless**, with a separate disposable database on port4173, and never uses `data/acholiweb.sqlite`. It refuses to reuse an existing server on that port. No visible window or HTML-report popup is launched. Run the build before browser checks. The suite removes normal test databases; interrupted runs may leave ignored `.scratch/browser-*` directories.
 
 See `docs/verification/completion.md` for actual results and remaining review. Automated checks and screenshots do not establish human usability, aesthetic acceptance, cultural representativeness or production security certification.
+The 0.3.0 delivery record is `docs/verification/consent-delivery.md`. Migration 2
+preserves existing data; stop the old backend and start the new version to apply
+it. The application does not restart servers or reset your data automatically.
 
 For compact verification output with complete saved logs:
 

@@ -4,11 +4,13 @@ import type { CreatedRelative } from '../shared/contracts';
 import { APP_VERSION, BASELINE_VERSION, type Account, type Person, type PersonInput, type Relationship, type AccessRequest, type RestrictedField, type Business, type BusinessInput, type Family, type Insights, type Bootstrap } from '../shared/contracts';
 import { openDatabase, resetDatabase, transaction, PLACES } from './database';
 import { boolean, date, fail, keys, object, text } from './validation';
+import { ConsentWorkflow } from './consent';
+import type { Grant, Inbox } from '../shared/consent-contracts';
 
-interface PersonRow { id: string; display_name: string; birth_year: number | null; is_child: number; residence: string; home_area: string; birthplace: string; email: string; phone: string; steward_id: string | null; account_id: string | null; skills: string | null; available: number | null }
-interface AccountRow { id: string; person_id: string; label: string; admin: number; subscriber: number; scenario: string | null }
+export interface PersonRow { id: string; display_name: string; birth_year: number | null; is_child: number; residence: string; home_area: string; birthplace: string; email: string; phone: string; steward_id: string | null; account_id: string | null; skills: string | null; available: number | null }
+export interface AccountRow { id: string; person_id: string; label: string; admin: number; subscriber: number; scenario: string | null }
 interface RelationshipRow { id: string; type: 'parent' | 'spouse'; from_id: string; to_id: string; status: 'current' | 'past'; start_date: string | null; end_date: string | null }
-interface RequestRow { id: string; person_id: string; requester_id: string; field: RestrictedField; reason: string; status: AccessRequest['status'] }
+interface RequestRow { bundle_id: string | null; id: string; person_id: string; requester_id: string; field: RestrictedField; reason: string; status: AccessRequest['status'] }
 interface BusinessRow { id: string; manager_id: string; name: string; category: string; description: string; location: string; available: number }
 const peopleQuery = `SELECT p.*, a.id AS account_id, f.skills, f.available FROM people p LEFT JOIN accounts a ON a.person_id=p.id LEFT JOIN professions f ON f.person_id=p.id`;
 const ancestry = `WITH RECURSIVE descendants(root,id) AS (SELECT from_id,to_id FROM relationships WHERE type='parent' UNION SELECT d.root,r.to_id FROM descendants d JOIN relationships r ON r.from_id=d.id WHERE r.type='parent')`;
@@ -20,7 +22,17 @@ const id = (prefix: string) => `${prefix}-${randomUUID()}`;
 /** Owns persisted registry behavior and all actor-specific projections. */
 export class Registry {
   private db: DatabaseSync;
-  constructor(path: string) { this.db = openDatabase(path); }
+  readonly consent: ConsentWorkflow;
+  constructor(path: string) {
+    this.db = openDatabase(path);
+    this.consent = new ConsentWorkflow(this.db, {
+      person: personId => this.personRow(personId), actor: actorId => this.actor(actorId),
+      project: (actor, person) => this.project(actor, person),
+      controls: (actor, person) => this.controls(actor, person),
+      accountLabel: (actor, account) => this.account(actor, account).label,
+      insertRelationship: (actor, value) => this.insertRelationship(actor, value, false),
+    });
+  }
   close() { this.db.close(); }
   private all<T>(sql: string, ...parameters: SQLInputValue[]): T[] { return this.db.prepare(sql).all(...parameters) as unknown as T[]; }
   private one<T>(sql: string, ...parameters: SQLInputValue[]): T | undefined { return this.db.prepare(sql).get(...parameters) as unknown as T | undefined; }
@@ -41,7 +53,7 @@ export class Registry {
   // Year-only dates cannot establish adulthood during the year of the 18th birthday.
   private isMinor(person: Pick<PersonRow, 'birth_year' | 'is_child'>): boolean { return person.birth_year === null ? !!person.is_child : new Date().getUTCFullYear() - person.birth_year <= 18; }
   private granted(actor: AccountRow, person: PersonRow, field: RestrictedField): boolean {
-    return this.controls(actor, person) || !!this.one('SELECT id FROM requests WHERE person_id=? AND requester_id=? AND field=? AND status=?', person.id, actor.id, field, 'approved');
+    return this.controls(actor, person) || !!this.one('SELECT id FROM grants WHERE person_id=? AND recipient_id=? AND field=?', person.id, actor.id, field);
   }
   private project(actor: AccountRow, person: PersonRow): Person {
     const hidden = this.isMinor(person) && !this.granted(actor, person, 'identity');
@@ -88,6 +100,7 @@ export class Registry {
   updatePerson(actor: AccountRow, personId: string, value: unknown): Person {
     const previous = this.personRow(personId); this.editable(actor, previous);
     const input = this.personInput(value, previous);
+    if ((input.birthYear === null || new Date().getUTCFullYear() - input.birthYear <= 18) && this.one("SELECT id FROM associations WHERE person_id=? AND status='active'", personId)) fail(400, 'End business associations before changing an established adult age to a minor or unknown age.');
     if ((previous.is_child || this.isMinor(previous)) && input.birthYear === null && !input.isChild) fail(400, 'Establish an adult birth year before clearing uncertain-age child status.');
     if (this.isMinor({ birth_year: input.birthYear, is_child: +input.isChild }) && this.one("SELECT id FROM relationships WHERE type='spouse' AND (from_id=? OR to_id=?)", personId, personId)) fail(400, 'Remove spouse links before changing this record to a minor or uncertain-age child.');
     // Changing age may invalidate parent chronology. Reject rather than corrupt shared links.
@@ -150,13 +163,13 @@ export class Registry {
       return { person: this.person(actor, relativeId), relationship };
     });
   }
-  private insertRelationship(actor: AccountRow, value: unknown): Relationship {
+  private insertRelationship(actor: AccountRow, value: unknown, requireAuthority = true): Relationship {
     const body = object(value); keys(body, ['type', 'fromId', 'toId', 'status', 'startDate', 'endDate']);
     if (body.type !== 'parent' && body.type !== 'spouse') fail(400, 'Choose parent or spouse relationship.');
     if (body.status !== 'current' && body.status !== 'past') fail(400, 'Choose current or past status.');
     const from = this.personRow(text(body.fromId, 'First person', 100, true));
     const to = this.personRow(text(body.toId, 'Second person', 100, true));
-    this.editable(actor, from); this.editable(actor, to);
+    if (requireAuthority) { this.editable(actor, from); this.editable(actor, to); }
     if (from.id === to.id) fail(400, 'A person cannot be related to themselves.');
     const start = date(body.startDate, 'Start date'); const end = date(body.endDate, 'End date');
     if (start && end && end < start) fail(400, 'End date must not precede start date.');
@@ -206,7 +219,7 @@ export class Registry {
   }
   private request(actor: AccountRow, row: RequestRow): AccessRequest {
     const person = this.personRow(row.person_id); const requester = this.actor(row.requester_id);
-    return { id: row.id, personId: row.person_id, personLabel: this.project(actor, person).displayName, requesterId: row.requester_id, requesterLabel: this.account(actor, requester).label, field: row.field, reason: row.reason, status: row.status, canDecide: this.controls(actor, person) };
+    return { id: row.id, personId: row.person_id, personLabel: this.project(actor, person).displayName, requesterId: row.requester_id, requesterLabel: this.account(actor, requester).label, field: row.field, bundleId: row.bundle_id ?? row.id, reason: row.reason, status: row.status, canDecide: this.controls(actor, person) };
   }
   requests(actor: AccountRow): AccessRequest[] {
     return this.all<RequestRow>('SELECT * FROM requests ORDER BY rowid DESC').filter(row => row.requester_id === actor.id || this.controls(actor, this.personRow(row.person_id))).map(row => this.request(actor, row));
@@ -232,8 +245,70 @@ export class Registry {
     const body = object(value); keys(body, ['status']);
     if (body.status !== 'approved' && body.status !== 'denied' && body.status !== 'revoked') fail(400, 'Choose approval, denial or revocation.');
     if (body.status === 'revoked' ? row.status !== 'approved' : row.status !== 'pending') fail(409, 'This request has changed; refresh before deciding.');
-    this.run('UPDATE requests SET status=? WHERE id=?', body.status, requestId);
+    transaction(this.db, () => {
+      this.run('UPDATE requests SET status=? WHERE id=?', body.status as string, requestId);
+      if (body.status === 'approved') this.run("INSERT INTO grants(id,person_id,recipient_id,field,source) VALUES(?,?,?,?,'request') ON CONFLICT(person_id,recipient_id,field) DO NOTHING", requestId, row.person_id, row.requester_id, row.field);
+      if (body.status === 'revoked') this.run('DELETE FROM grants WHERE person_id=? AND recipient_id=? AND field=?', row.person_id, row.requester_id, row.field);
+    });
     return this.request(actor, this.one<RequestRow>('SELECT * FROM requests WHERE id=?', requestId)!);
+  }
+  createRequestBundle(actor: AccountRow, value: unknown): AccessRequest[] {
+    const body = object(value); keys(body, ['personId', 'fields', 'reason']);
+    const fields = this.accessFields(body.fields); const bundleId = id('bundle');
+    return transaction(this.db, () => fields.map(field => {
+      const row = this.createRequest(actor, { personId: body.personId, field, reason: body.reason });
+      this.run('UPDATE requests SET bundle_id=? WHERE id=?', bundleId, row.id);
+      return { ...row, bundleId };
+    }));
+  }
+  private accessFields(value: unknown): RestrictedField[] {
+    if (!Array.isArray(value) || !value.length || value.length > 3 || new Set(value).size !== value.length || value.some(field => !restrictedFields.includes(field))) fail(400, 'Choose distinct email, phone or identity fields.');
+    return value as RestrictedField[];
+  }
+  grants(actor: AccountRow): Grant[] {
+    return this.all<{id:string;person_id:string;recipient_id:string;field:RestrictedField;source:'request'|'proactive'}>('SELECT * FROM grants ORDER BY rowid DESC')
+      .filter(row => row.recipient_id === actor.id || this.controls(actor, this.personRow(row.person_id)))
+      .map(row => ({ id: row.id, personId: row.person_id, personLabel: this.project(actor, this.personRow(row.person_id)).displayName, recipientId: row.recipient_id, recipientLabel: this.account(actor, this.actor(row.recipient_id)).label, field: row.field, source: row.source, canRevoke: this.controls(actor, this.personRow(row.person_id)) }));
+  }
+  createGrants(actor: AccountRow, value: unknown): Grant[] {
+    const body = object(value); keys(body, ['personId', 'recipientId', 'fields']);
+    const person = this.personRow(text(body.personId, 'Person', 100, true)); this.editable(actor, person);
+    const recipient = this.actor(text(body.recipientId, 'Recipient', 100, true));
+    const fields = this.accessFields(body.fields);
+    if (fields.some(field => this.granted(recipient, person, field) || (field === 'identity' && !this.isMinor(person)))) fail(409, 'The recipient already has access to a selected field.');
+    const ids: string[] = [];
+    transaction(this.db, () => {
+      for (const field of fields) {
+        const grantId = id('grant'); ids.push(grantId);
+        this.run("INSERT INTO grants(id,person_id,recipient_id,field,source) VALUES(?,?,?,?,'proactive')", grantId, person.id, recipient.id, field);
+        this.run("UPDATE requests SET status='approved' WHERE person_id=? AND requester_id=? AND field=? AND status='pending'", person.id, recipient.id, field);
+      }
+      this.consent.notify(recipient.id, person.id, null, null, 'Information was proactively shared with you');
+    });
+    return this.grants(actor).filter(grant => ids.includes(grant.id));
+  }
+  revokeGrants(actor: AccountRow, value: unknown) {
+    const body = object(value); keys(body, ['ids']);
+    if (!Array.isArray(body.ids) || !body.ids.length || body.ids.length > 5000 || body.ids.some(item => typeof item !== 'string') || new Set(body.ids).size !== body.ids.length) fail(400, 'Choose distinct active grant IDs.');
+    return transaction(this.db, () => {
+      for (const grantId of body.ids as string[]) {
+        const row = this.one<{person_id:string;recipient_id:string;field:RestrictedField}>('SELECT * FROM grants WHERE id=?', grantId);
+        if (!row) fail(409, 'A selected grant has changed; refresh the preview.');
+        this.editable(actor, this.personRow(row.person_id));
+        this.run('DELETE FROM grants WHERE id=?', grantId);
+        this.run("UPDATE requests SET status='revoked' WHERE person_id=? AND requester_id=? AND field=? AND status='approved'", row.person_id, row.recipient_id, row.field);
+      }
+      return { ok: true };
+    });
+  }
+  inbox(actor: AccountRow): Inbox {
+    const access = this.requests(actor).map(row => {
+      const person = this.personRow(row.personId);
+      return { ...row, canDecide: (person.account_id ?? person.steward_id) === actor.id };
+    });
+    const proposals = this.consent.proposals(actor);
+    const bundles = new Set(access.filter(row => row.status === 'pending' && (this.personRow(row.personId).account_id ?? this.personRow(row.personId).steward_id) === actor.id).map(row => row.bundleId ?? row.id));
+    return { access, grants: this.grants(actor), proposals, updates: this.consent.updates(actor), pendingCount: bundles.size + proposals.filter(row => row.canDecide || row.canResolve).length };
   }
   professional(actor: AccountRow, personId: string, value: unknown): Person {
     const person = this.personRow(personId); this.editable(actor, person);

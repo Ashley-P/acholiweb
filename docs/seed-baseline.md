@@ -50,8 +50,10 @@ profiles. Minor/uncertain-age identity disclosure remains a backend responsibili
 
 ## Persistence and versioning
 
-SQL migration `001-initial.sql` establishes schema version 1 through SQLite's
-`user_version`. A database newer than the supported schema is rejected. Normal
+SQL migration `001-initial.sql` establishes schema version 1; migration
+`002-consent-workflows.sql` advances it to schema 2, preserving existing records
+and approved access while adding consent workflows. SQLite's `user_version`
+records the applied version. A database newer than the supported schema is rejected. Normal
 startup seeds only an empty migrated file without baseline metadata; the presence
 of a baseline marker preserves edits even if the data differs from the original.
 Files containing records but no marker are rejected instead of overwritten.
@@ -74,9 +76,9 @@ eventually become adults under the runtime visibility rule. The unknown-age chil
 fixture stays restricted until its record is explicitly established as adult.
 Future review sessions needing the same age cohorts must deliberately revise the
 seed and baseline version; startup never adjusts birthdays or rewrites records.
-No automatic
-reset, per-action history, demographic claim or forward migration beyond schema 1
-is implemented here.
+No automatic reset or demographic claim is implemented. Version 0.3.0 adds
+schema 2 and involved-party proposal/update history; this is not general per-action
+undo or a complete audit log. The reset baseline remains 1.0.0.
 
 ## Reference assessment and focused verification
 

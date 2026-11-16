@@ -5,6 +5,7 @@ import { request, useResource } from './api';
 import { Badge, Modal, MutationForm, PersonFields, formText, personFromForm } from './ui';
 import type { EditorProps } from './types';
 import { RelationshipEditor } from './RelationshipEditor';
+import { ConsentEditors } from './ConsentEditors';
 
 export function Editors(props: EditorProps) {
   const { editor, actor, bootstrap, dirty, busy, onDirty, onBusy, close, saved } = props;
@@ -12,11 +13,30 @@ export function Editors(props: EditorProps) {
   if (editor.kind === 'person') return <Modal title={editor.person ? 'Edit person' : 'Add a person'} onClose={close} dirty={dirty} busy={busy}><MutationForm {...common} submitLabel={editor.person ? 'Save person' : 'Add person'} onSave={async form => { const payload = personFromForm(form); await request(actor, editor.person ? `/people/${editor.person.id}` : '/people', editor.person ? 'PATCH' : 'POST', payload); }}><p className="form-intro">{editor.person ? 'Update this shared record. Searches and views will use the saved information.' : 'Add an invented person. You will steward the record until an account is linked.'}</p><PersonFields person={editor.person} places={bootstrap.places} /></MutationForm></Modal>;
   if (editor.kind === 'account') return <AccountEditor {...props} />;
   if (editor.kind === 'relationship') return <RelationshipEditor {...props} person={editor.person} />;
-  if (editor.kind === 'request') return <Modal title={`Request ${editor.field} access`} onClose={close} dirty={dirty} busy={busy}><MutationForm {...common} submitLabel="Send request" onSave={async form => { await request(actor, '/requests', 'POST', { personId: editor.person.id, field: editor.field, reason: formText(form, 'reason') }); }}><p className="form-intro">Ask the account holder or record steward of <b>{editor.person.displayName}</b> to share this specific information with <b>{bootstrap.actor.label}</b>.</p><div className="request-summary"><Badge>{editor.field}</Badge><span>Approval applies only to your acting account and can be revoked.</span></div><label>Reason for this request<textarea name="reason" required maxLength={500} rows={4} placeholder="Explain why you need this information…" /></label></MutationForm></Modal>;
+  if (editor.kind === 'request') return <AccessRequestEditor {...props} editor={editor} />;
+  if (editor.kind === 'share' || editor.kind === 'association' || editor.kind === 'correction') return <ConsentEditors {...props} />;
   if (editor.kind === 'professional') return <Modal title="Edit professional profile" onClose={close} dirty={dirty} busy={busy}><MutationForm {...common} onSave={async form => { await request(actor, `/people/${editor.person.id}/professional`, 'PUT', { skills: formText(form, 'skills').split(',').map(skill => skill.trim()).filter(Boolean), available: new FormData(form).has('available') }); }}><p className="form-intro">Skills and availability for <b>{editor.person.displayName}</b>.</p><label>Skills & professions<textarea name="skills" rows={3} maxLength={1200} defaultValue={editor.person.skills?.join(', ') || ''} placeholder="Teaching, Tailoring, Bookkeeping" /><small>Separate each skill with a comma. Leave blank to clear the profile.</small></label><label className="checkbox"><input name="available" type="checkbox" defaultChecked={editor.person.available} /> Available now</label></MutationForm></Modal>;
   if (editor.kind === 'business') return <BusinessEditor {...props} />;
   if (editor.kind === 'steward') return <Modal title="Reassign record steward" onClose={close} dirty={dirty} busy={busy}><MutationForm {...common} submitLabel="Assign steward" onSave={async form => { await request(actor, `/people/${editor.person.id}/steward`, 'PATCH', { stewardId: formText(form, 'stewardId') }); }}><p className="form-intro">Choose the member account that maintains <b>{editor.person.displayName}</b>'s accountless record and decides its information requests.</p><label>New record steward<select name="stewardId" required defaultValue={editor.person.stewardId || ''}><option value="" disabled>Choose an account</option>{bootstrap.accounts.map(account => <option key={account.id} value={account.id}>{account.label}</option>)}</select></label></MutationForm></Modal>;
   return <Modal title="Reset the complete demo" onClose={close} dirty={dirty} busy={busy}><MutationForm {...common} submitLabel="Restore original baseline" onSave={async form => { await request(actor, '/reset', 'POST', { confirmation: formText(form, 'confirmation') }); }}><p className="form-intro"><b>This removes all experimental changes.</b> People, relationships, accounts, stewardship, professional and business records, requests, grants and subscriptions return to the original 500-person baseline.</p><p>Normal restarts preserve your edits. Use reset only when you want a fresh demonstration.</p><label>Type RESET to confirm<input name="confirmation" required pattern="RESET" autoComplete="off" placeholder="RESET" /></label><p className="help-text">Seed baseline {bootstrap.baselineVersion}. There is no undo.</p></MutationForm></Modal>;
+}
+
+function AccessRequestEditor(props: EditorProps & { editor: Extract<EditorProps['editor'], { kind: 'request' }> }) {
+  const { editor, actor, bootstrap, dirty, busy, close, onDirty, onBusy, saved } = props;
+  return <Modal title="Request information access" onClose={close} dirty={dirty} busy={busy}>
+    <MutationForm onDirty={onDirty} onBusy={onBusy} onSaved={saved} submitLabel="Send request"
+      onSave={async form => {
+        const fields = new FormData(form).getAll('fields').map(String);
+        if (!fields.length) throw new Error('Select at least one field to request.');
+        await request(actor, '/request-bundles', 'POST', { personId: editor.person.id, fields, reason: formText(form, 'reason') });
+      }}>
+      <p className="form-intro">Ask the controller of <b>{editor.person.displayName}</b> to share selected information with <b>{bootstrap.actor.label}</b>. Each field can be decided separately.</p>
+      <fieldset className="form-fields"><legend>Select information</legend>
+        {editor.person.restricted.map(field => <label key={field} className="checkbox"><input type="checkbox" name="fields" value={field} defaultChecked={field === editor.field} />{field === 'identity' ? 'Protected identity' : field === 'email' ? 'Email' : 'Phone'}</label>)}
+      </fieldset>
+      <label>Reason for this request<textarea name="reason" required maxLength={500} rows={4} placeholder="Explain why you need this information…" /></label>
+    </MutationForm>
+  </Modal>;
 }
 
 function AccountEditor(props: EditorProps) {

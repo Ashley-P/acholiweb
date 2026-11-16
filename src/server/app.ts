@@ -52,6 +52,17 @@ export function createApp(options: { dbPath?: string } = {}) {
     routes.delete<{ Params: { id: string } }>('/relationships/:id', async request => registry.deleteRelationship(actor(request), request.params.id));
     routes.get<{ Params: { id: string } }>('/family/:id', async request => registry.family(actor(request), request.params.id));
     routes.get('/requests', async request => registry.requests(actor(request)));
+    routes.get('/inbox', async request => registry.inbox(actor(request)));
+    routes.get<{ Querystring: { personId?: string; businessId?: string } }>('/associations', async request => registry.consent.associations(actor(request), request.query.personId === undefined ? undefined : text(request.query.personId, 'Person', 100, true), request.query.businessId === undefined ? undefined : text(request.query.businessId, 'Business', 100, true)));
+    routes.post('/associations', async (request, reply) => reply.code(201).send(registry.consent.associationProposal(actor(request), request.body)));
+    routes.patch<{ Params: { id: string } }>('/associations/:id', async request => registry.consent.changeAssociation(actor(request), request.params.id, request.body));
+    routes.post<{ Params: { id: string } }>('/associations/:id/role', async (request, reply) => reply.code(201).send(registry.consent.roleProposal(actor(request), request.params.id, request.body)));
+    routes.post('/relationship-proposals', async (request, reply) => reply.code(201).send(registry.consent.familyProposal(actor(request), request.body)));
+    routes.post<{ Params: { id: string } }>('/relationships/:id/end', async request => registry.consent.endRelationship(actor(request), request.params.id, request.body));
+    routes.patch<{ Params: { id: string } }>('/proposals/:id', async request => registry.consent.decide(actor(request), request.params.id, request.body));
+    routes.post('/request-bundles', async (request, reply) => reply.code(201).send(registry.createRequestBundle(actor(request), request.body)));
+    routes.post('/grants', async (request, reply) => reply.code(201).send(registry.createGrants(actor(request), request.body)));
+    routes.post('/grants/revoke', async request => registry.revokeGrants(actor(request), request.body));
     routes.post('/requests', async (request, reply) => reply.code(201).send(registry.createRequest(actor(request), request.body)));
     routes.patch<{ Params: { id: string } }>('/requests/:id', async request => registry.decideRequest(actor(request), request.params.id, request.body));
     routes.get<{ Querystring: { q?: string; available?: string } }>('/professionals', async request => registry.people(actor(request), search(request.query.q), true, availability(request.query.available)));
