@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import type { CreatedRelative } from '../shared/contracts';
 import type { RegistryId } from '../shared/registry-contracts';
@@ -8,6 +8,7 @@ import { boolean, date, fail, keys, object, text } from './validation';
 import { ConsentWorkflow } from './consent';
 import { OVERSEAS_RESIDENCES } from './population-seed';
 import type { Grant, Inbox } from '../shared/consent-contracts';
+import type { VisualBusiness, VisualisationSnapshot, VisualPerson } from '../shared/visualisation-contracts';
 
 export interface PersonRow { id: string; display_name: string; birth_year: number | null; is_child: number; residence: string; home_area: string; birthplace: string; email: string; phone: string; steward_id: string | null; account_id: string | null; skills: string | null; available: number | null }
 export interface AccountRow { id: string; person_id: string; label: string; admin: number; subscriber: number; scenario: string | null }
@@ -57,11 +58,21 @@ export class Registry {
   private granted(actor: AccountRow, person: PersonRow, field: RestrictedField): boolean {
     return this.controls(actor, person) || !!this.one('SELECT id FROM grants WHERE person_id=? AND recipient_id=? AND field=?', person.id, actor.id, field);
   }
-  private project(actor: AccountRow, person: PersonRow): Person {
+  private identity(actor: AccountRow, person: PersonRow): VisualPerson {
     const hidden = this.isMinor(person) && !this.granted(actor, person, 'identity');
-    const restricted = restrictedFields.filter(field => field === 'identity' ? hidden : !this.granted(actor, person, field));
-    const result: Person = { id: person.id, displayName: hidden ? 'Private minor' : person.display_name, identityHidden: hidden, accountId: hidden ? null : person.account_id, canEdit: this.controls(actor, person), restricted };
-    if (!hidden) Object.assign(result, { birthYear: person.birth_year, isChild: !!person.is_child, residence: person.residence, homeArea: person.home_area, birthplace: person.birthplace, skills: person.skills ? JSON.parse(person.skills) : [], available: !!person.available });
+    return {
+      id: person.id, displayName: hidden ? 'Private minor' : person.display_name, identityHidden: hidden,
+      birthYear: hidden ? null : person.birth_year,
+      residence: hidden ? null : person.residence, homeArea: hidden ? null : person.home_area,
+      birthplace: hidden ? null : person.birthplace,
+      skills: hidden ? null : JSON.parse(person.skills ?? '[]'),
+    };
+  }
+  private project(actor: AccountRow, person: PersonRow): Person {
+    const { id, displayName, identityHidden, birthYear, residence, homeArea, birthplace, skills } = this.identity(actor, person);
+    const restricted = restrictedFields.filter(field => field === 'identity' ? identityHidden : !this.granted(actor, person, field));
+    const result: Person = { id, displayName, identityHidden, accountId: identityHidden ? null : person.account_id, canEdit: this.controls(actor, person), restricted };
+    if (!identityHidden) Object.assign(result, { birthYear, isChild: !!person.is_child, residence, homeArea, birthplace, skills, available: !!person.available });
     if (this.controls(actor, person)) result.stewardId = person.steward_id;
     if (this.granted(actor, person, 'email')) result.email = person.email;
     if (this.granted(actor, person, 'phone')) result.phone = person.phone;
@@ -356,6 +367,22 @@ export class Registry {
     const people = this.people(actor); const visible = people.filter(person => !person.identityHidden);
     function counts(values: string[]) { const map = new Map<string, number>(); values.forEach(value => map.set(value || 'Not recorded', (map.get(value || 'Not recorded') ?? 0) + 1)); return [...map].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)); }
     return { visiblePeople: visible.length, hiddenPeople: people.length - visible.length, residences: counts(visible.map(person => person.residence ?? '')), homeAreas: counts(visible.map(person => person.homeArea ?? '')), skills: counts(visible.flatMap(person => person.skills ?? [])), businesses: counts(this.businesses(actor).map(business => business.category)) };
+  }
+  visualisations(actor: AccountRow): VisualisationSnapshot {
+    const people = this.all<PersonRow>(`${peopleQuery} ORDER BY p.id`).map(row => this.identity(actor, row));
+    const relationships = this.all<RelationshipRow>('SELECT * FROM relationships ORDER BY id').map(row => this.relation(row));
+    const visiblePeople = new Set(people.filter(person => !person.identityHidden).map(person => person.id));
+    const businesses = this.all<VisualBusiness>(`
+      SELECT b.id, b.name, b.category, a.person_id AS managerPersonId
+      FROM businesses b JOIN accounts a ON a.id=b.manager_id ORDER BY b.id
+    `).filter(business => visiblePeople.has(business.managerPersonId));
+    const visibleBusinesses = new Set(businesses.map(business => business.id));
+    const associations = this.consent.associations(actor)
+      .filter(link => link.status === 'active' && visiblePeople.has(link.personId) && visibleBusinesses.has(link.businessId))
+      .map(({ personId, businessId }) => ({ personId, businessId }));
+    const projection = { people, relationships, businesses, associations };
+    const projectionId = createHash('sha256').update(JSON.stringify(projection)).digest('hex');
+    return { projectionId, ...projection };
   }
   reset(actor: AccountRow, value: unknown): Bootstrap {
     if (!actor.admin) fail(403, 'Only the demo administrator may reset the demo.');

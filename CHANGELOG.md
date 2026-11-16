@@ -2,6 +2,12 @@
 
 Versions follow semantic versioning. During 0.x, minor versions introduce prototype capabilities and may change local interfaces/schema; patches fix behavior within that minor version. Schema migrations have their own integer version; the reset baseline has an independent semantic version.
 
+## 0.5.0 — 2026-11-16
+
+Add a read-only Visualisations workspace with nine views of the active registry,
+actor-scoped permitted data, offline reference geography, focused family
+exploration and interactive 3D globe and galaxy. Schema and seed versions are unchanged.
+
 ## 0.4.1 — 2026-11-16
 
 Improve Population seed variety: 5,000 distinct full names and 80% of generated

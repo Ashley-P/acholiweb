@@ -1,0 +1,304 @@
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { useResource } from '../api';
+import { Avatar, State } from '../ui';
+import type { VisualPerson, VisualisationSnapshot } from '../../shared/visualisation-contracts';
+import { emptyFilters, matches, places, views, type Exploration, type ViewProps } from './workspace';
+import { AnalyticalView } from './AnalyticalView';
+import './visualisations.css';
+
+const FamilyMatrix = lazy(() => import('./FamilyMatrix').then((m) => ({ default: m.FamilyMatrix })));
+const Networks = lazy(() => import('./Networks').then((m) => ({ default: m.Networks })));
+const Geography = lazy(() => import('./Geography').then((m) => ({ default: m.Geography })));
+
+type Props = {
+  actor: string;
+  revision: number;
+  openPerson: (id: string) => void;
+  exploration: Exploration;
+  update: Dispatch<SetStateAction<Exploration>>;
+  revalidate: boolean;
+  validated: () => void;
+};
+const responsive = ['Comparisons', 'World map', 'Family explorer'];
+const distinct = (values: string[]) => [...new Set(values)].sort((a, b) => a.localeCompare(b));
+
+export function Visualisations(props: Props) {
+  const [refresh, setRefresh] = useState(0);
+  const result = useResource<VisualisationSnapshot>(props.actor, '/visualisations', props.revision + refresh);
+  return (
+    <State loading={result.loading} error={result.error}>
+      {result.data && <Explorer {...props} data={result.data} refresh={() => setRefresh((r) => r + 1)} />}
+    </State>
+  );
+}
+
+function resetPosition(settings: Record<string, string>) {
+  const positionKeys = ['camera', 'country', 'pair', 'page', 'focus', 'group'];
+  return Object.fromEntries(
+    Object.entries(settings).filter(
+      ([key]) => !positionKeys.includes(key) && !key.startsWith('expanded-') && !key.startsWith('limit-'),
+    ),
+  );
+}
+
+function Members({ people, select }: { people: VisualPerson[]; select: (id: string) => void }) {
+  const [offset, setOffset] = useState(0);
+  const page = Math.min(offset, Math.max(0, Math.floor((people.length - 1) / 12) * 12));
+  return (
+    <>
+      <div className="vis-members">
+        {people.slice(page, page + 12).map((p) => (
+          <button key={p.id} aria-label={'Inspect ' + p.displayName + ' ' + p.id} onClick={() => select(p.id)}>
+            {p.displayName} <small>{p.id}</small>
+          </button>
+        ))}
+      </div>
+      {people.length > 12 && (
+        <div className="vis-tools">
+          <button disabled={!page} onClick={() => setOffset(page - 12)}>
+            Previous people
+          </button>
+          <span>
+            {page + 1}–{Math.min(page + 12, people.length)} of {people.length}
+          </span>
+          <button disabled={page + 12 >= people.length} onClick={() => setOffset(page + 12)}>
+            Next people
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+function Explorer({
+  data,
+  refresh,
+  exploration: x,
+  update,
+  openPerson,
+  revalidate,
+  validated,
+}: Props & { data: VisualisationSnapshot; refresh: () => void }) {
+  const detailPanel = useRef<HTMLElement>(null);
+  const groupPanel = useRef<HTMLElement>(null);
+  const group = x.inspection?.projectionId === data.projectionId ? x.inspection : undefined;
+  const [resetKey, setResetKey] = useState(0);
+  const [narrow, setNarrow] = useState(() => matchMedia('(max-width: 760px)').matches);
+  const loaded = useMemo(() => new Date().toLocaleTimeString(), [data]);
+  const allPlaces = useMemo(() => distinct(data.people.flatMap(places)), [data]);
+  const allSkills = useMemo(() => distinct(data.people.flatMap((p) => p.skills || [])), [data]);
+  const filters = useMemo(() => {
+    const filters = { ...x.filters };
+    if (!allPlaces.includes(filters.place)) filters.place = '';
+    if (!allSkills.includes(filters.skill)) filters.skill = '';
+    if (
+      revalidate &&
+      filters.search &&
+      !data.people.some((p) => matches(p, { ...emptyFilters, search: filters.search }))
+    )
+      filters.search = '';
+    return filters;
+  }, [x.filters, data, allPlaces, allSkills, revalidate]);
+  const people = useMemo(() => data.people.filter((p) => matches(p, filters)), [data, filters]);
+  const groupMembers = useMemo(() => group ? people.filter(p => group.ids.has(p.id)) : [], [group, people]);
+  const person = people.find((p) => p.id === x.selectedId);
+  useEffect(() => {
+    if (JSON.stringify(filters) !== JSON.stringify(x.filters) || (x.selectedId && !person))
+      update((s) => ({ ...s, filters, selectedId: person?.id || '' }));
+    if (revalidate) validated();
+  }, [filters, x.filters, x.selectedId, person, update, revalidate, validated]);
+  useEffect(() => {
+    if (x.inspection && !group) update(s => ({...s, inspection: undefined}));
+  }, [x.inspection, group, update]);
+  useEffect(() => {
+    const mq = matchMedia('(max-width: 760px)');
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const resize = () => setNarrow(mq.matches);
+    const reduce = () => {
+      if (motion.matches) update((s) => ({ ...s, paused: true }));
+    };
+    mq.addEventListener('change', resize);
+    motion.addEventListener('change', reduce);
+    return () => {
+      mq.removeEventListener('change', resize);
+      motion.removeEventListener('change', reduce);
+    };
+  }, [update]);
+  const go: ViewProps['go'] = (view) => {
+    update((s) => ({ ...s, view, inspection: undefined }));
+  };
+  function selectPerson(id: string) {
+    update((s) => ({ ...s, selectedId: id, paused: true }));
+    requestAnimationFrame(() => detailPanel.current?.focus());
+  }
+  const settings = x.settings[x.view] || {};
+  const scene: ViewProps = {
+    data,
+    people,
+    view: x.view,
+    selectedId: person?.id || '',
+    selectPerson,
+    go,
+    settings,
+    paused: x.paused,
+    resetKey,
+    inspectGroup: (title, ids) => {
+      const inspection = {title, ids: new Set(ids), projectionId: data.projectionId};
+      requestAnimationFrame(() => groupPanel.current?.focus());
+      update((s) => ({ ...s, inspection, paused: true }));
+    },
+    setting: (key, value) =>
+      update((s) => ({ ...s, inspection: undefined, settings: { ...s.settings, [s.view]: { ...s.settings[s.view], [key]: value } } })),
+  };
+  const unavailable = narrow && !responsive.includes(x.view);
+  const setFilter = (key: keyof typeof filters, value: string) =>
+    update((s) => ({ ...s, inspection: undefined, filters: { ...s.filters, [key]: value } }));
+  return (
+    <section className="visualisations">
+      <div className="page-heading">
+        <div>
+          <span className="eyebrow">Visualisations</span>
+          <h1>{x.view}</h1>
+        </div>
+        <div className="vis-load">
+          <small>Loaded {loaded}</small>
+          <button className="button secondary" onClick={refresh}>
+            Refresh
+          </button>
+        </div>
+      </div>
+      <div className="vis-tabs" role="group" aria-label="Visualisation views">
+        {views.map((view) => (
+          <button aria-pressed={view === x.view} key={view} onClick={() => go(view)}>
+            {view}
+          </button>
+        ))}
+      </div>
+      {unavailable ? (
+        <div className="panel">
+          <h2>Desktop required</h2>
+          <p>{x.view} needs a wider screen.</p>
+          <button onClick={() => go('Comparisons')}>Open Comparisons</button>
+        </div>
+      ) : (
+        <>
+          <div className="vis-filters">
+            <label>
+              Search people
+              <input
+                type="search"
+                aria-label="Search people in visualisations"
+                placeholder="Name, record, place or skill"
+                value={filters.search}
+                onChange={(e) => setFilter('search', e.target.value)}
+              />
+            </label>
+            <label>
+              Recorded place
+              <select value={filters.place} onChange={(e) => setFilter('place', e.target.value)}>
+                <option value="">All places</option>
+                {allPlaces.map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Recorded skill
+              <select value={filters.skill} onChange={(e) => setFilter('skill', e.target.value)}>
+                <option value="">All skills</option>
+                {allSkills.map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="vis-summary">
+            <strong>{people.length.toLocaleString()} eligible people</strong>
+            {(Object.keys(filters) as (keyof typeof filters)[])
+              .filter((k) => filters[k])
+              .map((k) => (
+                <button className="vis-chip" key={k} onClick={() => setFilter(k, '')}>
+                  {k} · {filters[k]} ×
+                </button>
+              ))}
+            {Object.values(filters).some(Boolean) && (
+              <button className="text-button" onClick={() => update((s) => ({ ...s, inspection: undefined, filters: emptyFilters }))}>
+                Clear all
+              </button>
+            )}
+          </div>
+          <details className="vis-find" open={filters.search ? true : undefined}>
+            <summary>Find and inspect a person</summary>
+            <Members people={people} select={selectPerson} />
+          </details>
+          {person && (
+            <aside ref={detailPanel} tabIndex={-1} className="vis-detail" aria-label="Selected person">
+              <Avatar small private={person.identityHidden} name={person.displayName} />
+              <div>
+                <strong>{person.displayName}</strong>
+                <small>
+                  {[person.id, person.residence, person.skills?.join(', ')].filter(Boolean).join(' · ')}
+                </small>
+              </div>
+              <button onClick={() => openPerson(person.id)}>Open profile</button>
+              <button aria-label="Close person details" onClick={() => update((s) => ({ ...s, selectedId: '' }))}>
+                ×
+              </button>
+            </aside>
+          )}
+          {group && (
+            <aside ref={groupPanel} tabIndex={-1} className="vis-group">
+              <div className="vis-tools">
+                <h3>{group.title}</h3>
+                <button aria-label="Close group" onClick={() => update(s => ({...s,inspection:undefined}))}>
+                  ×
+                </button>
+              </div>
+              <p>{groupMembers.length} eligible people</p>
+              <Members people={groupMembers} select={selectPerson} />
+            </aside>
+          )}
+          {[
+            'Diaspora globe',
+            'Community network',
+            'Constellations',
+            'Community galaxy',
+            'Family explorer',
+            'World map',
+          ].includes(x.view) && (
+            <div className="vis-tools vis-camera">
+              {['Diaspora globe', 'Community galaxy'].includes(x.view) && (
+                <button aria-pressed={x.paused} onClick={() => update((s) => ({ ...s, paused: !s.paused }))}>
+                  {x.paused ? 'Resume motion' : 'Pause motion'}
+                </button>
+              )}
+              <button
+                onClick={() => {
+                  setResetKey((k) => k + 1);
+                  update((s) => ({
+                    ...s,
+                    inspection: undefined,
+                    settings: { ...s.settings, [s.view]: resetPosition(s.settings[s.view] || {}) },
+                  }));
+                }}
+              >
+                Reset view
+              </button>
+            </div>
+          )}
+          <Suspense fallback={<p role="status">Loading view…</p>}>
+            {['World map', 'Diaspora globe'].includes(x.view) ? (
+              <Geography key={x.view} {...scene} />
+            ) : ['Community network', 'Community galaxy', 'Constellations'].includes(x.view) ? (
+              <Networks key={x.view} {...scene} />
+            ) : ['Family explorer', 'Relationship matrix'].includes(x.view) ? (
+              <FamilyMatrix key={x.view} {...scene} />
+            ) : (
+              <AnalyticalView key={x.view} {...scene} />
+            )}
+          </Suspense>
+        </>
+      )}
+    </section>
+  );
+}

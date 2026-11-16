@@ -1,6 +1,6 @@
 # AcholiWeb
 
-A locally runnable community-registry prototype for stakeholder feedback. All people, businesses and contacts are synthetic. Application version **0.4.1**, Scenario baseline **1.0.0**, Population baseline **1.1.0**, SQLite schema **2**.
+A locally runnable community-registry prototype for stakeholder feedback. All people, businesses and contacts are synthetic. Application version **0.5.0**, Scenario baseline **1.0.0**, Population baseline **1.1.0**, SQLite schema **2**.
 
 ## Requirements and setup
 
@@ -35,7 +35,7 @@ Switching silently discards unsaved drafts, closes editors and returns tabs to O
 
 The **Demo identity** control switches the acting member. Curated accounts demonstrate multiple spouses, stewardship, a non-subscriber with saved records, a requester and an administrator. Switching identities simulates account permissions; it does not authenticate the operator.
 
-**My profile**, below Overview, opens the acting member's existing personal/contact details and family explorer. It stays open for the new member when switching demo identities there; identity switching elsewhere returns to Overview. Following a relative opens People & families, and My profile takes you back to your own record.
+**My profile**, below Overview, opens the acting member's existing personal/contact details and family explorer. It stays open for the new member when switching demo identities there; Visualisations retains its selected sub-tab and reloads permitted data on identity changes. Identity switching elsewhere returns to Overview. Following a relative opens People & families, and My profile takes you back to your own record.
 
 - Explore shared people and families; create a person, edit an authorized record, or add explicit parent/spouse links. A person can exist without an account. Missing relatives remain unrecorded rather than becoming fabricated people.
 - In **Add relationship**, choose a parent, child or spouse. Type in **Find a relative** and select the intended record (Arrow keys and Enter also work), or use **Add a new relative** at the top to fill the full person form in the popup. The new person and link save together; cancelling creates nothing. Parent/child links have no status/date controls; spouse dates depend on Current/Past status. Creating a relative does not create an account.
@@ -51,6 +51,12 @@ The **Demo identity** control switches the acting member. Curated accounts demon
 
 To restore the active registry's versioned starting state, switch to **Alex Okello — administrator**, open **Demo administration**, choose **Reset demo** and complete the confirmation naming that registry. Its complete baseline is restored; the other registry is unchanged. New accounts and experimental edits in the reset target disappear. Reset is explicit, never part of ordinary startup.
 
+## Visualisations
+
+Open **Visualisations** from the sidebar. Start in Comparisons, choose a view, then use Search people, Recorded place or Recorded skill to narrow the active registry. Select a mark, a group or a person to inspect its records. **Open profile** takes you to the existing profile and **Back to Visualisations** reloads the permitted data while restoring exploration. Refresh explicitly after changes made elsewhere. A registry switch clears the exploration.
+
+Comparisons, World map and Family explorer fit narrow screens. The other six views use a desktop layout. Diaspora globe and Community galaxy use local WebGL rendering. World map and Community network provide alternatives if WebGL is unavailable. See [view meanings and limits](docs/visualisations.md) and [geography sources](docs/offline-geography.md).
+
 ## Checks
 
 ```powershell
@@ -62,7 +68,7 @@ npm run test:e2e
 
 `npm run check` typechecks once, runs HTTP/tooling tests, builds the client and runs browser journeys. Standalone `npm run build` also typechecks. Both test runners use at most two workers by default. HTTP tests use isolated file-backed SQLite databases, normally the compact Scenario seed; legacy/migration and Population cases retain dedicated coverage. Playwright runs Chromium **headless**. Each worker owns a server on a dynamically assigned loopback port and independent disposable registries; tests retain resets and scoped request headers. It never uses the user's databases. No visible window or HTML-report popup is launched. Run the build before focused browser checks. Worker teardown shuts down its own server and validates cleanup; interrupted runs may leave ignored `.scratch/browser-*` directories.
 
-See `docs/verification/completion.md` for actual results and remaining review. Automated checks and screenshots do not establish human usability, aesthetic acceptance, cultural representativeness or production security certification.
+See [0.5.0 verification and review](docs/verification/visualisations.md) for the current release and `docs/verification/completion.md` for the original prototype. Automated checks and screenshots do not establish human usability, aesthetic acceptance, cultural representativeness or production security certification.
 The 0.4.0 delivery record is `docs/verification/registry-delivery.md`; earlier
 consent verification remains in `docs/verification/consent-delivery.md`. Restart
 the backend after upgrading. The application does not restart it automatically,

@@ -117,6 +117,7 @@ export function createApp(options: { dbPath?: string; seedProfile?: RegistryId; 
     routes.post('/businesses', async (request, reply) => reply.code(201).send(registry(request).createBusiness(actor(request), request.body)));
     routes.patch<{ Params: { id: string } }>('/businesses/:id', async request => registry(request).updateBusiness(actor(request), request.params.id, request.body));
     routes.get('/insights', async request => registry(request).insights(actor(request)));
+    routes.get('/visualisations', async request => registry(request).visualisations(actor(request)));
     routes.post('/reset', async request => registry(request).reset(actor(request), request.body));
   }, { prefix: '/api' });
   const dist = resolve('dist');

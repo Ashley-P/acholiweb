@@ -1,4 +1,4 @@
-# Implementation contract 0.4.1
+# Implementation contract 0.5.0
 
 Scenario/legacy reset baselines remain 1.0.0; Population is 1.1.0. Bootstrap's
 baselineVersion comes from persisted metadata, while discovery descriptors name
@@ -60,6 +60,7 @@ HTTP routes return plain JSON objects/arrays (errors: {error: string}).
 - GET /api/requests -> AccessRequest[] (own requests and decisions); POST /api/requests {personId,field,reason} -> AccessRequest; PATCH /api/requests/:id {status:'approved'|'denied'|'revoked'} -> AccessRequest.
 - GET /api/professionals?q=&available=true -> Person[]; PUT /api/people/:id/professional {skills:string[],available:boolean} -> Person (owner/steward/admin plus acting subscription).
 - GET /api/businesses?q=&available=true -> Business[]; POST /api/businesses BusinessInput -> Business; PATCH /api/businesses/:id partial BusinessInput -> Business. Manager/admin plus acting subscription for mutations.
+- GET /api/visualisations -> VisualisationSnapshot (unique people including permitted anonymous topology, established family links, visible businesses and active, actor-visible associations). The normal captured registry headers and actor checks apply. Read [visualisation meanings and contract](visualisations.md) for disclosure and counting semantics.
 - GET /api/insights -> Insights (only identity-visible people contribute personal geography/skills).
 - POST /api/reset {confirmation:'RESET'} -> Bootstrap (admin only; resets complete baseline).
 

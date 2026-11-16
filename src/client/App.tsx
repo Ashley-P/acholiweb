@@ -4,6 +4,8 @@ import type { Inbox } from '../shared/consent-contracts';
 import type { RegistryId, RegistrySelection } from '../shared/registry-contracts';
 import { adoptRegistrySelection, fetchRegistrySelection, getRegistrySelection, request, selectRegistry, useRegistrySelection, useResource } from './api';
 import { Avatar, Badge, State } from './ui';
+import { Visualisations } from './visualisations/Visualisations';
+import { freshExploration } from './visualisations/workspace';
 import { Overview } from './Overview';
 import { People, Profile } from './People';
 import { Work } from './Work';
@@ -17,6 +19,7 @@ const navigation: { id: Section; label: string; symbol: string; subtitle: string
   { id: 'profile', label: 'My profile', symbol: '◉', subtitle: 'Your details and family connections' },
   { id: 'people', label: 'People & families', symbol: '♧', subtitle: 'Find people. Explore shared connections.' },
   { id: 'work', label: 'Skills & businesses', symbol: '▦', subtitle: 'Discover skills and local enterprise' },
+  { id: 'visualisations', label: 'Visualisations', symbol: '✧', subtitle: 'Explore recorded connections' },
   { id: 'requests', label: 'Requests', symbol: '◇', subtitle: 'Decisions, sharing and connection updates' },
   { id: 'admin', label: 'Demo administration', symbol: '⚙', subtitle: 'Review the local demonstration' },
 ];
@@ -29,6 +32,9 @@ export function App() {
   const [actor, setActor] = useState(initialActor);
   const [revision, setRevision] = useState(0);
   const [section, setSection] = useState<Section>('overview');
+  const [exploration, setExploration] = useState(freshExploration);
+  const [fromVisuals, setFromVisuals] = useState(false);
+  const [revalidate, setRevalidate] = useState(false);
   const [personId, setPersonId] = useState<string>();
   const [query, setQuery] = useState('');
   const [placeFacet, setPlaceFacet] = useState<PlaceFacet>();
@@ -53,6 +59,7 @@ export function App() {
   function acceptSelection(next: RegistrySelection) {
     const previous = getRegistrySelection();
     if (!adoptRegistrySelection(next) || !previous) return;
+    setExploration(freshExploration()); setFromVisuals(false); setRevalidate(false);
     // A committed switch bypasses the ordinary draft-discard confirmation.
     setEditor(undefined); setDirty(false); setBusy(false); setSection('overview');
     setPersonId(undefined); setQuery(''); setPlaceFacet(undefined);
@@ -80,7 +87,8 @@ export function App() {
 
   useEffect(() => {
     if (resource.errorStatus === 401 && actor !== 'a-review') {
-      setActor('a-review');
+      setExploration(previous => ({...previous, settings:{}, inspection:undefined, paused:true}));
+      setRevalidate(true); setFromVisuals(false); setActor('a-review');
       try { localStorage.setItem('acholiweb.actor', 'a-review'); } catch { /* This tab can continue without persistence. */ }
     }
   }, [resource.errorStatus, actor]);
@@ -111,22 +119,25 @@ export function App() {
   }
   function navigate(next: Section) {
     if (!guard()) return;
-    setSection(next); setPersonId(undefined); setActionError('');
+    setFromVisuals(false); setSection(next); setPersonId(undefined); setActionError('');
   }
   function switchActor(next: string) {
     if (!guard()) return;
-    setActor(next); setPersonId(undefined); setSection(current => current === 'profile' ? 'profile' : 'overview'); setActionError('');
+    setFromVisuals(false); setRevalidate(true);
+    setExploration(previous => ({...previous, settings:{}, inspection:undefined, paused:true}));
+    setActor(next); setPersonId(undefined); setSection(current => current === 'profile' || current === 'visualisations' ? current : 'overview'); setActionError('');
     try { localStorage.setItem('acholiweb.actor', next); } catch { /* Actor remains usable for this tab. */ }
   }
   function changed(message = 'Changes saved.') { if (currentContext()) { setRevision(value => value + 1); setNotice(message); } }
   function accountCreated(next: string) {
     if (!currentContext()) return;
-    setEditor(undefined); setDirty(false); setActor(next); setPersonId(undefined); setSection('overview');
+    setEditor(undefined); setDirty(false); setExploration(freshExploration()); setFromVisuals(false); setActor(next); setPersonId(undefined); setSection('overview');
     try { localStorage.setItem('acholiweb.actor', next); } catch { /* The new actor still works for this tab. */ }
     changed('Account created. You are now reviewing as the new member.');
   }
   function openPerson(id: string) {
     if (!guard()) return;
+    if (section === 'visualisations') setFromVisuals(true);
     const ownProfile = id === bootstrap?.actor.personId;
     setPersonId(ownProfile ? undefined : id);
     setSection(ownProfile ? 'profile' : 'people');
@@ -170,8 +181,9 @@ export function App() {
         <State loading={registrySelection ? resource.loading : !registryError} error={registrySelection ? resource.error : registryError}>
           {bootstrap && pageProps && <div key={`${renderEpoch}:${actor}`} className="page-content" inert={switchingRegistry ? true : undefined}>
             {section === 'overview' && <Overview {...pageProps} switchActor={switchActor} browsePlace={(field, value) => { navigate('people'); setQuery(''); setPlaceFacet({ field, value }); }} browseWork={(field, value) => { navigate('work'); setWorkQuery(''); setWorkFacet({ field, value }); }} />}
-            {section === 'profile' && <Profile {...pageProps} personId={bootstrap.actor.personId} back={() => navigate('people')} />}
-            {section === 'people' && <People {...pageProps} personId={personId} query={query} setQuery={setQuery} facet={placeFacet} clearFacet={() => setPlaceFacet(undefined)} back={() => { if (guard()) setPersonId(undefined); }} />}
+            {section === 'visualisations' && <Visualisations {...pageProps} exploration={exploration} update={setExploration} revalidate={revalidate} validated={()=>setRevalidate(false)} />}
+            {section === 'profile' && <Profile {...pageProps} personId={bootstrap.actor.personId} backLabel={fromVisuals ? 'Back to Visualisations' : undefined} back={() => navigate(fromVisuals ? 'visualisations' : 'people')} />}
+            {section === 'people' && <People {...pageProps} personId={personId} query={query} setQuery={setQuery} facet={placeFacet} clearFacet={() => setPlaceFacet(undefined)} backLabel={fromVisuals ? 'Back to Visualisations' : undefined} back={() => { if (fromVisuals) navigate('visualisations'); else if (guard()) setPersonId(undefined); }} />}
             {section === 'work' && <Work {...pageProps} query={workQuery} setQuery={setWorkQuery} facet={workFacet} clearFacet={() => setWorkFacet(undefined)} />}
             {section === 'requests' && <Requests {...pageProps} />}
             {section === 'admin' && <><div className="page-heading"><div><span className="eyebrow">DEMO TOOLS</span><h1>Demo administration</h1><p>Review records, reassign stewardship, or restore the original baseline.</p></div></div><div className="two-columns"><section className="panel"><h2>Record stewardship</h2><p>Open a person without an account from the directory to assign their record steward. Account holders control their own records.</p><button className="button secondary" onClick={() => navigate('people')}>Browse people</button></section><section className="panel danger-panel"><h2>Restore {activeRegistry?.label || 'the active registry'}</h2><p>Reset removes all experimental changes, new accounts, requests and grants. The complete baseline for {activeRegistry?.label || 'the active registry'} is restored. The other registry is unchanged.</p><p className="help-text">Baseline version {activeRegistry?.baselineVersion ?? bootstrap.baselineVersion} · {activeRegistry?.baselinePeople.toLocaleString()} people</p><button className="button danger" onClick={() => pageProps.edit({ kind: 'reset' })}>Reset demo</button></section></div></>}
