@@ -1,4 +1,24 @@
-# Synthetic baseline 1.0.0
+# Named registry baselines — 0.4.0
+
+Production now uses two independent baseline 1.0.0 profiles under
+`data/registries/`, or `REGISTRY_DATA_DIR`. Scenario has20people/5accounts/10businesses;
+Population has5,000people/1,001accounts/1,009businesses. Both include the20core
+people, original field requests and curated family/business consent states.
+Additional population families do not flood the core request queues. See
+`docs/scenario-guide.md` and its shared in-app source for coverage.
+
+Registry identity is stored in `meta.registry_profile`. Opening an explicitly
+named profile refuses a legacy or mismatched file before journal/schema changes.
+Reset reads the stored profile and recreates its complete baseline; another
+registry and the separate selection.json are untouched. Selection survives
+server restart, initially Scenario; Population is created on first selection.
+The old single-registry file remains intact, unused and unlisted.
+
+## Legacy baseline reference
+
+The following describes the old 500-person seed retained for isolated legacy
+single-file fixtures. It is not a third production registry or the current
+Scenario/Population count. Original user data is not imported into the new files.
 
 The deterministic baseline contains 500 invented people, 101 member accounts,
 68 invented businesses and three access requests. It combines 20 explicit review

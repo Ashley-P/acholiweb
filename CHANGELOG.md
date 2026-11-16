@@ -2,6 +2,10 @@
 
 Versions follow semantic versioning. During 0.x, minor versions introduce prototype capabilities and may change local interfaces/schema; patches fix behavior within that minor version. Schema migrations have their own integer version; the reset baseline has an independent semantic version.
 
+## 0.4.0 — 2026-11-16
+
+Add independent Scenario (20 people) and Population (5,000 people) registries with curated consent examples and a read-only scenario guide. The active registry is shared across connected clients and persisted across restarts. Switching silently discards drafts, isolates request context and waits for submitted writes. Reset explicitly targets only the active registry. New files replace the active use of the old single-registry file, which remains intact and unlisted. Schema 2 remains unchanged; each named baseline starts at 1.0.0.
+
 ## 0.3.0 — 2026-11-16
 
 Add unified Requests, bundled field requests, proactive named sharing and scoped revocation. Introduce controller-approved family proposals/corrections and adult business associations with role consent and person-owned visibility. Add inline profile editing, prominent siblings and actionable sidebar counts. Schema 2 migrates existing state without resetting it; baseline 1.0.0 remains unchanged. Human acceptance remains pending.

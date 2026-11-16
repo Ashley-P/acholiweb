@@ -1,6 +1,6 @@
 # AcholiWeb
 
-A locally runnable community-registry prototype for stakeholder feedback. All people, businesses and contacts are synthetic. Application version **0.3.0**, baseline **1.0.0**, SQLite schema **2**.
+A locally runnable community-registry prototype for stakeholder feedback. All people, businesses and contacts are synthetic. Application version **0.4.0**, registry baselines **1.0.0** per named profile, SQLite schema **2**.
 
 ## Requirements and setup
 
@@ -15,9 +15,15 @@ npm start
 
 Open **http://127.0.0.1:3001** in your browser. `npm start` serves both the built interface and backend from this address. Build again after interface changes, and stop/restart `npm start` after backend changes to load new routes and behaviour. For development, `npm run dev` runs Vite at **http://127.0.0.1:5173** and the backend at port **3001**; stop both with Ctrl+C. The launcher does not open a browser window.
 
-The database is created on first startup at `data/acholiweb.sqlite`. Ordinary restarts preserve edits. Only one backend can open a given database: stop it before opening that file in another tool or making a file backup. File-backed storage uses exclusive WAL with full synchronization; network shares are unsupported. `DB_PATH` can select another local database and `PORT` another backend port; the Vite development proxy expects port 3001. The default listener is loopback. Keep the prototype on the local computer.
+The app stores two independent registries under `data/registries/`: `scenario.sqlite` and `population.sqlite`, with the server-wide active choice in `selection.json`. A fresh setup starts with Scenario demo; Population demo is created when first selected. Ordinary restarts preserve edits and the chosen registry. `REGISTRY_DATA_DIR` selects another local directory. The old `data/acholiweb.sqlite` (or previously configured `DB_PATH`) remains intact, unused and unlisted; production startup no longer selects a registry through `DB_PATH`.
+
+Only one backend can own these files at a time. Stop it before opening a registry in another database tool or making a file backup. File-backed storage uses exclusive WAL with full synchronization; network shares are unsupported. `PORT` can select another backend port; the Vite development proxy expects port 3001. The default listener is loopback. Keep the prototype on the local computer.
 
 ## Trying the prototype
+
+Use **Registry** beside the identity controls to select **Scenario demo** (20 people, 5 accounts, 10 businesses) or **Population demo** (5,000 people, 1,001 accounts, 1,009 businesses). These are baseline counts, not demographic claims. Both have the same core examples and independent edits, permissions and resets. Registry selection is shared by connected tabs/browsers and survives server restarts; demo identity remains tab-local, falling back to Henry if absent in the destination.
+
+Switching silently discards unsaved drafts, closes editors and returns tabs to Overview. Submitted saves/resets finish in the original registry before switching commits. An unavailable destination leaves the current registry selected and displays an error. **Scenario guide** is a read-only guide to identities, starting states, actions and expected results; its examples assume the reset baseline. See [the scenario coverage guide](docs/scenario-guide.md).
 
 The **Demo identity** control switches the acting member. Curated accounts demonstrate multiple spouses, stewardship, a non-subscriber with saved records, a requester and an administrator. Switching identities simulates account permissions; it does not authenticate the operator.
 
@@ -35,7 +41,7 @@ The **Demo identity** control switches the acting member. Curated accounts demon
 - Browse professional skills and businesses as any member. Toggle the simulated subscription to create/edit authorized professional or business records. Turning it off preserves read access to saved owned records.
 - Compare current residence and home areas, explore skill/business breakdowns and recenter the family explorer on another person. These views derive from persisted, actor-visible records.
 
-To restore the versioned starting state, switch to **Alex Okello — administrator**, open **Demo administration**, choose **Reset demo** and complete the confirmation. This restores all 500 people, accounts, stewardship, relationships, professional/business records, requests and grants. New accounts and experimental edits disappear. Reset is an explicit action, never part of ordinary startup.
+To restore the active registry's versioned starting state, switch to **Alex Okello — administrator**, open **Demo administration**, choose **Reset demo** and complete the confirmation naming that registry. Its complete baseline is restored; the other registry is unchanged. New accounts and experimental edits in the reset target disappear. Reset is explicit, never part of ordinary startup.
 
 ## Checks
 
@@ -49,9 +55,10 @@ npm run test:e2e
 `npm run check` runs those checks in order. Vitest tests use isolated file-backed SQLite databases. Playwright runs Chromium **headless**, with a separate disposable database on port4173, and never uses `data/acholiweb.sqlite`. It refuses to reuse an existing server on that port. No visible window or HTML-report popup is launched. Run the build before browser checks. The suite removes normal test databases; interrupted runs may leave ignored `.scratch/browser-*` directories.
 
 See `docs/verification/completion.md` for actual results and remaining review. Automated checks and screenshots do not establish human usability, aesthetic acceptance, cultural representativeness or production security certification.
-The 0.3.0 delivery record is `docs/verification/consent-delivery.md`. Migration 2
-preserves existing data; stop the old backend and start the new version to apply
-it. The application does not restart servers or reset your data automatically.
+The 0.4.0 delivery record is `docs/verification/registry-delivery.md`; earlier
+consent verification remains in `docs/verification/consent-delivery.md`. Restart
+the backend after upgrading. The application does not restart it automatically,
+and the old single-registry file is not imported into the new profiles.
 
 For compact verification output with complete saved logs:
 

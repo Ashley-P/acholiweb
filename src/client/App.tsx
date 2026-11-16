@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { APP_VERSION, type Bootstrap } from '../shared/contracts';
 import type { Inbox } from '../shared/consent-contracts';
-import { request, useResource } from './api';
+import type { RegistryId, RegistrySelection } from '../shared/registry-contracts';
+import { adoptRegistrySelection, fetchRegistrySelection, getRegistrySelection, request, selectRegistry, useRegistrySelection, useResource } from './api';
 import { Avatar, Badge, State } from './ui';
 import { Overview } from './Overview';
 import { People, Profile } from './People';
 import { Work } from './Work';
 import { Requests } from './Requests';
 import { Editors } from './Editors';
+import { RegistryControls } from './RegistryControls';
 import type { Editor, PageProps, PlaceFacet, Section, WorkFacet } from './types';
 
 const navigation: { id: Section; label: string; symbol: string; subtitle: string }[] = [
@@ -37,10 +39,59 @@ export function App() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
-  const resource = useResource<Bootstrap>(actor, '/bootstrap', revision);
-  const inbox = useResource<Inbox>(actor, '/inbox', revision);
+  const [registryError, setRegistryError] = useState('');
+  const [switchingRegistry, setSwitchingRegistry] = useState(false);
+  const registrySelection = useRegistrySelection();
+  const resource = useResource<Bootstrap>(actor, '/bootstrap', revision, Boolean(registrySelection));
+  const inbox = useResource<Inbox>(actor, '/inbox', revision, Boolean(registrySelection));
   const pendingCount = inbox.data?.pendingCount || 0;
   const bootstrap = resource.data;
+  const renderEpoch = registrySelection?.epoch;
+  const currentContext = () => getRegistrySelection()?.epoch === renderEpoch;
+  const activeRegistry = registrySelection?.registries.find(item => item.id === registrySelection.activeId);
+
+  function acceptSelection(next: RegistrySelection) {
+    const previous = getRegistrySelection();
+    if (!adoptRegistrySelection(next) || !previous) return;
+    // A committed switch bypasses the ordinary draft-discard confirmation.
+    setEditor(undefined); setDirty(false); setBusy(false); setSection('overview');
+    setPersonId(undefined); setQuery(''); setPlaceFacet(undefined);
+    setWorkQuery(''); setWorkFacet(undefined); setNotice(''); setActionError('');
+    setRevision(value => value + 1);
+  }
+
+  useEffect(() => {
+    const abort = new AbortController();
+    let polling = false;
+    async function refresh() {
+      if (polling) return;
+      polling = true;
+      try {
+        const next = await fetchRegistrySelection(abort.signal);
+        if (!abort.signal.aborted) { acceptSelection(next); setRegistryError(''); }
+      } catch (error) {
+        if (!abort.signal.aborted) setRegistryError(error instanceof Error ? error.message : 'Unable to load registries.');
+      } finally { polling = false; }
+    }
+    void refresh();
+    const timer = setInterval(() => { void refresh(); }, 1000);
+    return () => { clearInterval(timer); abort.abort(); };
+  }, []);
+
+  useEffect(() => {
+    if (resource.errorStatus === 401 && actor !== 'a-review') {
+      setActor('a-review');
+      try { localStorage.setItem('acholiweb.actor', 'a-review'); } catch { /* This tab can continue without persistence. */ }
+    }
+  }, [resource.errorStatus, actor]);
+
+  async function switchRegistry(id: RegistryId) {
+    if (busy || switchingRegistry || id === registrySelection?.activeId) return;
+    setSwitchingRegistry(true); setRegistryError('');
+    try { acceptSelection(await selectRegistry(actor, id)); }
+    catch (error) { setRegistryError(error instanceof Error ? error.message : 'Unable to switch registries.'); }
+    finally { setSwitchingRegistry(false); }
+  }
 
   useEffect(() => {
     if (!dirty) return;
@@ -55,7 +106,7 @@ export function App() {
   }, [notice]);
 
   function guard() {
-    if (busy || (dirty && !window.confirm('Discard unsaved changes?'))) return false;
+    if (!currentContext() || busy || switchingRegistry || (dirty && !window.confirm('Discard unsaved changes?'))) return false;
     setEditor(undefined); setDirty(false); return true;
   }
   function navigate(next: Section) {
@@ -67,8 +118,9 @@ export function App() {
     setActor(next); setPersonId(undefined); setSection(current => current === 'profile' ? 'profile' : 'overview'); setActionError('');
     try { localStorage.setItem('acholiweb.actor', next); } catch { /* Actor remains usable for this tab. */ }
   }
-  function changed(message = 'Changes saved.') { setRevision(value => value + 1); setNotice(message); }
+  function changed(message = 'Changes saved.') { if (currentContext()) { setRevision(value => value + 1); setNotice(message); } }
   function accountCreated(next: string) {
+    if (!currentContext()) return;
     setEditor(undefined); setDirty(false); setActor(next); setPersonId(undefined); setSection('overview');
     try { localStorage.setItem('acholiweb.actor', next); } catch { /* The new actor still works for this tab. */ }
     changed('Account created. You are now reviewing as the new member.');
@@ -86,9 +138,9 @@ export function App() {
     edit: next => { if (guard()) { setEditor(next); setActionError(''); } },
     inlineEdit: inlinePerson ? {
       personId: inlinePerson.id, dirty, busy,
-      onDirty: () => setDirty(true), onBusy: setBusy,
-      onCancel: () => { if (!busy) { setEditor(undefined); setDirty(false); } },
-      onSaved: () => { setEditor(undefined); setDirty(false); changed(); },
+      onDirty: () => { if (currentContext()) setDirty(true); }, onBusy: value => { if (currentContext()) setBusy(value); },
+      onCancel: () => { if (currentContext() && !busy) { setEditor(undefined); setDirty(false); } },
+      onSaved: () => { if (currentContext()) { setEditor(undefined); setDirty(false); changed(); } },
     } : undefined,
   } : undefined;
 
@@ -96,8 +148,8 @@ export function App() {
     if (!bootstrap || !guard()) return;
     setBusy(true); setActionError('');
     try { await request(actor, `/accounts/${actor}/subscription`, 'PATCH', { subscriber: !bootstrap.actor.subscriber }); changed('Demo subscription updated. Your saved records remain available.'); }
-    catch (error) { setActionError(error instanceof Error ? error.message : 'Unable to update subscription.'); }
-    finally { setBusy(false); }
+    catch (error) { if (currentContext()) setActionError(error instanceof Error ? error.message : 'Unable to update subscription.'); }
+    finally { if (currentContext()) setBusy(false); }
   }
 
   return <div className="app-shell">
@@ -110,24 +162,25 @@ export function App() {
     </aside>
     <div className="workspace">
       <header className="topbar"><div className="breadcrumb">Community registry <span>/</span> <strong>{active.label}</strong></div><Badge tone="gold">SYNTHETIC DATA</Badge></header>
-      <div className="identity-bar"><span className="identity-caption">REVIEWING AS</span>{bootstrap && <Avatar name={bootstrap.actor.label} small />}<label className="actor-label"><span className="sr-only">Demo identity</span><select aria-label="Demo identity" value={actor} disabled={busy} onChange={event => switchActor(event.target.value)}>{bootstrap ? <>{bootstrap.accounts.filter(account => account.scenario).length > 0 && <optgroup label="Curated review scenarios">{bootstrap.accounts.filter(account => account.scenario).map(account => <option key={account.id} value={account.id}>{account.label} — {account.scenario}</option>)}</optgroup>}<optgroup label="Other member accounts">{bootstrap.accounts.filter(account => !account.scenario).map(account => <option key={account.id} value={account.id}>{account.label}</option>)}</optgroup></> : <option value={actor}>Loading demo identity…</option>}</select></label>{bootstrap && <><button className={`subscription-switch ${bootstrap.actor.subscriber ? 'on' : ''}`} disabled={busy} onClick={toggleSubscription} aria-label={bootstrap.actor.subscriber ? 'Turn demo subscription off' : 'Turn demo subscription on'}><span aria-hidden="true">●</span> {bootstrap.actor.subscriber ? 'Subscriber' : 'Free member'} <small>demo</small></button><button className="text-button" onClick={() => pageProps?.edit({ kind: 'account' })}>Create account <span aria-hidden="true">↗</span></button></>}</div>
+      <div className="identity-bar"><RegistryControls selection={registrySelection} accounts={bootstrap?.accounts} busy={busy} switching={switchingRegistry} onSelect={id => { void switchRegistry(id); }} /><span className="identity-caption">REVIEWING AS</span>{bootstrap && <Avatar name={bootstrap.actor.label} small />}<label className="actor-label"><span className="sr-only">Demo identity</span><select aria-label="Demo identity" value={actor} disabled={busy || switchingRegistry} onChange={event => switchActor(event.target.value)}>{bootstrap ? <>{bootstrap.accounts.filter(account => account.scenario).length > 0 && <optgroup label="Curated review scenarios">{bootstrap.accounts.filter(account => account.scenario).map(account => <option key={account.id} value={account.id}>{account.label} — {account.scenario}</option>)}</optgroup>}<optgroup label="Other member accounts">{bootstrap.accounts.filter(account => !account.scenario).map(account => <option key={account.id} value={account.id}>{account.label}</option>)}</optgroup></> : <option value={actor}>Loading demo identity…</option>}</select></label>{bootstrap && <><button className={`subscription-switch ${bootstrap.actor.subscriber ? 'on' : ''}`} disabled={busy || switchingRegistry} onClick={toggleSubscription} aria-label={bootstrap.actor.subscriber ? 'Turn demo subscription off' : 'Turn demo subscription on'}><span aria-hidden="true">●</span> {bootstrap.actor.subscriber ? 'Subscriber' : 'Free member'} <small>demo</small></button><button className="text-button" disabled={switchingRegistry} onClick={() => pageProps?.edit({ kind: 'account' })}>Create account <span aria-hidden="true">↗</span></button></>}</div>
       <main id="main" tabIndex={-1}>
         {actionError && <p className="error" role="alert">{actionError}</p>}
+        {registrySelection && registryError && <p className="error" role="alert">{registryError}</p>}
         {resource.error && <p className="help-text">If a reset removed this demo account, <button className="text-button" onClick={() => switchActor('a-review')}>return to the original review identity</button>.</p>}
-        <State loading={resource.loading} error={resource.error}>
-          {bootstrap && pageProps && <div key={actor} className="page-content">
+        <State loading={registrySelection ? resource.loading : !registryError} error={registrySelection ? resource.error : registryError}>
+          {bootstrap && pageProps && <div key={`${renderEpoch}:${actor}`} className="page-content" inert={switchingRegistry ? true : undefined}>
             {section === 'overview' && <Overview {...pageProps} switchActor={switchActor} browsePlace={(field, value) => { navigate('people'); setQuery(''); setPlaceFacet({ field, value }); }} browseWork={(field, value) => { navigate('work'); setWorkQuery(''); setWorkFacet({ field, value }); }} />}
             {section === 'profile' && <Profile {...pageProps} personId={bootstrap.actor.personId} back={() => navigate('people')} />}
             {section === 'people' && <People {...pageProps} personId={personId} query={query} setQuery={setQuery} facet={placeFacet} clearFacet={() => setPlaceFacet(undefined)} back={() => { if (guard()) setPersonId(undefined); }} />}
             {section === 'work' && <Work {...pageProps} query={workQuery} setQuery={setWorkQuery} facet={workFacet} clearFacet={() => setWorkFacet(undefined)} />}
             {section === 'requests' && <Requests {...pageProps} />}
-            {section === 'admin' && <><div className="page-heading"><div><span className="eyebrow">DEMO TOOLS</span><h1>Demo administration</h1><p>Review records, reassign stewardship, or restore the original baseline.</p></div></div><div className="two-columns"><section className="panel"><h2>Record stewardship</h2><p>Open a person without an account from the directory to assign their record steward. Account holders control their own records.</p><button className="button secondary" onClick={() => navigate('people')}>Browse people</button></section><section className="panel danger-panel"><h2>Restore the starting point</h2><p>Reset removes all experimental changes, new accounts, requests and grants. The original 500-person baseline is restored.</p><p className="help-text">Baseline version {bootstrap.baselineVersion}</p><button className="button danger" onClick={() => pageProps.edit({ kind: 'reset' })}>Reset demo</button></section></div></>}
+            {section === 'admin' && <><div className="page-heading"><div><span className="eyebrow">DEMO TOOLS</span><h1>Demo administration</h1><p>Review records, reassign stewardship, or restore the original baseline.</p></div></div><div className="two-columns"><section className="panel"><h2>Record stewardship</h2><p>Open a person without an account from the directory to assign their record steward. Account holders control their own records.</p><button className="button secondary" onClick={() => navigate('people')}>Browse people</button></section><section className="panel danger-panel"><h2>Restore {activeRegistry?.label || 'the active registry'}</h2><p>Reset removes all experimental changes, new accounts, requests and grants. The complete baseline for {activeRegistry?.label || 'the active registry'} is restored. The other registry is unchanged.</p><p className="help-text">Baseline version {bootstrap.baselineVersion} · {activeRegistry?.baselinePeople.toLocaleString()} people</p><button className="button danger" onClick={() => pageProps.edit({ kind: 'reset' })}>Reset demo</button></section></div></>}
           </div>}
         </State>
         <footer className="page-footer"><span>AcholiWeb · Local prototype</span><span>Synthetic demonstration data · No population estimates</span></footer>
       </main>
     </div>
     <div className="toast" role="status" aria-live="polite">{notice && <span><span aria-hidden="true">✓</span> {notice}</span>}</div>
-    {editor && !inlinePerson && bootstrap && pageProps && <Editors key={`${actor}-${editor.kind}-${'person' in editor ? editor.person?.id || 'new' : 'business' in editor ? editor.business?.id || 'new' : ''}`} {...pageProps} editor={editor} dirty={dirty} busy={busy} onDirty={() => setDirty(true)} onBusy={setBusy} close={() => { setEditor(undefined); setDirty(false); }} saved={() => { setEditor(undefined); setDirty(false); changed(); }} switchActor={accountCreated} />}
+    {editor && !inlinePerson && bootstrap && pageProps && <Editors key={`${renderEpoch}:${actor}-${editor.kind}-${'person' in editor ? editor.person?.id || 'new' : 'business' in editor ? editor.business?.id || 'new' : ''}`} {...pageProps} editor={editor} dirty={dirty} busy={busy} onDirty={() => { if (currentContext()) setDirty(true); }} onBusy={value => { if (currentContext()) setBusy(value); }} close={() => { if (currentContext()) { setEditor(undefined); setDirty(false); } }} saved={() => { if (currentContext()) { setEditor(undefined); setDirty(false); changed(); } }} switchActor={accountCreated} />}
   </div>;
 }

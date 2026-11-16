@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
 import type { CreatedRelative } from '../shared/contracts';
+import type { RegistryId } from '../shared/registry-contracts';
 import { APP_VERSION, BASELINE_VERSION, type Account, type Person, type PersonInput, type Relationship, type AccessRequest, type RestrictedField, type Business, type BusinessInput, type Family, type Insights, type Bootstrap } from '../shared/contracts';
 import { openDatabase, resetDatabase, transaction, PLACES } from './database';
 import { boolean, date, fail, keys, object, text } from './validation';
@@ -23,8 +24,8 @@ const id = (prefix: string) => `${prefix}-${randomUUID()}`;
 export class Registry {
   private db: DatabaseSync;
   readonly consent: ConsentWorkflow;
-  constructor(path: string) {
-    this.db = openDatabase(path);
+  constructor(path: string, profile?: RegistryId) {
+    this.db = openDatabase(path, profile);
     this.consent = new ConsentWorkflow(this.db, {
       person: personId => this.personRow(personId), actor: actorId => this.actor(actorId),
       project: (actor, person) => this.project(actor, person),

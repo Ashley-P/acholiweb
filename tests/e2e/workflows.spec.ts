@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures';
 
 test.beforeEach(async ({ request }) => {
   const reset = await request.post('/api/reset', {
@@ -45,7 +45,7 @@ test('linking an existing accountless person creates an account without duplicat
   await dialog.getByRole('button', { name: 'Create account & switch' }).click();
   await expect(dialog).not.toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Demo identity' }).locator('option:checked')).toContainText('Daniel Owor');
-  await expect(page.locator('.stat-card').filter({ hasText: 'PEOPLE IN THE REGISTRY' }).locator('strong')).toHaveText('500');
+  await expect(page.locator('.stat-card').filter({ hasText: 'PEOPLE IN THE REGISTRY' }).locator('strong')).toHaveText('20');
   await page.getByRole('button', { name: /^Explore my family/ }).click();
   await expect(page.getByRole('heading', { name: 'Daniel Owor', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Edit person', exact: true })).toBeVisible();
@@ -225,11 +225,11 @@ test('the administrator confirms complete reset and removes a newly created acco
   await accountDialog.getByRole('button', { name: 'Create account & switch' }).click();
   const account = await (await accountResponse).json() as { id: string };
   await expect(page.getByRole('combobox', { name: 'Demo identity' })).toHaveValue(account.id);
-  await expect(page.locator('.stat-card').filter({ hasText: 'PEOPLE IN THE REGISTRY' }).locator('strong')).toHaveText('501');
+  await expect(page.locator('.stat-card').filter({ hasText: 'PEOPLE IN THE REGISTRY' }).locator('strong')).toHaveText('21');
   await switchIdentity(page, 'a-admin');
   await navigate(page, 'Demo administration');
   await page.getByRole('button', { name: 'Reset demo', exact: true }).click();
-  const resetDialog = page.getByRole('dialog', { name: 'Reset the complete demo' });
+  const resetDialog = page.getByRole('dialog', { name: 'Reset Scenario demo' });
   const confirmation = resetDialog.getByLabel('Type RESET to confirm');
   await confirmation.fill('KEEP');
   expect(await confirmation.evaluate(input => (input as HTMLInputElement).checkValidity())).toBe(false);
@@ -240,7 +240,7 @@ test('the administrator confirms complete reset and removes a newly created acco
   await expect(resetDialog).not.toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Demo identity' }).locator(`option[value="${account.id}"]`)).toHaveCount(0);
   await navigate(page, 'Overview');
-  await expect(page.locator('.stat-card').filter({ hasText: 'PEOPLE IN THE REGISTRY' }).locator('strong')).toHaveText('500');
+  await expect(page.locator('.stat-card').filter({ hasText: 'PEOPLE IN THE REGISTRY' }).locator('strong')).toHaveText('20');
   await navigate(page, 'People & families');
   await page.getByRole('searchbox', { name: 'Search people' }).fill('E2E Reset Member');
   await expect(page.locator('.person-card')).toHaveCount(0);

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { mkdirSync } from 'node:fs';
 
 test.beforeEach(async ({ request }) => {
@@ -78,7 +78,7 @@ test('the combined picker distinguishes repeated names, supports keyboard choice
   await dialog.getByRole('button', { name: 'Add relationship', exact: true }).click();
   await expect(dialog).not.toBeVisible();
   expect(writes).toEqual([expect.objectContaining({ toId: firstId, fromId: 'p001' })]);
-  expect((await (await request.get('/api/bootstrap', { headers })).json()).counts.people).toBe(502);
+  expect((await (await request.get('/api/bootstrap', { headers })).json()).counts.people).toBe(22);
 });
 
 test('new-relative drafts survive mode changes and failed linking, and cancellation creates nothing', async ({ page, request }) => {
@@ -98,11 +98,11 @@ test('new-relative drafts survive mode changes and failed linking, and cancellat
   await expect(dialog.getByRole('alert')).toContainText('A parent must be older');
   await expect(dialog.getByLabel('Display name')).toHaveValue('Retained parent draft');
   const headers = { 'x-actor-id': 'a-review' };
-  expect((await (await request.get('/api/bootstrap', { headers })).json()).counts.people).toBe(500);
+  expect((await (await request.get('/api/bootstrap', { headers })).json()).counts.people).toBe(20);
   page.once('dialog', confirmation => confirmation.accept());
   await dialog.getByRole('button', { name: 'Close dialog', exact: true }).click();
   await expect(dialog).not.toBeVisible();
-  expect((await (await request.get('/api/bootstrap', { headers })).json()).counts.people).toBe(500);
+  expect((await (await request.get('/api/bootstrap', { headers })).json()).counts.people).toBe(20);
 });
 
 test('spouse fields are contextual and hidden date values never enter a child link', async ({ page }) => {

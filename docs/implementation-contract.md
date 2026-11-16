@@ -1,11 +1,36 @@
-# Implementation contract 0.3.0
+# Implementation contract 0.4.0
+
+Standard startup uses RegistryManager with `REGISTRY_DATA_DIR` or data/registries,
+fixed scenario.sqlite/population.sqlite and an atomic selection.json. It does not
+use the old DB_PATH or data/acholiweb.sqlite. Explicit createApp({dbPath,seedProfile?})
+is a single-file fixture seam, not a selectable production profile.
+
+- GET /api/registries -> RegistrySelection {activeId,epoch,registries}.
+- POST /api/registries/select {id:'scenario'|'population'} -> RegistrySelection.
+  Any valid source actor may select; source context must be current. The switch
+  waits for accepted data mutations, validates/opens its target, atomically saves
+  selection and changes epoch. Failure keeps the prior selection.
+- Managed data requests carry x-registry-id and x-registry-epoch; response headers
+  identify the captured context. Stale/missing context returns 409. Initial
+  headerless GET /api/bootstrap is allowed and includes registry context; health
+  and registry discovery do not require context. Direct fixture mode is unscoped.
+- Epochs are persisted monotonic decimal strings. The client polls discovery
+  every second, ignores older state, includes context in cache keys and suppresses
+  stale completion callbacks. Registry changes clear drafts and navigation state;
+  normal navigation guards remain. Actor 401 after switching falls back to Henry.
+- Bootstrap.registry optionally contains {id,epoch,label}. Reset names this target
+  and restores only its stored baseline. Accepted writes remain captured in their
+  original registry until completion, including disconnected callers.
+
+Current baseline coverage is documented in docs/scenario-guide.md. ADR0006 owns
+the shared-selection rationale; source types live in src/shared/registry-contracts.ts.
 
 The accepted vault handoff owns scope. Shared response types live in src/shared/contracts.ts.
 Consent workflow projections live in src/shared/consent-contracts.ts. ADR 0005
 extends the original cross-controller family rules with proposals.
 New domain terms are recorded in docs/consent-glossary.md, extending the original
 local glossary without adding its pre-existing untracked contents to this change.
-All /api routes except /api/health and initial /api/bootstrap use x-actor-id; missing/invalid actor returns 401. Bootstrap defaults to a-review. No real authentication is implied.
+Data routes and registry selection use x-actor-id; missing/invalid actor returns 401. Health, registry discovery and initial bootstrap do not require an actor. Bootstrap defaults to a-review. No real authentication is implied.
 
 HTTP routes return plain JSON objects/arrays (errors: {error: string}).
 - GET /api/inbox -> {access,grants,proposals,updates,pendingCount}. Count uses current assigned authority; a pending access bundle counts once. System-generated labels are projected for the current actor.
@@ -47,6 +72,6 @@ grants; requests/proposals route to the current controller. Historical base tabl
 - businesses(id TEXT PRIMARY KEY,manager_id TEXT NOT NULL REFERENCES accounts(id),name TEXT NOT NULL,category TEXT NOT NULL,description TEXT NOT NULL,location TEXT NOT NULL,available INTEGER NOT NULL).
 - requests(id TEXT PRIMARY KEY,person_id TEXT NOT NULL REFERENCES people(id),requester_id TEXT NOT NULL REFERENCES accounts(id),field TEXT NOT NULL,reason TEXT NOT NULL,status TEXT NOT NULL).
 
-Database module exports openDatabase(path): DatabaseSync, resetDatabase(db): void, PLACES: string[]. Opens apply migrations and seed only a fresh file. Reset is transactional. Registry module owns raw queries and disclosure. Seed constants: p001/a-review (multiple spouses subscriber), p002/a-steward (subscriber steward), p003/a-admin (admin subscriber), p004/a-basic (non-subscriber), p005 (restricted minor steward a-steward), p006 (uncertain-age child steward a-steward), p007 (adult accountless steward a-steward), p008/a-requester (subscriber). Other seeded accounts adults only. 500 people exactly.
+Database module exports openDatabase(path, profile?): DatabaseSync, resetDatabase(db): void, PLACES: string[]. Opens apply migrations and seed only a fresh file. Reset is transactional. Registry module owns raw queries and disclosure. Shared core seed constants: p001/a-review (multiple spouses subscriber), p002/a-steward (subscriber steward), p003/a-admin (admin subscriber), p004/a-basic (non-subscriber), p005 (restricted minor steward a-steward), p006 (uncertain-age child steward a-steward), p007 (adult accountless steward a-steward), p008/a-requester (subscriber). Other seeded accounts adults only. Named profiles contain 20 or 5,000 people; only the legacy single-file fixture mode retains exactly 500.
 
 Approved testing seams: Fastify injection/HTTP against isolated SQLite files and headless browser journeys. Persistence is observed by close/reopen through HTTP; no tests assert private SQL details.
