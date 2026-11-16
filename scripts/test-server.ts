@@ -6,7 +6,7 @@ mkdirSync('.scratch', { recursive: true });
 const directory = process.env.ACHOLIWEB_BROWSER_DIRECTORY ? resolve(process.env.ACHOLIWEB_BROWSER_DIRECTORY) : mkdtempSync(resolve('.scratch/browser-'));
 if (!directory.startsWith(resolve('.scratch') + sep) || !/^browser-[a-zA-Z0-9]{6}$/.test(basename(directory))) throw new Error('Unexpected browser fixture directory.');
 let app: ReturnType<typeof createApp>;
-try { app = createApp({ registryDirectory: join(directory, 'registries') }); }
+try { app = createApp({ registryDirectory: join(directory, 'registries'), clientDirectory: process.env.ACHOLIWEB_TEST_CLIENT }); }
 catch (error) { rmSync(directory, { recursive: true, force: true }); throw error; }
 // Playwright's Windows process kill does not reliably deliver POSIX signals.
 // This route exists only in the isolated test launcher, never the application.

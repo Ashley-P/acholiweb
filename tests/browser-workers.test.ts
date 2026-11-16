@@ -71,3 +71,29 @@ it('keeps two worker servers independent and gracefully removes both registry di
   expect(existsSync(first.directory)).toBe(false);
   expect(existsSync(second!.directory)).toBe(false);
 }, 30000);
+
+it('continues serving the selected client while another client bundle is rebuilt', async () => {
+  const firstBuild = mkdtempSync(join(tmpdir(), 'acholiweb-client-'));
+  const nextBuild = mkdtempSync(join(tmpdir(), 'acholiweb-client-'));
+  let first: Awaited<ReturnType<typeof startBrowserServer>> | undefined;
+  let second: typeof first;
+  try {
+    writeFileSync(join(firstBuild, 'index.html'), '<script src="/first.js"></script>');
+    writeFileSync(join(firstBuild, 'first.js'), 'document.title = "first"');
+    first = await startBrowserServer({ clientDirectory: firstBuild });
+    const index = await (await fetch(first.origin)).text();
+    expect(index).toContain('/first.js');
+
+    writeFileSync(join(nextBuild, 'index.html'), '<script src="/second.js"></script>');
+    second = await startBrowserServer({ clientDirectory: nextBuild });
+    expect(await (await fetch(second.origin)).text()).toContain('/second.js');
+    expect(await (await fetch(first.origin + '/first.js')).text()).toBe('document.title = "first"');
+    expect((await fetch(second.origin + '/first.js')).status).toBe(404);
+  } finally {
+    try { await Promise.all([first?.stop(), second?.stop()]); }
+    finally {
+      rmSync(firstBuild, { recursive: true, force: true });
+      rmSync(nextBuild, { recursive: true, force: true });
+    }
+  }
+}, 30000);

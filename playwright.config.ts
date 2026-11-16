@@ -7,6 +7,7 @@ const outputDir = resolve('.scratch/browser-results', run);
 
 export default defineConfig({
   testDir: './tests/e2e',
+  globalSetup: './tests/helpers/build-browser-client.ts',
   fullyParallel: false,
   workers: 2,
   retries: 0,

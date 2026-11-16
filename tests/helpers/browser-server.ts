@@ -2,7 +2,7 @@ import { fork } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { basename, resolve, sep } from 'node:path';
 
-export async function startBrowserServer({ startupTimeoutMs = 30000 } = {}) {
+export async function startBrowserServer({ startupTimeoutMs = 30000, clientDirectory = process.env.ACHOLIWEB_TEST_CLIENT } = {}) {
   mkdirSync('.scratch', { recursive: true });
   const directory = mkdtempSync(resolve('.scratch/browser-'));
   const remove = () => {
@@ -13,7 +13,7 @@ export async function startBrowserServer({ startupTimeoutMs = 30000 } = {}) {
   try {
     child = fork(resolve('scripts/test-server.ts'), [], {
       execArgv: ['--import', 'tsx'], silent: true, windowsHide: true,
-      env: { ...process.env, ACHOLIWEB_BROWSER_DIRECTORY: directory },
+      env: { ...process.env, ACHOLIWEB_BROWSER_DIRECTORY: directory, ACHOLIWEB_TEST_CLIENT: clientDirectory },
     });
   } catch (error) { remove(); throw error; }
   let output = '';

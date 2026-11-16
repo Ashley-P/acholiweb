@@ -16,7 +16,7 @@ function availability(value: unknown): boolean {
   throw new RegistryError(400, 'Availability must be true or false.');
 }
 
-export function createApp(options: { dbPath?: string; seedProfile?: RegistryId; registryDirectory?: string } = {}) {
+export function createApp(options: { dbPath?: string; seedProfile?: RegistryId; registryDirectory?: string; clientDirectory?: string } = {}) {
   const app = Fastify({ logger: false, bodyLimit: 64 * 1024 });
   const fixture = options.dbPath ? new Registry(options.dbPath, options.seedProfile) : undefined;
   const manager = fixture ? undefined : new RegistryManager(options.registryDirectory ?? process.env.REGISTRY_DATA_DIR ?? resolve('data/registries'));
@@ -120,7 +120,7 @@ export function createApp(options: { dbPath?: string; seedProfile?: RegistryId; 
     routes.get('/visualisations', async request => registry(request).visualisations(actor(request)));
     routes.post('/reset', async request => registry(request).reset(actor(request), request.body));
   }, { prefix: '/api' });
-  const dist = resolve('dist');
+  const dist = resolve(options.clientDirectory ?? 'dist');
   if (existsSync(resolve(dist, 'index.html'))) {
     app.register(fastifyStatic, { root: dist, prefix: '/' });
     app.setNotFoundHandler((request, reply) => {
