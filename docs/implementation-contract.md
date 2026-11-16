@@ -3,6 +3,8 @@
 The accepted vault handoff owns scope. Shared response types live in src/shared/contracts.ts.
 Consent workflow projections live in src/shared/consent-contracts.ts. ADR 0005
 extends the original cross-controller family rules with proposals.
+New domain terms are recorded in docs/consent-glossary.md, extending the original
+local glossary without adding its pre-existing untracked contents to this change.
 All /api routes except /api/health and initial /api/bootstrap use x-actor-id; missing/invalid actor returns 401. Bootstrap defaults to a-review. No real authentication is implied.
 
 HTTP routes return plain JSON objects/arrays (errors: {error: string}).
