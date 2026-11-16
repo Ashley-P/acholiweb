@@ -1,5 +1,6 @@
 import { test as base, expect, type APIRequestContext } from '@playwright/test';
 import type { RegistrySelection } from '../../src/shared/registry-contracts';
+import { startBrowserServer } from '../helpers/browser-server';
 
 export { expect };
 export type { Page } from '@playwright/test';
@@ -28,7 +29,12 @@ function scopedRequest(request: APIRequestContext): APIRequestContext {
   });
 }
 
-export const test = base.extend<{ registryReady: void }>({
+export const test = base.extend<{ registryReady: void }, { browserServer: Awaited<ReturnType<typeof startBrowserServer>> }>({
+  browserServer: [async ({}, use) => {
+    const server = await startBrowserServer();
+    try { await use(server); } finally { await server.stop(); }
+  }, { scope: 'worker' }],
+  baseURL: async ({ browserServer }, use) => { await use(browserServer.origin); },
   request: async ({ request }, use) => { await use(scopedRequest(request)); },
   registryReady: [async ({ request }, use) => {
     const selection = await (await request.get('/api/registries')).json() as RegistrySelection;

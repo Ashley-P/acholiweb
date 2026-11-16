@@ -1,12 +1,11 @@
 import { test, expect } from './fixtures';
-import { mkdirSync } from 'node:fs';
 
-test.beforeEach(async ({ request }) => {
+test.beforeEach(async ({ request }, testInfo) => {
   const reset = await request.post('/api/reset', { headers: { 'x-actor-id': 'a-admin' }, data: { confirmation: 'RESET' } });
   expect(reset.ok()).toBeTruthy();
 });
 
-test('business-sector exploration opens the matching business directory', async ({ page }) => {
+test('business-sector exploration opens the matching business directory', async ({ page }, testInfo) => {
   await page.goto('/');
   const sector = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Business sectors', exact: true }) });
   const firstRow = sector.getByRole('button').first();
@@ -16,7 +15,7 @@ test('business-sector exploration opens the matching business directory', async 
   await expect(page.locator('.business-card').first()).toBeVisible();
 });
 
-test('suggested business sectors join the existing breakdown instead of splitting equivalent categories', async ({ page, request }) => {
+test('suggested business sectors join the existing breakdown instead of splitting equivalent categories', async ({ page, request }, testInfo) => {
   const headers = { 'x-actor-id': 'a-review' };
   const insights = await (await request.get('/api/insights', { headers })).json();
   const before = insights.businesses.find((row: { label: string; count: number }) => row.label === 'Health and social services').count;
@@ -33,7 +32,7 @@ test('suggested business sectors join the existing breakdown instead of splittin
   await expect(page.getByRole('button', { name: `Explore Health and social services, ${before + 1}`, exact: true })).toBeVisible();
 });
 
-test('geography drilldowns match their visible counts including unrecorded places', async ({ page, request }) => {
+test('geography drilldowns match their visible counts including unrecorded places', async ({ page, request }, testInfo) => {
   const person = await request.post('/api/people', { headers: { 'x-actor-id': 'a-review' }, data: { displayName: 'Unrecorded residence fixture', birthYear: 1990 } });
   expect(person.ok()).toBeTruthy();
   await page.goto('/');
@@ -52,14 +51,13 @@ test('geography drilldowns match their visible counts including unrecorded place
   await expect(page.locator('.person-card').first()).toContainText('Residence not recorded');
 });
 
-test('representative desktop and mobile layouts render without overflow and preserve dialog focus', async ({ page }) => {
+test('representative desktop and mobile layouts render without overflow and preserve dialog focus', async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  mkdirSync('.scratch/captures', { recursive: true });
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Current residence', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Explore .*?, \d+$/ }).first()).toBeVisible();
-  await page.screenshot({ path: '.scratch/captures/overview-desktop.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('overview-desktop.png'), fullPage: true });
   const addPerson = page.getByRole('button', { name: 'Add person', exact: true });
   await addPerson.click();
   const dialog = page.getByRole('dialog', { name: 'Add a person' });
@@ -70,12 +68,12 @@ test('representative desktop and mobile layouts render without overflow and pres
   await expect(addPerson).toBeFocused();
   await page.getByRole('button', { name: /^Explore my family/ }).click();
   await expect(page.getByRole('heading', { name: 'Family explorer', exact: true })).toBeVisible();
-  await page.screenshot({ path: '.scratch/captures/family-desktop.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('family-desktop.png'), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('button', { name: 'Overview', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Current residence', exact: true })).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-  await page.screenshot({ path: '.scratch/captures/overview-mobile.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('overview-mobile.png'), fullPage: true });
   await page.getByRole('button', { name: 'People & families', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'People & families', exact: true })).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);

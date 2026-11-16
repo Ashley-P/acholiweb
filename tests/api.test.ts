@@ -1,29 +1,12 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { createApp } from '../src/server/app';
+import { describe, expect, it } from 'vitest';
+import { httpFixture as fixture } from './helpers/http-fixture';
 
-const roots: string[] = [];
-const apps: ReturnType<typeof createApp>[] = [];
-function fixture() {
-  const root = mkdtempSync(join(tmpdir(), 'acholiweb-api-'));
-  roots.push(root);
-  const dbPath = join(root, 'test.sqlite');
-  const app = createApp({ dbPath });
-  apps.push(app);
-  return { app, dbPath };
-}
-afterEach(async () => {
-  await Promise.all(apps.splice(0).map(app => app.close()));
-  roots.splice(0).forEach(root => rmSync(root, { recursive: true, force: true }));
-});
 describe('local registry HTTP interface', () => {
-  it('starts with the versioned 500-person synthetic baseline and useful review actors', async () => {
+  it('starts with the versioned compact Scenario baseline and useful review actors', async () => {
     const { app } = fixture();
     const response = await app.inject({ url: '/api/bootstrap' });
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({ version: '0.4.0', baselineVersion: '1.0.0', counts: { people: 500 } });
+    expect(response.json()).toMatchObject({ version: '0.4.0', baselineVersion: '1.0.0', counts: { people: 20 } });
     expect(response.json().accounts.map((account: { id: string }) => account.id)).toEqual(expect.arrayContaining(['a-review', 'a-steward', 'a-admin', 'a-basic', 'a-requester']));
   });
   it('rejects cross-origin demo mutations and never caches actor-specific responses', async () => {
@@ -89,7 +72,7 @@ describe('local registry HTTP interface', () => {
     expect(professionals.find((person: { id: string }) => person.id === 'p005')).toBeUndefined();
     const insights = (await app.inject({ url: '/api/insights', headers })).json();
     expect(insights.residences.reduce((total: number, row: { count: number }) => total + row.count, 0)).toBe(insights.visiblePeople);
-    expect(insights.visiblePeople + insights.hiddenPeople).toBe(500);
+    expect(insights.visiblePeople + insights.hiddenPeople).toBe(20);
     expect((await app.inject({ url: '/api/people/p016', headers })).json()).toMatchObject({ identityHidden: false, displayName: 'Alex Otyeno' });
   });
   it('supports separate approval, denial and revocation with requester-specific field grants', async () => {
@@ -116,7 +99,7 @@ describe('local registry HTTP interface', () => {
     expect((await app.inject({ url: '/api/people/p007', headers: requestHeaders })).json()).not.toHaveProperty('phone');
   });
   it('creates accounts through both paths, transfers control, and persists ordinary edits across restart', async () => {
-    const { app, dbPath } = fixture();
+    const { app, reopen } = fixture();
     const headers = { 'x-actor-id': 'a-steward' };
     const linked = await app.inject({ method: 'POST', url: '/api/accounts', headers, payload: { personId: 'p007' } });
     expect(linked.statusCode).toBe(201);
@@ -126,10 +109,9 @@ describe('local registry HTTP interface', () => {
     const created = await app.inject({ method: 'POST', url: '/api/accounts', headers, payload: { person: { displayName: 'Fictional Review Person' } } });
     expect(created.statusCode).toBe(201);
     expect((await app.inject({ method: 'POST', url: '/api/accounts', headers, payload: { personId: 'p007' } })).statusCode).toBe(409);
-    await app.close(); apps.splice(apps.indexOf(app), 1);
-    const reopened = createApp({ dbPath }); apps.push(reopened);
+    const reopened = await reopen();
     expect((await reopened.inject({ url: '/api/people/p007', headers: linkedHeaders })).json()).toMatchObject({ residence: 'Manchester, United Kingdom', canEdit: true });
-    expect((await reopened.inject({ url: '/api/bootstrap' })).json().counts.people).toBe(501);
+    expect((await reopened.inject({ url: '/api/bootstrap' })).json().counts.people).toBe(21);
     expect((await reopened.inject({ url: '/api/people?q=Fictional%20Review', headers: linkedHeaders })).json()).toEqual(expect.arrayContaining([expect.objectContaining({ id: created.json().personId })]));
   });
   it('restores the same complete baseline only after administrator confirmation', async () => {

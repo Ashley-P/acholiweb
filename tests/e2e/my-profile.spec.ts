@@ -1,12 +1,11 @@
 import { test, expect } from './fixtures';
-import { mkdirSync } from 'node:fs';
 
-test.beforeEach(async ({ request }) => {
+test.beforeEach(async ({ request }, testInfo) => {
   const response = await request.post('/api/reset', { headers: { 'x-actor-id': 'a-admin' }, data: { confirmation: 'RESET' } });
   expect(response.ok()).toBeTruthy();
 });
 
-test('My profile follows the acting member and family navigation returns to the directory context', async ({ page }) => {
+test('My profile follows the acting member and family navigation returns to the directory context', async ({ page }, testInfo) => {
   await page.goto('/');
   const navigation = page.getByRole('navigation', { name: 'Main navigation' });
   const ownProfile = navigation.getByRole('button', { name: 'My profile', exact: true });
@@ -40,11 +39,10 @@ test('My profile follows the acting member and family navigation returns to the 
   await expect(page.getByRole('button', { name: 'Edit professional profile', exact: true })).toBeDisabled();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-  mkdirSync('.scratch/captures', { recursive: true });
-  await page.screenshot({ path: '.scratch/captures/my-profile-mobile.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('my-profile-mobile.png'), fullPage: true });
 });
 
-test('My profile retains unsaved edits and stays selected after saving personal details', async ({ page }) => {
+test('My profile retains unsaved edits and stays selected after saving personal details', async ({ page }, testInfo) => {
   await page.goto('/');
   const navigation = page.getByRole('navigation', { name: 'Main navigation' });
   const ownProfile = navigation.getByRole('button', { name: 'My profile', exact: true });
@@ -66,6 +64,5 @@ test('My profile retains unsaved edits and stays selected after saving personal 
   await editor.getByRole('button', { name: 'Cancel editing', exact: true }).click();
   await expect(editor).not.toBeVisible();
   await expect(page.getByRole('heading', { name: 'Henry Otim navigation review', exact: true })).toBeVisible();
-  mkdirSync('.scratch/captures', { recursive: true });
-  await page.screenshot({ path: '.scratch/captures/my-profile-desktop.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('my-profile-desktop.png'), fullPage: true });
 });

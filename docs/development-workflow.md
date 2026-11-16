@@ -50,7 +50,9 @@ scripts: `check`, `typecheck`, `test`, `build`, `test:e2e`. Omitting the script 
 
 Each run writes a unique directory below `.scratch/verification/` containing
 `output.log` (complete stdout/stderr as received) and `summary.json` (command,
-script/arguments, timestamps, status, exit code, duration and log path). Console
+script/arguments, timestamps, status, exit code, duration and log path). Complete
+checks also record each phase's timing/status/exit code and skipped later phases.
+The complete runner typechecks once; standalone build remains typechecked. Console
 output gives evidence paths and at most 900 trailing characters from each stream
 on failure. Separate pipe delivery does not guarantee stdout/stderr chronology.
 
@@ -64,10 +66,23 @@ The runtime check reads `/api/health` with a bounded timeout. Version agreement
 does not establish source/commit or built-asset identity; same-version changes can
 still require rebuilding the UI or restarting the backend.
 
-## Deferred candidate
+## Test fixtures and local gate
 
-An automatic commit gate remains a separate decision. It must address whether
-previous successful evidence covers the exact staged content and avoid needless
-duplicate suites. No hook, CI job or verification-reuse infrastructure is included
-here. Time savings remain unproven; observe first-path, diagnosis and finishing
-time in later sessions before claiming improvement.
+Routine HTTP cases use tests/helpers/http-fixture.ts, defaulting to the compact
+Scenario. Choose legacy or Population explicitly when the scenario requires it;
+migration and baseline preservation retain dedicated tests. Both runners default
+to two workers. Browser workers each own a dynamic-port server and registries;
+multi-tab cases remain within one worker. Keep per-test resets. Browser artifacts
+use testInfo.outputPath under a unique .scratch/browser-results run directory.
+
+Install this checkout's pre-commit hook with npm run setup:hooks. It checks staged
+whitespace, then working-tree types; a different existing local hooks path is
+preserved. It never runs the full suite, reuses passing evidence or certifies the
+exact index contents. Review and complete checks remain required finishing work.
+The implement skill instructs the agent to commit authorised work on the current
+branch; the hook validates commits and does not create them. No push is implied.
+
+For performance work, retain one unchanged baseline, then focused stage checks
+and one complete finishing run. Compare conditions and coverage before claiming
+savings. npm run measure:registries provides separate reproducible isolated
+registry observations; see README.md. No CI job or evidence-reuse system is added.

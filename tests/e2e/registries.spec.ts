@@ -1,11 +1,11 @@
 import { expect, test } from './fixtures';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 
-test.beforeEach(async ({ request }) => {
+test.beforeEach(async ({ request }, testInfo) => {
   expect((await request.post('/api/reset', { headers: { 'x-actor-id': 'a-admin' }, data: { confirmation: 'RESET' } })).ok()).toBeTruthy();
 });
 
-test('registry selection is visible and its guide explains the reset scenarios', async ({ page }) => {
+test('registry selection is visible and its guide explains the reset scenarios', async ({ page }, testInfo) => {
   await page.goto('/');
   const selector = page.getByRole('combobox', { name: 'Registry', exact: true });
   await expect(selector).toBeVisible();
@@ -38,18 +38,17 @@ test('registry selection is visible and its guide explains the reset scenarios',
   await expect(guide).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   expect(await guide.evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth + 1)).toBe(true);
-  mkdirSync('.scratch/captures/registries', { recursive: true });
-  await page.screenshot({ path: '.scratch/captures/registries/guide-mobile.png' });
+  await page.screenshot({ path: testInfo.outputPath('guide-mobile.png') });
   const finalScenario = guide.getByRole('heading', { name: 'Reset registry', exact: true });
   await finalScenario.scrollIntoViewIfNeeded();
   await expect(finalScenario).toBeInViewport();
   await expect(guide.locator('section').last().getByText('Expected result:', { exact: true })).toBeVisible();
-  await page.screenshot({ path: '.scratch/captures/registries/guide-mobile-reset.png' });
+  await page.screenshot({ path: testInfo.outputPath('guide-mobile-reset.png') });
   await page.keyboard.press('Escape');
   await expect(guideButton).toBeFocused();
 });
 
-test('a global switch discards drafts in other tabs and preserves separate saved core records', async ({ page, request }) => {
+test('a global switch discards drafts in other tabs and preserves separate saved core records', async ({ page, request }, testInfo) => {
   expect((await request.patch('/api/people/p001', { headers: { 'x-actor-id': 'a-review' }, data: { displayName: 'Scenario saved marker' } })).ok()).toBeTruthy();
   await page.goto('/');
   const other = await page.context().newPage();
@@ -79,8 +78,7 @@ test('a global switch discards drafts in other tabs and preserves separate saved
     await expect(chart.locator('.bar-chart button').first()).toBeVisible();
   }
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-  mkdirSync('.scratch/measurements', { recursive: true });
-  writeFileSync('.scratch/measurements/population-browser.json', JSON.stringify({
+  writeFileSync(testInfo.outputPath('population-browser.json'), JSON.stringify({
     measuredAt,
     durationMs: Math.round((performance.now() - switchStartedAt) * 10) / 10,
     browser: 'headless Chromium',
@@ -93,16 +91,15 @@ test('a global switch discards drafts in other tabs and preserves separate saved
     preparation: 'The two-journey measurement run opens Population in the preceding keyboard journey; an isolated execution of this test may include first creation. Includes cross-tab polling and real HTTP rendering.',
     interpretation: 'One end-to-end observation with assertion overhead; no speed threshold or performance guarantee',
   }, null, 2) + '\n');
-  mkdirSync('.scratch/captures/registries', { recursive: true });
-  await page.screenshot({ path: '.scratch/captures/registries/population-overview.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('population-overview.png'), fullPage: true });
   await other.getByRole('button', { name: 'Scenario guide', exact: true }).click();
   const guide = other.getByRole('dialog', { name: 'Scenario guide — Population demo' });
   await expect(guide).toContainText('5,000 people');
-  await other.screenshot({ path: '.scratch/captures/registries/guide-desktop.png', fullPage: true });
+  await other.screenshot({ path: testInfo.outputPath('guide-desktop.png'), fullPage: true });
   await guide.getByRole('button', { name: 'Close dialog', exact: true }).click();
   await other.setViewportSize({ width: 390, height: 844 });
   await expect.poll(() => other.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-  await other.screenshot({ path: '.scratch/captures/registries/selector-mobile.png', fullPage: true });
+  await other.screenshot({ path: testInfo.outputPath('selector-mobile.png'), fullPage: true });
   await page.getByRole('navigation').getByRole('button', { name: 'People & families', exact: true }).click();
   await expect(page.locator('.results-heading')).toContainText('5000');
   await page.getByRole('searchbox', { name: 'Search people' }).fill('Scenario saved marker');
@@ -114,7 +111,7 @@ test('a global switch discards drafts in other tabs and preserves separate saved
   await other.close();
 });
 
-test('identities stay tab-local and a missing Population actor falls back to Henry in Scenario', async ({ page, request }) => {
+test('identities stay tab-local and a missing Population actor falls back to Henry in Scenario', async ({ page, request }, testInfo) => {
   await page.goto('/');
   await page.getByRole('combobox', { name: 'Registry', exact: true }).selectOption('population');
   await expect(page.getByRole('combobox', { name: 'Registry', exact: true })).toHaveValue('population');
@@ -137,7 +134,7 @@ test('identities stay tab-local and a missing Population actor falls back to Hen
   await other.close();
 });
 
-test('late real save responses cannot close or unlock a new registry editor', async ({ page, request }) => {
+test('late real save responses cannot close or unlock a new registry editor', async ({ page, request }, testInfo) => {
   const gate = () => {
     let release!: () => void;
     const promise = new Promise<void>(resolve => { release = resolve; });

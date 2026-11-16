@@ -71,6 +71,44 @@ it('records successful commands without dumping their output', async () => {
   expect(readFileSync(summary.logPath, 'utf8')).toContain('SUCCESS_SENTINEL');
 });
 
+it('records each complete-check phase and typechecks only once', async () => {
+  const cwd = fixture();
+  writeFileSync(join(cwd, 'phase.cjs'), "console.log('PHASE ' + process.argv[2]);");
+  writeFileSync(join(cwd, 'package.json'), JSON.stringify({ scripts: {
+    check: `node "${resolve('scripts/check.mjs')}"`,
+    typecheck: 'node phase.cjs typecheck', test: 'node phase.cjs test',
+    'build:client': 'node phase.cjs build:client', 'test:e2e': 'node phase.cjs test:e2e',
+  } }));
+  const result = await cli('verify.mjs', ['check'], cwd);
+  expect(result.code).toBe(0);
+  const root = join(cwd, '.scratch/verification');
+  const summary = JSON.parse(readFileSync(join(root, readdirSync(root)[0], 'summary.json'), 'utf8'));
+  expect(summary.phases.map((phase: { script: string }) => phase.script)).toEqual(['typecheck', 'test', 'build:client', 'test:e2e']);
+  for (const phase of summary.phases) {
+    expect(phase.status).toBe('passed');
+    expect(phase.exitCode).toBe(0);
+    expect(phase.durationMs).toBeGreaterThanOrEqual(0);
+  }
+  const log = readFileSync(summary.logPath, 'utf8');
+  expect(log.match(/PHASE typecheck/g)).toHaveLength(1);
+});
+
+it('stops a complete check at the failed phase and retains its actual exit code', async () => {
+  const cwd = fixture();
+  writeFileSync(join(cwd, 'phase.cjs'), "console.log('PHASE ' + process.argv[2]); if (process.argv[2] === 'test') process.exitCode = 7;");
+  writeFileSync(join(cwd, 'package.json'), JSON.stringify({ scripts: {
+    check: `node "${resolve('scripts/check.mjs')}"`, typecheck: 'node phase.cjs typecheck',
+    test: 'node phase.cjs test', 'build:client': 'node phase.cjs build:client', 'test:e2e': 'node phase.cjs test:e2e',
+  } }));
+  const result = await cli('verify.mjs', ['check'], cwd);
+  expect(result.code).toBe(7);
+  const root = join(cwd, '.scratch/verification');
+  const summary = JSON.parse(readFileSync(join(root, readdirSync(root)[0], 'summary.json'), 'utf8'));
+  expect(summary.phases.map((phase: { status: string }) => phase.status)).toEqual(['passed', 'failed', 'skipped', 'skipped']);
+  expect(summary.phases[1].exitCode).toBe(7);
+  expect(readFileSync(summary.logPath, 'utf8')).not.toContain('PHASE build:client');
+});
+
 it('records missing npm tooling as a launch failure', async () => {
   const cwd = fixture();
   // Windows selects only one spelling of case-insensitive environment keys.

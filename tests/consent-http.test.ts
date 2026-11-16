@@ -4,14 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../src/server/app';
 import { DatabaseSync } from 'node:sqlite';
+import { httpFixture } from './helpers/http-fixture';
 
 const fixtures: { app: ReturnType<typeof createApp>; directory: string }[] = [];
-function fixture() {
-  const directory = mkdtempSync(join(tmpdir(), 'acholiweb-consent-'));
-  const app = createApp({ dbPath: join(directory, 'test.sqlite') });
-  fixtures.push({ app, directory });
-  return app;
-}
+const fixture = () => httpFixture().app;
 afterEach(async () => {
   for (const { app, directory } of fixtures.splice(0)) { await app.close(); rmSync(directory, { recursive: true, force: true }); }
 });
@@ -19,6 +15,7 @@ const headers = (actor: string) => ({ 'x-actor-id': actor });
 
 it('submits one access bundle with independent decisions and counts it once until all fields are decided', async () => {
   const app = fixture();
+  const administratorBefore = (await app.inject({ url: '/api/inbox', headers: headers('a-admin') })).json();
   const submitted = await app.inject({ method: 'POST', url: '/api/request-bundles', headers: headers('a-basic'), payload: { personId: 'p001', fields: ['email', 'phone'], reason: 'Contact for synthetic fixture' } });
   expect(submitted.statusCode).toBe(201);
   const rows = submitted.json();
@@ -27,7 +24,7 @@ it('submits one access bundle with independent decisions and counts it once unti
   const inbox = async () => (await app.inject({ url: '/api/inbox', headers: headers('a-review') })).json();
   expect((await inbox()).pendingCount).toBe(1);
   const administrator = (await app.inject({ url: '/api/inbox', headers: headers('a-admin') })).json();
-  expect(administrator.pendingCount).toBe(0);
+  expect(administrator.pendingCount).toBe(administratorBefore.pendingCount);
   expect(administrator.access.filter((row: {status:string;canDecide:boolean}) => row.status === 'pending' && row.canDecide)).toEqual([]);
   expect((await app.inject({ method: 'PATCH', url: `/api/requests/${rows[0].id}`, headers: headers('a-review'), payload: { status: 'approved' } })).statusCode).toBe(200);
   expect((await inbox()).pendingCount).toBe(1);

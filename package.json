@@ -10,14 +10,17 @@
     "dev": "node scripts/dev.mjs",
     "dev:server": "tsx watch src/server/main.ts",
     "dev:client": "vite --host 127.0.0.1",
-    "build": "tsc --noEmit && vite build",
+    "build": "npm run typecheck && npm run build:client",
+    "build:client": "vite build",
     "typecheck": "tsc --noEmit",
     "start": "tsx src/server/main.ts",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "check": "npm run typecheck && npm test && npm run build && npm run test:e2e",
+    "check": "node scripts/check.mjs",
     "verify": "node scripts/verify.mjs",
-    "check:runtime": "node scripts/check-runtime.mjs"
+    "check:runtime": "node scripts/check-runtime.mjs",
+    "setup:hooks": "node scripts/install-hooks.mjs",
+    "measure:registries": "node --import tsx scripts/measure-registries.ts"
   },
   "dependencies": {
     "@fastify/static": "^10.1.11",

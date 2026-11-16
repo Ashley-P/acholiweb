@@ -1,11 +1,10 @@
 import { test, expect } from './fixtures';
-import { mkdirSync } from 'node:fs';
 
-test.beforeEach(async ({ request }) => {
+test.beforeEach(async ({ request }, testInfo) => {
   expect((await request.post('/api/reset', { headers: { 'x-actor-id': 'a-admin' }, data: { confirmation: 'RESET' } })).ok()).toBeTruthy();
 });
 
-test('proactive sharing previews the exact recipient and fields, then persists a named grant', async ({ page, request }) => {
+test('proactive sharing previews the exact recipient and fields, then persists a named grant', async ({ page, request }, testInfo) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'My profile', exact: true }).click();
   await page.getByRole('button', { name: 'Share information', exact: true }).click();
@@ -16,8 +15,7 @@ test('proactive sharing previews the exact recipient and fields, then persists a
   await expect(dialog).toContainText('p001');
   await expect(dialog).toContainText('a-basic');
   await expect(dialog).toContainText('Phone');
-  mkdirSync('.scratch/captures/consent', { recursive: true });
-  await page.screenshot({ path: '.scratch/captures/consent/share-review.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('share-review.png'), fullPage: true });
   await dialog.getByRole('button', { name: 'Grant access', exact: true }).click();
   await expect(dialog).not.toBeVisible();
   const inbox = await request.get('/api/inbox', { headers: { 'x-actor-id': 'a-review' } });
@@ -25,7 +23,7 @@ test('proactive sharing previews the exact recipient and fields, then persists a
   expect((await inbox.json()).grants).toContainEqual(expect.objectContaining({ personId: 'p001', recipientId: 'a-basic', field: 'phone', source: 'proactive' }));
 });
 
-test('a multi-field bundle counts once and supports partial decisions without sharing denied fields', async ({ page, request }) => {
+test('a multi-field bundle counts once and supports partial decisions without sharing denied fields', async ({ page, request }, testInfo) => {
   await page.goto('/');
   await page.getByRole('combobox', { name: 'Demo identity' }).selectOption('a-requester');
   await page.getByRole('navigation').getByRole('button', { name: 'People & families', exact: true }).click();
@@ -52,11 +50,10 @@ test('a multi-field bundle counts once and supports partial decisions without sh
   await bundle.locator('.request-fields > li').filter({ hasText: 'Email' }).getByRole('button', { name: 'Approve', exact: true }).click();
   await expect(bundle.locator('.request-fields > li').filter({ hasText: 'Email' })).toContainText('approved');
   await expect(count).toHaveText('1');
-  mkdirSync('.scratch/captures/consent', { recursive: true });
-  await page.screenshot({ path: '.scratch/captures/consent/requests-desktop.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('requests-desktop.png'), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-  await page.screenshot({ path: '.scratch/captures/consent/requests-mobile.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('requests-mobile.png'), fullPage: true });
   await page.getByRole('combobox', { name: 'Group access by', exact: true }).selectOption('field');
   const phoneGroup = page.locator('.consent-group').filter({ has: page.getByRole('heading', { name: 'Phone access', exact: true }) });
   await expect(phoneGroup.getByRole('heading', { name: 'Information about: Henry Otim', exact: true })).toBeVisible();
@@ -69,7 +66,7 @@ test('a multi-field bundle counts once and supports partial decisions without sh
   expect(person).not.toHaveProperty('phone');
 });
 
-test('blanket revocation previews only the acting member and preserves stewarded grants', async ({ page, request }) => {
+test('blanket revocation previews only the acting member and preserves stewarded grants', async ({ page, request }, testInfo) => {
   const headers = { 'x-actor-id': 'a-steward' };
   expect((await request.post('/api/grants', { headers, data: { personId: 'p005', recipientId: 'a-requester', fields: ['identity'] } })).ok()).toBeTruthy();
   await page.goto('/');
@@ -89,7 +86,7 @@ test('blanket revocation previews only the acting member and preserves stewarded
   expect(grants).toContainEqual(expect.objectContaining({ personId: 'p005', recipientId: 'a-requester', field: 'identity' }));
 });
 
-test('business consent starts hidden, paid disclosure is explicit and hiding/ending remain free', async ({ page, request }) => {
+test('business consent starts hidden, paid disclosure is explicit and hiding/ending remain free', async ({ page, request }, testInfo) => {
   const headers = { 'x-actor-id': 'a-review' };
   const business = (await (await request.get('/api/businesses', { headers })).json()).find((item: { managerId: string }) => item.managerId === 'a-review');
   await page.goto('/');
@@ -117,8 +114,7 @@ test('business consent starts hidden, paid disclosure is explicit and hiding/end
   const reveal = page.waitForResponse(response => response.url().includes('/api/associations/') && response.request().method() === 'PATCH' && response.ok());
   await visibility.selectOption('role'); await reveal;
   expect(await (await request.get('/api/associations?personId=p002', { headers: publicHeaders })).json()).toContainEqual(expect.objectContaining({ personId: 'p002', role: 'Carpenter' }));
-  mkdirSync('.scratch/captures/consent', { recursive: true });
-  await page.screenshot({ path: '.scratch/captures/consent/business-association.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('business-association.png'), fullPage: true });
   await page.getByRole('button', { name: 'Turn demo subscription off', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Turn demo subscription on', exact: true })).toBeVisible();
   const hide = page.waitForResponse(response => response.url().includes('/api/associations/') && response.request().method() === 'PATCH' && response.ok());
@@ -130,7 +126,7 @@ test('business consent starts hidden, paid disclosure is explicit and hiding/end
   expect(await (await request.get('/api/associations?personId=p002', { headers: publicHeaders })).json()).toEqual([]);
 });
 
-test('a declined family correction remains in place until explicitly escalated and resolved', async ({ page, request }) => {
+test('a declined family correction remains in place until explicitly escalated and resolved', async ({ page, request }, testInfo) => {
   const headers = { 'x-actor-id': 'a-admin' };
   const added = await request.post('/api/relationships', { headers, data: { type: 'parent', fromId: 'p001', toId: 'p004', status: 'current', startDate: null, endDate: null } });
   expect(added.ok()).toBeTruthy();
@@ -162,7 +158,7 @@ test('a declined family correction remains in place until explicitly escalated a
   await expect(proposal).toContainText('I disagree with this correction');
   await expect(proposal).toContainText('Escalation note browser fixture');
   await expect(proposal.locator('.proposal-details')).toContainText('is parent of');
-  await page.screenshot({ path: '.scratch/captures/consent/family-correction.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('family-correction.png'), fullPage: true });
   await proposal.getByRole('button', { name: 'Approve correction', exact: true }).click();
   await expect(proposal).not.toBeVisible();
   await page.getByRole('combobox', { name: 'Demo identity' }).selectOption('a-review');

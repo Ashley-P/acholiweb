@@ -2,6 +2,14 @@
 
 Versions follow semantic versioning. During 0.x, minor versions introduce prototype capabilities and may change local interfaces/schema; patches fix behavior within that minor version. Schema migrations have their own integer version; the reset baseline has an independent semantic version.
 
+## Development tooling — 2026-11-16
+
+Use compact HTTP fixtures, two isolated test workers, one typecheck per complete
+run and structured phase timings. Browser workers own dynamic-port servers and
+independent registries; artifacts are unique per run/test. Add a repository-local
+commit gate and reproducible isolated registry measurements. Application 0.4.0,
+schema 2 and named seed baselines remain unchanged.
+
 ## 0.4.0 — 2026-11-16
 
 Add independent Scenario (20 people) and Population (5,000 people) registries with curated consent examples and a read-only scenario guide. The active registry is shared across connected clients and persisted across restarts. Switching silently discards drafts, isolates request context and waits for submitted writes. Reset explicitly targets only the active registry. New files replace the active use of the old single-registry file, which remains intact and unlisted. Schema 2 remains unchanged; each named baseline starts at 1.0.0.

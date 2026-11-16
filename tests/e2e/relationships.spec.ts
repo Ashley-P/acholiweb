@@ -1,11 +1,10 @@
 import { test, expect } from './fixtures';
-import { mkdirSync } from 'node:fs';
 
-test.beforeEach(async ({ request }) => {
+test.beforeEach(async ({ request }, testInfo) => {
   expect((await request.post('/api/reset', { headers: { 'x-actor-id': 'a-admin' }, data: { confirmation: 'RESET' } })).ok()).toBeTruthy();
 });
 
-test('an unselected search shows its validation error on the first save click', async ({ page }) => {
+test('an unselected search shows its validation error on the first save click', async ({ page }, testInfo) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'My profile', exact: true }).click();
   await page.getByRole('button', { name: /Add relationship/ }).click();
@@ -16,7 +15,7 @@ test('an unselected search shows its validation error on the first save click', 
   await expect(dialog.getByRole('alert')).toContainText('Choose a matching person');
 });
 
-test('the relationship popup creates a full child record and link without leaving the profile', async ({ page }) => {
+test('the relationship popup creates a full child record and link without leaving the profile', async ({ page }, testInfo) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'My profile', exact: true }).click();
   await page.getByRole('button', { name: /Add relationship/ }).click();
@@ -34,14 +33,13 @@ test('the relationship popup creates a full child record and link without leavin
   await dialog.getByLabel('Birthplace', { exact: true }).fill('Kampala City, Uganda');
   await dialog.getByLabel(/^Email/).fill('inline@example.test');
   await dialog.getByLabel(/^Phone/).fill('DEMO-INLINE');
-  mkdirSync('.scratch/captures', { recursive: true });
-  await page.screenshot({ path: '.scratch/captures/relative-new-child.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('relative-new-child.png'), fullPage: true });
   await dialog.getByRole('button', { name: 'Create & link relative', exact: true }).click();
   await expect(dialog).not.toBeVisible();
   await expect(page.locator('.family-node').filter({ hasText: 'Inline browser child' })).toBeVisible();
 });
 
-test('the combined picker distinguishes repeated names, supports keyboard choice and clears stale selection', async ({ page, request }) => {
+test('the combined picker distinguishes repeated names, supports keyboard choice and clears stale selection', async ({ page, request }, testInfo) => {
   const headers = { 'x-actor-id': 'a-review' };
   for (const birthYear of [2015, 2016]) {
     expect((await request.post('/api/people', { headers, data: { displayName: 'Repeated picker relative', birthYear } })).ok()).toBeTruthy();
@@ -61,8 +59,7 @@ test('the combined picker distinguishes repeated names, supports keyboard choice
   const createBox = await dialog.getByRole('button', { name: 'Add a new relative', exact: true }).boundingBox();
   const firstBox = await options.first().boundingBox();
   expect(createBox!.y).toBeLessThan(firstBox!.y);
-  mkdirSync('.scratch/captures', { recursive: true });
-  await page.screenshot({ path: '.scratch/captures/relative-picker-desktop.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('relative-picker-desktop.png'), fullPage: true });
   await picker.press('ArrowDown'); await picker.press('Enter');
   await expect(dialog.getByText(/^Selected:/)).toContainText(firstId);
   await picker.fill('Repeated');
@@ -81,7 +78,7 @@ test('the combined picker distinguishes repeated names, supports keyboard choice
   expect((await (await request.get('/api/bootstrap', { headers })).json()).counts.people).toBe(22);
 });
 
-test('new-relative drafts survive mode changes and failed linking, and cancellation creates nothing', async ({ page, request }) => {
+test('new-relative drafts survive mode changes and failed linking, and cancellation creates nothing', async ({ page, request }, testInfo) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'My profile', exact: true }).click();
   await page.getByRole('button', { name: /Add relationship/ }).click();
@@ -105,7 +102,7 @@ test('new-relative drafts survive mode changes and failed linking, and cancellat
   expect((await (await request.get('/api/bootstrap', { headers })).json()).counts.people).toBe(20);
 });
 
-test('spouse fields are contextual and hidden date values never enter a child link', async ({ page }) => {
+test('spouse fields are contextual and hidden date values never enter a child link', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.getByRole('button', { name: 'My profile', exact: true }).click();
@@ -125,14 +122,12 @@ test('spouse fields are contextual and hidden date values never enter a child li
   await expect(dialog.getByLabel(/^Start date/)).toHaveCount(0);
   await dialog.getByRole('combobox', { name: 'Find a relative', exact: true }).fill('Grace Atim');
   await expect(dialog.getByRole('option').filter({ hasText: 'p002' })).toBeVisible();
-  mkdirSync('.scratch/captures', { recursive: true });
-  await page.screenshot({ path: '.scratch/captures/relative-picker-mobile.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('relative-picker-mobile.png'), fullPage: true });
   await dialog.getByRole('button', { name: 'Add a new relative', exact: true }).click();
   await dialog.getByLabel('Display name').fill('Contextual fields child');
   await dialog.getByLabel(/^Birth year/).fill('2018');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-  mkdirSync('.scratch/captures', { recursive: true });
-  await page.screenshot({ path: '.scratch/captures/relative-mobile.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('relative-mobile.png'), fullPage: true });
   const save = page.waitForRequest(request => request.url().endsWith('/people/p001/relatives') && request.method() === 'POST');
   await dialog.getByRole('button', { name: 'Create & link relative', exact: true }).click();
   expect((await save).postDataJSON()).toMatchObject({ kind: 'child', status: 'current', startDate: null, endDate: null });

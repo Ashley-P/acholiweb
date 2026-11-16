@@ -1,22 +1,7 @@
-import { afterEach, expect, it } from 'vitest';
-import { mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { createApp } from '../src/server/app';
+import { expect, it } from 'vitest';
+import { httpFixture } from './helpers/http-fixture';
 
-const fixtures: { app: ReturnType<typeof createApp>; directory: string }[] = [];
-function fixture() {
-  const directory = mkdtempSync(join(tmpdir(), 'acholiweb-relative-'));
-  const app = createApp({ dbPath: join(directory, 'test.sqlite') });
-  fixtures.push({ app, directory });
-  return app;
-}
-afterEach(async () => {
-  for (const { app, directory } of fixtures.splice(0)) {
-    await app.close();
-    rmSync(directory, { recursive: true, force: true });
-  }
-});
+const fixture = () => httpFixture().app;
 
 it('creates a full child record and shared family link together without creating an account', async () => {
   const app = fixture();
@@ -34,7 +19,7 @@ it('creates a full child record and shared family link together without creating
   const privateView = (await app.inject({ url: `/api/people/${result.person.id}`, headers: { 'x-actor-id': 'a-basic' } })).json();
   expect(privateView).toMatchObject({ identityHidden: true, displayName: 'Private minor' });
   expect(privateView).not.toHaveProperty('email');
-  expect((await app.inject({ url: '/api/bootstrap', headers })).json().counts).toMatchObject({ people: 501, accounts: 101 });
+  expect((await app.inject({ url: '/api/bootstrap', headers })).json().counts).toMatchObject({ people: 21, accounts: 5 });
 });
 
 it.each([
@@ -55,7 +40,7 @@ it('preserves authority checks and never creates a record for an unauthorized an
   const app = fixture(); const headers = { 'x-actor-id': 'a-basic' };
   const response = await app.inject({ method: 'POST', url: '/api/people/p001/relatives', headers, payload: { kind: 'child', person: { displayName: 'Unauthorized relative' }, status: 'current' } });
   expect(response.statusCode).toBe(403);
-  expect((await app.inject({ url: '/api/bootstrap', headers })).json().counts.people).toBe(500);
+  expect((await app.inject({ url: '/api/bootstrap', headers })).json().counts.people).toBe(20);
 });
 
 it('protects unknown-age children and supports new parents and past spouses with optional dates', async () => {

@@ -52,7 +52,7 @@ npm run build
 npm run test:e2e
 ```
 
-`npm run check` runs those checks in order. Vitest tests use isolated file-backed SQLite databases. Playwright runs Chromium **headless**, with a separate disposable database on port4173, and never uses `data/acholiweb.sqlite`. It refuses to reuse an existing server on that port. No visible window or HTML-report popup is launched. Run the build before browser checks. The suite removes normal test databases; interrupted runs may leave ignored `.scratch/browser-*` directories.
+`npm run check` typechecks once, runs HTTP/tooling tests, builds the client and runs browser journeys. Standalone `npm run build` also typechecks. Both test runners use at most two workers by default. HTTP tests use isolated file-backed SQLite databases, normally the compact Scenario seed; legacy/migration and Population cases retain dedicated coverage. Playwright runs Chromium **headless**. Each worker owns a server on a dynamically assigned loopback port and independent disposable registries; tests retain resets and scoped request headers. It never uses the user's databases. No visible window or HTML-report popup is launched. Run the build before focused browser checks. Worker teardown shuts down its own server and validates cleanup; interrupted runs may leave ignored `.scratch/browser-*` directories.
 
 See `docs/verification/completion.md` for actual results and remaining review. Automated checks and screenshots do not establish human usability, aesthetic acceptance, cultural representativeness or production security certification.
 The 0.4.0 delivery record is `docs/verification/registry-delivery.md`; earlier
@@ -72,7 +72,11 @@ npm run verify
 The final command wraps the existing complete `check`; focused browser checks
 still need an up-to-date build. Each run prints paths to its ignored
 `.scratch/verification/<run>/output.log` and `summary.json`. The summary records
-command, status, exit code, timestamps and duration. Failures keep their nonzero
+command, status, exit code, timestamps and duration, plus each complete-check
+phase's status, exit code and duration. Failure stops later phases and marks them
+skipped. Browser reports, screenshots, traces and measurements have unique paths
+under `.scratch/browser-results/<run>/`, with separate test output directories.
+Failures keep their nonzero
 exit code and print a bounded excerpt. Full logs may contain anything emitted by
 the check, so keep secrets out of arguments and fixture output.
 
@@ -82,7 +86,24 @@ It reads `/api/health`, compares with package.json and fails for mismatched,
 unreachable or invalid responses. It never starts/stops a server or changes data.
 Matching versions do not prove identical source or built assets.
 See [the development workflow](docs/development-workflow.md) for the implementation
-loop, ignored recovery checkpoint and deferred commit-gate candidate.
+loop, ignored recovery checkpoint and local commit gate.
+
+Install the repository-local gate with `npm run setup:hooks`. It configures only
+this checkout's `.githooks` path and refuses to replace a different configured
+path. Before a commit it checks staged whitespace and typechecks the working
+tree. It does not run the full suite or establish that the exact staged content
+passed tests. Complete verification and review remain explicit finishing steps.
+The gate validates a commit; the agent's implement skill/workflow instructs it
+to make the commit. No Git hook creates commits automatically.
+
+For a reproducible isolated Population observation, use
+`npm run measure:registries` (project drive) or
+`npm run measure:registries -- --storage temp` (OS temporary drive). Each command
+creates fresh files, measures public HTTP queries and warm reopening, verifies
+5,000 people, then removes its temporary databases. A unique JSON report under
+`.scratch/measurements/` records conditions, counts, timings and response sizes.
+Browser render latency is separate; OS caches are uncontrolled. Measurements are
+diagnostic observations rather than timing assertions in the routine suite.
 
 ## Design and limits
 

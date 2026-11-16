@@ -1,6 +1,6 @@
 import { test, expect, type Page } from './fixtures';
 
-test.beforeEach(async ({ request }) => {
+test.beforeEach(async ({ request }, testInfo) => {
   const reset = await request.post('/api/reset', {
     headers: { 'x-actor-id': 'a-admin' }, data: { confirmation: 'RESET' },
   });
@@ -19,7 +19,7 @@ async function navigate(page: Page, label: string) {
   await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: label, exact: true }).click();
 }
 
-test('a minimal new-person account becomes the acting identity and survives reload', async ({ page }) => {
+test('a minimal new-person account becomes the acting identity and survives reload', async ({ page }, testInfo) => {
   await page.goto('/');
   await page.getByRole('button', { name: /^Create account/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Create a demo account' });
@@ -35,7 +35,7 @@ test('a minimal new-person account becomes the acting identity and survives relo
   await expect(page.getByRole('combobox', { name: 'Demo identity' }).locator('option:checked')).toContainText('E2E New Member');
 });
 
-test('linking an existing accountless person creates an account without duplicating the person', async ({ page }) => {
+test('linking an existing accountless person creates an account without duplicating the person', async ({ page }, testInfo) => {
   await page.goto('/');
   await page.getByRole('button', { name: /^Create account/ }).click();
   const dialog = page.getByRole('dialog', { name: 'Create a demo account' });
@@ -52,7 +52,7 @@ test('linking an existing accountless person creates an account without duplicat
   await expect(page.getByRole('button', { name: 'Create linked account', exact: true })).toHaveCount(0);
 });
 
-test('an authorized person edit updates discovery and both place breakdowns', async ({ page }) => {
+test('an authorized person edit updates discovery and both place breakdowns', async ({ page }, testInfo) => {
   await page.goto('/');
   await page.getByRole('button', { name: /^Explore my family/ }).click();
   await page.getByRole('button', { name: 'Edit person', exact: true }).click();
@@ -79,7 +79,7 @@ test('an authorized person edit updates discovery and both place breakdowns', as
   await expect(page.locator('.person-card')).toContainText('E2E Changed Person');
 });
 
-test('separate review identities approve, revoke and deny named information requests', async ({ page }) => {
+test('separate review identities approve, revoke and deny named information requests', async ({ page }, testInfo) => {
   const identityReason = 'Synthetic review: demonstrate an approval decision.';
   const phoneReason = 'E2E phone request for a review decision';
   await page.goto('/');
@@ -108,7 +108,7 @@ test('separate review identities approve, revoke and deny named information requ
   await page.locator('.consent-group').filter({ hasText: identityReason }).getByRole('heading', { level: 2 }).getByRole('button').click();
   await expect(page.getByRole('heading', { name: 'Private minor', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Identity protected', exact: true })).toBeVisible();
-  await page.screenshot({ path: '.scratch/captures/private-family.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('private-family.png'), fullPage: true });
 
   await navigate(page, 'People & families');
   await page.getByRole('searchbox', { name: 'Search people' }).fill('Grace Atim');
@@ -127,10 +127,10 @@ test('separate review identities approve, revoke and deny named information requ
   await navigate(page, 'Requests');
   await page.getByRole('button', { name: 'My outgoing requests', exact: true }).click();
   await expect(page.locator('.request-card').filter({ hasText: phoneReason }).getByText('denied', { exact: true })).toBeVisible();
-  await page.screenshot({ path: '.scratch/captures/requests.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('requests.png'), fullPage: true });
 });
 
-test('subscription toggling gates edits while retaining saved skills and multiple businesses', async ({ page }) => {
+test('subscription toggling gates edits while retaining saved skills and multiple businesses', async ({ page }, testInfo) => {
   await page.goto('/');
   await switchIdentity(page, 'a-basic');
   await navigate(page, 'Skills & businesses');
@@ -169,10 +169,10 @@ test('subscription toggling gates edits while retaining saved skills and multipl
   await expect(page.locator('.business-card')).toHaveCount(3);
   await expect(page.getByRole('button', { name: 'Edit my skills', exact: true })).toBeDisabled();
   for (const edit of await page.getByRole('button', { name: 'Edit business', exact: true }).all()) await expect(edit).toBeDisabled();
-  await page.screenshot({ path: '.scratch/captures/businesses.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('businesses.png'), fullPage: true });
 });
 
-test('family links reference shared people and cross-account additions await the other controller', async ({ page, request }) => {
+test('family links reference shared people and cross-account additions await the other controller', async ({ page, request }, testInfo) => {
   await page.goto('/');
   await page.locator('.page-heading').getByRole('button', { name: /Add person/ }).click();
   const personDialog = page.getByRole('dialog', { name: 'Add a person' });
@@ -212,10 +212,10 @@ test('family links reference shared people and cross-account additions await the
   await expect(proposal).not.toBeVisible();
   const family = await (await request.get('/api/family/p001', { headers: { 'x-actor-id': 'a-review' } })).json();
   expect(family.relationships).toContainEqual(expect.objectContaining({ type: 'parent', fromId: 'p001', toId: 'p004' }));
-  await page.screenshot({ path: '.scratch/captures/family-authority.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('family-authority.png'), fullPage: true });
 });
 
-test('the administrator confirms complete reset and removes a newly created account and person', async ({ page }) => {
+test('the administrator confirms complete reset and removes a newly created account and person', async ({ page }, testInfo) => {
   await page.goto('/');
   await page.getByRole('button', { name: /^Create account/ }).click();
   const accountDialog = page.getByRole('dialog', { name: 'Create a demo account' });
@@ -235,7 +235,7 @@ test('the administrator confirms complete reset and removes a newly created acco
   expect(await confirmation.evaluate(input => (input as HTMLInputElement).checkValidity())).toBe(false);
   await expect(resetDialog).toContainText('This removes all experimental changes.');
   await confirmation.fill('RESET');
-  await page.screenshot({ path: '.scratch/captures/reset-confirmation.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('reset-confirmation.png'), fullPage: true });
   await resetDialog.getByRole('button', { name: 'Restore original baseline', exact: true }).click();
   await expect(resetDialog).not.toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Demo identity' }).locator(`option[value="${account.id}"]`)).toHaveCount(0);

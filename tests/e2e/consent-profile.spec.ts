@@ -1,11 +1,10 @@
 import { expect, test } from './fixtures';
-import { mkdirSync } from 'node:fs';
 
-test.beforeEach(async ({ request }) => {
+test.beforeEach(async ({ request }, testInfo) => {
   expect((await request.post('/api/reset', { headers: { 'x-actor-id': 'a-admin' }, data: { confirmation: 'RESET' } })).ok()).toBeTruthy();
 });
 
-test('failed inline edits retain entries and navigation respects keeping or discarding them', async ({ page }) => {
+test('failed inline edits retain entries and navigation respects keeping or discarding them', async ({ page }, testInfo) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'My profile', exact: true }).click();
   await page.getByRole('button', { name: 'Edit person', exact: true }).click();
@@ -20,15 +19,14 @@ test('failed inline edits retain entries and navigation respects keeping or disc
   await page.getByRole('button', { name: 'Requests', exact: true }).click();
   await expect(form).toBeVisible();
   await expect(form.getByLabel(/^Birth year/)).toHaveValue('2020');
-  mkdirSync('.scratch/captures/consent', { recursive: true });
-  await page.screenshot({ path: '.scratch/captures/consent/desktop-profile.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('desktop-profile.png'), fullPage: true });
   page.once('dialog', confirmation => confirmation.accept());
   await page.getByRole('button', { name: 'Requests', exact: true }).click();
   await expect(form).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Requests', exact: true })).toBeVisible();
 });
 
-test('siblings use shared recorded parents and preserve protected identities on mobile', async ({ page, request }) => {
+test('siblings use shared recorded parents and preserve protected identities on mobile', async ({ page, request }, testInfo) => {
   const headers = { 'x-actor-id': 'a-admin' };
   const created: { id: string; name: string }[] = [];
   for (const [displayName, birthYear, parents] of [
@@ -54,11 +52,10 @@ test('siblings use shared recorded parents and preserve protected identities on 
   await expect(siblings.locator('.family-node').filter({ hasText: 'p001' })).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-  mkdirSync('.scratch/captures/consent', { recursive: true });
-  await page.screenshot({ path: '.scratch/captures/consent/mobile-profile.png', fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath('mobile-profile.png'), fullPage: true });
 });
 
-test('person editing is inline, cancellation keeps the saved profile and saving updates it', async ({ page }) => {
+test('person editing is inline, cancellation keeps the saved profile and saving updates it', async ({ page }, testInfo) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'My profile', exact: true }).click();
   await page.getByRole('button', { name: 'Edit person', exact: true }).click();
