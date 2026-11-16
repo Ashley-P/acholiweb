@@ -26,6 +26,7 @@ test('family tree expands a third recorded generation, collapses the branch and 
     .getByRole('button', { name: /Visualisations/ })
     .first()
     .click();
+  await page.getByRole('button', { name: 'More views', exact: true }).click();
   await page.getByRole('button', { name: 'Family explorer', exact: true }).click();
   await page.getByRole('button', { name: 'Expand David Ogena p012' }).click();
   await page.getByRole('button', { name: 'Expand Henry Omara p014' }).click();
@@ -51,6 +52,7 @@ test('matrix explains direct links, missing disclosures and shared memberships',
     .getByRole('button', { name: /Visualisations/ })
     .first()
     .click();
+  await page.getByRole('button', { name: 'More views', exact: true }).click();
   await page.getByRole('button', { name: 'Relationship matrix', exact: true }).click();
   const pair = (a: string, b: string) =>
     page.getByRole('button', { name: 'Inspect connection ' + a + ' and ' + b });

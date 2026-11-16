@@ -2,6 +2,13 @@
 
 Versions follow semantic versioning. During 0.x, minor versions introduce prototype capabilities and may change local interfaces/schema; patches fix behavior within that minor version. Schema migrations have their own integer version; the reset baseline has an independent semantic version.
 
+## 0.6.0 — 2026-11-16
+
+The Diaspora globe and Community galaxy now fill the desktop workspace. The globe
+adds offline regional geography and camera landings. The galaxy lets you follow
+recorded family links and explore overlapping skill groups in three dimensions.
+See the [Population trial guide](docs/globe-galaxy-trial.md).
+
 ## 0.5.0 — 2026-11-16
 
 Add a read-only Visualisations workspace with nine views of the active registry,

@@ -4,7 +4,10 @@ import type { VisualisationSnapshot } from '../../src/shared/visualisation-contr
 test.beforeEach(async ({ request }) => {
   expect(
     (
-      await request.post('/api/reset', { headers: { 'x-actor-id': 'a-admin' }, data: { confirmation: 'RESET' } })
+      await request.post('/api/reset', {
+        headers: { 'x-actor-id': 'a-admin' },
+        data: { confirmation: 'RESET' },
+      })
     ).ok(),
   ).toBeTruthy();
 });
@@ -46,7 +49,7 @@ test('world references distinguish custom text, visible members, districts and m
   await expect(page.getByRole('heading', { name: 'Residences by country' })).toBeVisible();
 });
 
-test('Population globe renders locally, rotates, switches recorded endpoints and inspects a group', async ({
+test('Population atlas renders offline relief, lands regionally and inspects accurate residence and endpoint groups', async ({
   page,
   request,
 }, testInfo) => {
@@ -54,54 +57,91 @@ test('Population globe renders locally, rotates, switches recorded endpoints and
     headers: { 'x-actor-id': 'a-review' },
     data: { id: 'population' },
   });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const remote: string[] = [];
+  const relief: string[] = [];
+  page.on('request', (request) => {
+    const url = request.url();
+    if (url.includes('/atlas/relief/')) relief.push(url);
+    if (
+      /^https?:/.test(url) &&
+      new URL(url).origin !== new URL(page.url()).origin &&
+      page.url() !== 'about:blank'
+    )
+      remote.push(url);
+  });
+  await page.goto('/');
+  const loading = page.waitForResponse((r) => r.url().endsWith('/api/visualisations') && r.ok());
+  await page.getByRole('button', { name: 'Visualisations', exact: true }).click();
+  await page.getByRole('button', { name: 'Diaspora globe', exact: true }).click();
+  const permitted = (await (await loading).json()) as VisualisationSnapshot;
+  const canvas = page.getByLabel('Rotatable 3D residence globe');
+  await expect(page.locator('.atlas-map')).toHaveAttribute('data-atlas-ready', 'true', { timeout: 20000 });
+  await expect(canvas).toBeVisible();
+  await expect(
+    page.getByText(permitted.people.filter((p) => p.residence).length.toLocaleString() + ' mapped', {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(page.locator('.atlas-map')).toHaveAttribute('data-settled-subject', 'World overview', {
+    timeout: 20000,
+  });
+  expect(relief.length).toBeGreaterThan(0);
+  await page.screenshot({ path: testInfo.outputPath('population-globe.png') });
+  await page.getByRole('button', { name: 'Northern Uganda', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Northern Uganda', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Atlas controls' }).click();
+  const places = page.getByLabel('Inspect residence');
+  for (const place of ['Gulu City, Uganda', 'Gulu District, Uganda']) {
+    await places.selectOption(place);
+    await expect(page.locator('.atlas-map')).toHaveAttribute('data-settled-subject', place, { timeout: 20000 });
+    if (place === 'Gulu City, Uganda')
+      await expect
+        .poll(async () => Number(await page.locator('.atlas-map').getAttribute('data-rendered-settlements')))
+        .toBeGreaterThan(1);
+    await expect(page.locator('.vis-group')).toContainText(place);
+    await expect(page.locator('.vis-group')).toContainText(
+      permitted.people.filter((p) => p.residence === place).length + ' eligible people',
+    );
+  }
+  await page.getByRole('button', { name: '← Back', exact: true }).click();
+  await expect(page.locator('.vis-group')).toContainText('Gulu City, Uganda');
+  await page.getByRole('button', { name: 'Europe', exact: true }).click();
+  await expect(page.locator('.vis-group')).toContainText('Europe');
+  await page.getByLabel('Globe endpoints').selectOption('birthplace');
+  const pairs = page.getByLabel('Inspect endpoint pair');
+  const key = await pairs.locator('option').nth(1).getAttribute('value');
+  const [from, to] = key!.split('|');
+  await pairs.selectOption(key!);
+  await expect(page.locator('.vis-group')).toContainText(from + ' → ' + to);
+  await expect(page.locator('.vis-group')).toContainText(
+    permitted.people.filter((p) => p.birthplace === from && p.residence === to).length + ' eligible people',
+  );
+  await page.getByRole('button', { name: 'Reset view', exact: true }).click();
+  await expect(page.getByText('World overview', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '← Back', exact: true })).toBeDisabled();
+  expect(remote).toEqual([]);
+});
+
+test('changing the endpoint basis clears inspected unavailable endpoint members', async ({ page, request }) => {
+  await request.patch('/api/people/p001', { headers: { 'x-actor-id': 'a-review' }, data: { homeArea: '' } });
   await page.goto('/');
   await page.getByRole('button', { name: 'Visualisations', exact: true }).click();
-  await page.getByRole('button', { name: 'World map', exact: true }).click();
-  await expect(page.getByRole('group', { name: 'World residence map' })).toBeVisible();
-  await expect(page.getByLabel('Explore country').locator('option')).toHaveCount(44);
-  await page.locator('.geo-scene').screenshot({ path: testInfo.outputPath('population-map.png') });
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  const start = Date.now();
-  await page.getByRole('button', { name: 'Diaspora globe', exact: true }).click();
-  const canvas = page.getByLabel('Rotatable 3D residence globe');
-  await expect(canvas).toBeVisible();
-  const rendering = await canvas.evaluate(async (node: HTMLCanvasElement) => {
-    await new Promise(requestAnimationFrame);
-    await new Promise(requestAnimationFrame);
-    const gl = node.getContext('webgl')!;
-    const ext = gl.getExtension('WEBGL_debug_renderer_info');
-    return {
-      width: node.width,
-      height: node.height,
-      renderer: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
-      error: gl.getError(),
-    };
-  });
-  expect(rendering.error).toBe(0);
-  const elapsed = Date.now() - start;
-  const before = await canvas.screenshot({ path: testInfo.outputPath('population-globe.png') });
-  const turned = Date.now();
-  await canvas.focus();
-  await page.keyboard.press('ArrowRight');
-  expect((await canvas.screenshot()).equals(before)).toBe(false);
-  const rotated = Date.now() - turned;
+  await page.getByRole('button', { name: 'Atlas controls' }).click();
+  await page.getByRole('button', { name: /Endpoint unavailable ·/ }).click();
+  await expect(page.getByRole('heading', { name: 'Endpoint unavailable' })).toBeVisible();
   await page.getByLabel('Globe endpoints').selectOption('birthplace');
-  const selector = page.getByLabel('Inspect endpoint pair');
-  const pair = await selector.locator('option').nth(1).textContent();
-  await selector.selectOption({ index: 1 });
-  await expect(page.locator('.vis-group')).toContainText(pair!.split(' · ')[0]);
-  const count = Number(pair!.split(' · ')[1].replace(/[^\d]/g, ''));
-  await expect(page.locator('.vis-group')).toContainText(count + ' eligible people');
-  console.log(
-    'Geography Population measurements',
-    JSON.stringify({ elapsedToTwoFramesMs: elapsed, keyboardTurnWithScreenshotMs: rotated, ...rendering }),
-  );
+  await expect(page.getByRole('complementary', { name: 'Selected group' })).toHaveCount(0);
 });
 
 test('WebGL-disabled globe routes to its supported offline map', async ({ page }) => {
   await page.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...args: unknown[]) {
+    HTMLCanvasElement.prototype.getContext = function (
+      this: HTMLCanvasElement,
+      type: string,
+      ...args: unknown[]
+    ) {
       if (type.startsWith('webgl')) return null;
       return Reflect.apply(original, this, [type, ...args]);
     } as typeof original;

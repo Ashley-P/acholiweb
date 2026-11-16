@@ -17,6 +17,7 @@ export interface ViewProps {
   people: VisualPerson[];
   selectedId: string;
   selectPerson: (id: string) => void;
+  clearInspection: () => void;
   inspectGroup: (title: string, ids: string[]) => void;
   go: (view: ViewName) => void;
   settings: Record<string, string>;
@@ -52,7 +53,7 @@ export interface Exploration {
 }
 export function freshExploration(): Exploration {
   return {
-    view: 'Comparisons',
+    view: 'Diaspora globe',
     filters: emptyFilters,
     selectedId: '',
     settings: {},

@@ -1,5 +1,4 @@
 import places from './reference-places.json';
-import land from './world-land.json';
 import type { VisualPerson } from '../../shared/visualisation-contracts';
 
 export type Place = (typeof places)[number];
@@ -17,13 +16,6 @@ export type Endpoint = 'homeArea' | 'birthplace';
 const normalise = (value: string) => value.trim().toLowerCase().replace(/\s+/g, ' ');
 const catalogue = new Map(places.map((place) => [normalise(place.label), place]));
 export const lookup = (value: string | null) => (value ? catalogue.get(normalise(value)) : undefined);
-export const landPaths = land.map(({ code, rings }) => ({
-  code,
-  path: rings
-    .map((ring) => ring.map(([lon, lat], i) => (i ? 'L' : 'M') + lon + ',' + -lat).join('') + 'Z')
-    .join(''),
-}));
-
 export function geographicGroups(people: VisualPerson[], endpoint: Endpoint) {
   const byPlace = new Map<string, PlaceGroup>();
   const byCountry = new Map<string, { code: string; name: string; ids: string[]; places: Place[] }>();

@@ -15,9 +15,11 @@ test('Population draws five thousand galaxy points and permits inspection of the
   }
   await page.goto('/');
   await page.getByRole('combobox', { name: 'Registry', exact: true }).selectOption('population');
-  await expect(page.locator('.stat-card').filter({ hasText: 'PEOPLE IN THE REGISTRY' })).toContainText('5,000');
+  await expect(page.locator('.stat-card').filter({ hasText: 'PEOPLE IN THE REGISTRY' })).toContainText(
+    '5,000',
+  );
   const snapshotResponse = page.waitForResponse((r) => r.url().endsWith('/api/visualisations') && r.ok());
-  await measure('loadComparisonsAndSnapshot', async () => {
+  await measure('loadGlobeAndSnapshot', async () => {
     await page.getByRole('button', { name: 'Visualisations', exact: true }).click();
     await expect(page.getByText('5,000 eligible people', { exact: true })).toBeVisible();
   });
@@ -27,11 +29,11 @@ test('Population draws five thousand galaxy points and permits inspection of the
   await measure('galaxyFirstDraw', async () => {
     await page.getByRole('button', { name: 'Community galaxy', exact: true }).click();
     await expect(canvas).toBeVisible();
-    await expect(page.getByText('5,000 of 5,000 people', { exact: true })).toBeVisible();
+    await expect(canvas).toHaveAttribute('data-person-count', '5000');
   });
   async function pixels() {
     return canvas.evaluate((el) => {
-      const gl = (el as HTMLCanvasElement).getContext('webgl')!;
+      const gl = (el as HTMLCanvasElement).getContext('webgl2')!;
       const w = gl.drawingBufferWidth,
         h = gl.drawingBufferHeight,
         rgba = new Uint8Array(w * h * 4);
@@ -51,7 +53,7 @@ test('Population draws five thousand galaxy points and permits inspection of the
   await measure('changeArrangementInputToFrame', async () => {
     await page.getByLabel('Arrange by').selectOption('Current residence');
   });
-  await page.waitForTimeout(780); // Allow the specified 740 ms visual transition to finish before image comparison.
+  await page.waitForTimeout(950); // The arrangement interpolates over 850 ms.
   const arranged = await pixels();
   expect(arranged.hash).not.toBe(initial.hash);
   await measure('cameraInputToFrame', async () => {
@@ -60,7 +62,7 @@ test('Population draws five thousand galaxy points and permits inspection of the
   const rotated = await pixels();
   expect(rotated.hash).not.toBe(arranged.hash);
   const renderer = await canvas.evaluate((el) => {
-    const gl = (el as HTMLCanvasElement).getContext('webgl')!,
+    const gl = (el as HTMLCanvasElement).getContext('webgl2')!,
       info = gl.getExtension('WEBGL_debug_renderer_info');
     return {
       renderer: gl.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER),
@@ -71,7 +73,8 @@ test('Population draws five thousand galaxy points and permits inspection of the
       devicePixelRatio,
     };
   });
-  await page.locator('.net-module').screenshot({ path: testInfo.outputPath('galaxy-population.png') });
+  await page.locator('.scene-workspace').screenshot({ path: testInfo.outputPath('galaxy-population.png') });
+  await page.getByRole('button', { name: 'More views' }).click();
   for (const [label, mark] of [
     ['Community network', 'Layered community network'],
     ['Constellations', 'Constellation of people and group anchors'],
@@ -85,21 +88,19 @@ test('Population draws five thousand galaxy points and permits inspection of the
       await page.getByRole('button', { name: 'Next marks', exact: true }).click();
       await expect(page.getByText('People 49–96 of 5,000')).toBeVisible();
     });
-    await page
-      .locator('.net-module')
-      .screenshot({
-        path: testInfo.outputPath(
-          label === 'Constellations' ? 'constellations-population.png' : 'network-population.png',
-        ),
-      });
+    await page.locator('.net-module').screenshot({
+      path: testInfo.outputPath(
+        label === 'Constellations' ? 'constellations-population.png' : 'network-population.png',
+      ),
+    });
   }
   await page.getByRole('button', { name: 'Community galaxy', exact: true }).click();
   const finalId = snapshot.people.find((p: { id: string }) => p.id === 'p5000').id;
   await measure('searchAndInspectLastRecord', async () => {
-    await page.getByLabel('Search people in visualisations').fill(finalId);
+    await page.getByLabel('Find a person').fill(finalId);
     await page.getByRole('button', { name: new RegExp('^Inspect .* ' + finalId + '$') }).click();
     await expect(page.getByRole('complementary', { name: 'Selected person' })).toContainText(finalId);
-    await expect(page.getByText('1 of 1 people', { exact: true })).toBeVisible();
+    await expect(canvas).toHaveAttribute('data-person-count', '5000');
   });
   writeFileSync(
     testInfo.outputPath('network-performance.json'),

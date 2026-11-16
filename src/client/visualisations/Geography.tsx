@@ -1,8 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { geographicGroups, landPaths, type Endpoint, type GeographicGroups, type Place } from './geography-model';
-import { createGlobe, startingCamera, type Camera } from './globe-renderer';
+import { geographicGroups, type GeographicGroups } from './geography-model';
 import type { ViewProps } from './workspace';
 import './geography.css';
+import land from './world-land.json';
+
+const landPaths = land.map(({ code, rings }) => ({
+  code,
+  path: rings
+    .map((ring) => ring.map(([lon, lat], i) => (i ? 'L' : 'M') + lon + ',' + -lat).join('') + 'Z')
+    .join(''),
+}));
 
 type SceneProps = ViewProps & { groups: GeographicGroups };
 const personCount = (n: number) => n.toLocaleString() + (n === 1 ? ' person' : ' people');
@@ -12,10 +19,11 @@ function Credits() {
     <details className="geo-credits">
       <summary>Geographic references</summary>
       <p>
-        Reference markers identify a city, municipality or district. Map geometry and overseas reference places are
-        from <a href="https://www.naturalearthdata.com/about/terms-of-use/">Natural Earth</a> (public domain).
-        Uganda references are adapted from <a href="https://www.geonames.org/">GeoNames</a>, rounded and labelled
-        for this catalogue, under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+        Reference markers identify a city, municipality or district. Map geometry and overseas reference places
+        are from <a href="https://www.naturalearthdata.com/about/terms-of-use/">Natural Earth</a> (public
+        domain). Uganda references are adapted from <a href="https://www.geonames.org/">GeoNames</a>, rounded
+        and labelled for this catalogue, under{' '}
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
       </p>
     </details>
   );
@@ -205,12 +213,12 @@ function WorldMap(props: SceneProps) {
           </select>
         </label>
       </div>
-      <Presentation {...props} globe={false} />
+      <Presentation {...props} />
       <Credits />
     </article>
   );
 }
-function Presentation({ settings, setting, globe }: ViewProps & { globe: boolean }) {
+function Presentation({ settings, setting }: ViewProps) {
   return (
     <details className="geo-presentation">
       <summary>Presentation</summary>
@@ -223,35 +231,14 @@ function Presentation({ settings, setting, globe }: ViewProps & { globe: boolean
             <option value="1.5">Large</option>
           </select>
         </label>
-        {globe ? (
-          <>
-            <label>
-              Line opacity
-              <select value={settings.opacity || '.3'} onChange={(e) => setting('opacity', e.target.value)}>
-                <option value=".3">Low</option>
-                <option value=".65">Medium</option>
-                <option value="1">High</option>
-              </select>
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={settings.ambient === 'on'}
-                onChange={(e) => setting('ambient', e.target.checked ? 'on' : 'off')}
-              />{' '}
-              Ambient rotation
-            </label>
-          </>
-        ) : (
-          <label>
-            <input
-              type="checkbox"
-              checked={settings.labels !== 'off'}
-              onChange={(e) => setting('labels', e.target.checked ? 'on' : 'off')}
-            />{' '}
-            Show count labels
-          </label>
-        )}
+        <label>
+          <input
+            type="checkbox"
+            checked={settings.labels !== 'off'}
+            onChange={(e) => setting('labels', e.target.checked ? 'on' : 'off')}
+          />{' '}
+          Show count labels
+        </label>
         <button
           onClick={() => {
             for (const key of ['markerSize', 'opacity', 'ambient', 'labels']) setting(key, '');
@@ -263,257 +250,7 @@ function Presentation({ settings, setting, globe }: ViewProps & { globe: boolean
     </details>
   );
 }
-function readCamera(value: string | undefined): Camera {
-  const nums = value?.split(',').map(Number);
-  return nums?.length === 2 && nums.every(Number.isFinite) ? [nums[0], nums[1]] : [...startingCamera];
-}
-
-function Globe(props: SceneProps) {
-  const { settings, setting, groups, paused, inspectGroup, go } = props;
-  const canvas = useRef<HTMLCanvasElement>(null),
-    renderer = useRef<ReturnType<typeof createGlobe> | null>(null);
-  const orientation = useRef<Camera>(readCamera(settings.camera));
-  const pointer = useRef<{ x: number; y: number; camera: Camera; moved: boolean } | null>(null);
-  const [unavailable, setUnavailable] = useState(false);
-  const markerScale = Number(settings.markerSize || 1),
-    opacity = Number(settings.opacity || 0.3);
-  const style = useRef({ markerScale, opacity });
-  style.current = { markerScale, opacity };
-  const paint = () =>
-    renderer.current?.draw(orientation.current, style.current.markerScale, style.current.opacity);
-  function turn(lon: number, lat: number) {
-    orientation.current = [((((lon + 540) % 360) + 360) % 360) - 180, Math.max(-89, Math.min(89, lat))];
-    paint();
-  }
-  const persist = () => setting('camera', orientation.current.join(','));
-  const nudge = (horizontal: number, vertical: number) => {
-    turn(orientation.current[0] + horizontal, orientation.current[1] + vertical);
-    persist();
-  };
-  useEffect(() => {
-    const node = canvas.current;
-    if (!node) return;
-    try {
-      renderer.current = createGlobe(node);
-    } catch {
-      setUnavailable(true);
-      return;
-    }
-    const resize = new ResizeObserver(paint);
-    resize.observe(node);
-    const lost = () => setUnavailable(true);
-    node.addEventListener('webglcontextlost', lost);
-    return () => {
-      node.removeEventListener('webglcontextlost', lost);
-      resize.disconnect();
-      renderer.current?.dispose();
-      renderer.current = null;
-    };
-  }, [unavailable]);
-  useEffect(() => {
-    renderer.current?.setData(groups.places, groups.pairs, settings.pair);
-    paint();
-  }, [groups, settings.pair]);
-  useEffect(() => {
-    orientation.current = readCamera(settings.camera);
-    paint();
-  }, [props.resetKey, settings.camera]);
-  useEffect(() => {
-    paint();
-  }, [markerScale, opacity]);
-  useEffect(() => {
-    if (paused || settings.ambient !== 'on' || unavailable) return;
-    let id = 0,
-      previous = 0;
-    const frame = (time: number) => {
-      if (previous && !pointer.current)
-        turn(orientation.current[0] + Math.min(time - previous, 80) * 0.003, orientation.current[1]);
-      previous = time;
-      id = requestAnimationFrame(frame);
-    };
-    id = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(id);
-  }, [paused, settings.ambient, unavailable]);
-  function focus(place: Place, title: string, ids: string[]) {
-    turn(place.lon, place.lat);
-    persist();
-    inspectGroup(title, ids);
-  }
-  if (unavailable)
-    return (
-      <article className="panel">
-        <h2>3D globe unavailable</h2>
-        <p>This browser could not display the WebGL globe. Explore recorded residences on the World map.</p>
-        <button className="button secondary" onClick={() => go('World map')}>
-          Open World map
-        </button>
-      </article>
-    );
-  return (
-    <article className="geo-scene">
-      <div className="geo-heading">
-        <div>
-          <h2>Residence and recorded endpoints</h2>
-          <p>Arcs join recorded endpoints. Travel routes and relocation histories are unknown.</p>
-        </div>
-      </div>
-      <Counts {...props} />
-      <div className="geo-stage">
-        <canvas
-          aria-label="Rotatable 3D residence globe"
-          data-renderer="webgl"
-          ref={canvas}
-          tabIndex={0}
-          onKeyDown={(e) => {
-            const axes: Record<string, Camera> = {
-              ArrowLeft: [-12, 0],
-              ArrowRight: [12, 0],
-              ArrowUp: [0, 12],
-              ArrowDown: [0, -12],
-            };
-            if (axes[e.key]) {
-              e.preventDefault();
-              nudge(...axes[e.key]);
-            }
-          }}
-          onPointerDown={(e) => {
-            e.currentTarget.setPointerCapture(e.pointerId);
-            pointer.current = { x: e.clientX, y: e.clientY, camera: [...orientation.current], moved: false };
-          }}
-          onPointerMove={(e) => {
-            const p = pointer.current;
-            if (!p) return;
-            const dx = e.clientX - p.x,
-              dy = e.clientY - p.y;
-            if (Math.hypot(dx, dy) > 3) p.moved = true;
-            if (p.moved) turn(p.camera[0] - dx * 0.45, p.camera[1] + dy * 0.45);
-          }}
-          onPointerUp={(e) => {
-            const p = pointer.current;
-            pointer.current = null;
-            if (!p) return;
-            if (!p.moved) {
-              const rect = e.currentTarget.getBoundingClientRect();
-              const hit = renderer.current?.hit(
-                e.clientX - rect.left,
-                e.clientY - rect.top,
-                orientation.current,
-                markerScale,
-              );
-              const group = groups.places.find((g) => g.place === hit);
-              if (group) {
-                focus(group.place, group.place.label, group.ids);
-                return;
-              }
-            }
-            persist();
-          }}
-          onPointerCancel={() => {
-            pointer.current = null;
-            persist();
-          }}
-        />
-        <div className="geo-compass">
-          <button aria-label="Rotate globe west" onClick={() => nudge(-18, 0)}>
-            ←
-          </button>
-          <button aria-label="Rotate globe east" onClick={() => nudge(18, 0)}>
-            →
-          </button>
-          <button aria-label="Rotate globe north" onClick={() => nudge(0, 15)}>
-            ↑
-          </button>
-          <button aria-label="Rotate globe south" onClick={() => nudge(0, -15)}>
-            ↓
-          </button>
-        </div>
-      </div>
-      <p className="geo-caption">
-        <span className="geo-dot" /> Residence · size reflects people <span className="geo-line" /> Recorded
-        endpoint pair · {groups.pairs.length} distinct pairs. The selected arc is mint. Same-place pairs share a
-        marker.
-      </p>
-      <div className="geo-lists">
-        <label>
-          Globe endpoints
-          <select
-            value={settings.endpoint || 'homeArea'}
-            onChange={(e) => {
-              setting('endpoint', e.target.value);
-              setting('pair', '');
-            }}
-          >
-            <option value="homeArea">Home area → residence</option>
-            <option value="birthplace">Birthplace → residence</option>
-          </select>
-        </label>
-        <label>
-          Inspect residence
-          <select
-            value=""
-            onChange={(e) => {
-              const g = groups.places.find((g) => g.place.label === e.target.value);
-              if (g) focus(g.place, g.place.label, g.ids);
-            }}
-          >
-            <option value="">Choose a place</option>
-            {groups.places.map((g) => (
-              <option value={g.place.label} key={g.place.label}>
-                {g.place.label} · {personCount(g.ids.length)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Inspect endpoint pair
-          <select
-            value=""
-            onChange={(e) => {
-              const p = groups.pairs[Number(e.target.value)];
-              if (p) {
-                setting('pair', p.from.label + '|' + p.to.label);
-                focus(p.to, p.from.label + ' → ' + p.to.label, p.ids);
-              }
-            }}
-          >
-            <option value="">Choose a pair</option>
-            {groups.pairs.map((p, i) => (
-              <option key={p.from.label + p.to.label} value={i}>
-                {p.from.label} → {p.to.label} · {personCount(p.ids.length)}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <div className="geo-counts">
-        <strong>
-          {props.people.length - groups.incompletePairs.length - groups.unresolvedPairs.length} of{' '}
-          {personCount(props.people.length)} have mapped pairs
-        </strong>
-        <button
-          disabled={!groups.unresolvedPairs.length}
-          onClick={() => inspectGroup('Unmapped endpoint pairs', groups.unresolvedPairs)}
-        >
-          Unmapped pair · {groups.unresolvedPairs.length}
-        </button>
-        <button
-          disabled={!groups.incompletePairs.length}
-          onClick={() => inspectGroup('Endpoint unavailable', groups.incompletePairs)}
-        >
-          Endpoint unavailable · {groups.incompletePairs.length}
-        </button>
-      </div>
-      <Presentation {...props} globe />
-      <Credits />
-    </article>
-  );
-}
 export function Geography(props: ViewProps) {
-  const endpoint: Endpoint = props.settings.endpoint === 'birthplace' ? 'birthplace' : 'homeArea';
-  const groups = useMemo(() => geographicGroups(props.people, endpoint), [props.people, endpoint]);
-  return props.view === 'World map' ? (
-    <WorldMap {...props} groups={groups} />
-  ) : (
-    <Globe {...props} groups={groups} />
-  );
+  const groups = useMemo(() => geographicGroups(props.people, 'homeArea'), [props.people]);
+  return <WorldMap {...props} groups={groups} />;
 }

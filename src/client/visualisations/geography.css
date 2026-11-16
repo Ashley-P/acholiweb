@@ -60,61 +60,8 @@
   font-weight: bold;
   pointer-events: none;
 }
-.geo-stage {
-  position: relative;
-  overflow: hidden;
-  border-radius: 8px;
-}
-.geo-stage canvas {
-  display: block;
-  width: 100%;
-  height: clamp(285px, 39vh, 470px);
-  touch-action: none;
-  cursor: grab;
-}
-.geo-stage canvas:active {
-  cursor: grabbing;
-}
-.geo-stage canvas:focus-visible {
-  outline: 3px solid #b8ddee;
-  outline-offset: -4px;
-}
-.geo-compass {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  display: flex;
-  gap: 5px;
-}
-.geo-compass button {
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 1px solid #6d9094;
-  background: #143242;
-  color: #effaf8;
-  font-size: 17px;
-}
 .geo-caption {
   margin: 8px 0 14px;
-}
-.geo-dot,
-.geo-line {
-  display: inline-block;
-  vertical-align: middle;
-}
-.geo-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 100%;
-  background: #9ce1be;
-  border: 1px solid #628a74;
-}
-.geo-line {
-  width: 21px;
-  height: 2px;
-  background: #ba8036;
-  margin-left: 10px;
 }
 .geo-lists {
   align-items: end;

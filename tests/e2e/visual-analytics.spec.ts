@@ -8,6 +8,8 @@ test.beforeEach(async ({ page, request }) => {
   ).toBeTruthy();
   await page.goto('/');
   await page.getByRole('button', { name: 'Visualisations', exact: true }).click();
+  await page.getByRole('button', { name: 'More views', exact: true }).click();
+  await page.getByRole('button', { name: 'Comparisons', exact: true }).click();
 });
 
 test('comparison groups count distinct people and businesses with explicit denominators', async ({

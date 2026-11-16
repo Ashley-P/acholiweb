@@ -4,6 +4,7 @@ import { Avatar, State } from '../ui';
 import type { VisualPerson, VisualisationSnapshot } from '../../shared/visualisation-contracts';
 import { emptyFilters, matches, places, views, type Exploration, type ViewProps } from './workspace';
 import { AnalyticalView } from './AnalyticalView';
+import { SceneWorkspace } from './SceneWorkspace';
 import './visualisations.css';
 
 const FamilyMatrix = lazy(() => import('./FamilyMatrix').then((m) => ({ default: m.FamilyMatrix })));
@@ -33,7 +34,7 @@ export function Visualisations(props: Props) {
 }
 
 function resetPosition(settings: Record<string, string>) {
-  const positionKeys = ['camera', 'country', 'pair', 'page', 'focus', 'group'];
+  const positionKeys = ['atlasHistory', 'atlasSubject', 'history', 'camera', 'country', 'pair', 'page', 'focus', 'group'];
   return Object.fromEntries(
     Object.entries(settings).filter(
       ([key]) => !positionKeys.includes(key) && !key.startsWith('expanded-') && !key.startsWith('limit-'),
@@ -127,8 +128,9 @@ function Explorer({
   const go: ViewProps['go'] = (view) => {
     update((s) => ({ ...s, view, inspection: undefined }));
   };
+  const immersive = x.view === 'Diaspora globe' || x.view === 'Community galaxy';
   function selectPerson(id: string) {
-    update((s) => ({ ...s, selectedId: id, paused: true }));
+    update((s) => ({ ...s, selectedId: id, inspection: immersive ? undefined : s.inspection, paused: immersive ? s.paused : true }));
     requestAnimationFrame(() => detailPanel.current?.focus());
   }
   const settings = x.settings[x.view] || {};
@@ -138,6 +140,12 @@ function Explorer({
     view: x.view,
     selectedId: person?.id || '',
     selectPerson,
+    clearInspection: () => update(s => ({
+      ...s, inspection: undefined, selectedId: '',
+      settings: s.view === 'Community galaxy'
+        ? {...s.settings, [s.view]: {...s.settings[s.view], group: ''}}
+        : s.settings,
+    })),
     go,
     settings,
     paused: x.paused,
@@ -145,14 +153,27 @@ function Explorer({
     inspectGroup: (title, ids) => {
       const inspection = {title, ids: new Set(ids), projectionId: data.projectionId};
       requestAnimationFrame(() => groupPanel.current?.focus());
-      update((s) => ({ ...s, inspection, paused: true }));
+      update((s) => ({ ...s, inspection, selectedId: immersive ? '' : s.selectedId, paused: immersive ? s.paused : true }));
     },
     setting: (key, value) =>
-      update((s) => ({ ...s, inspection: undefined, settings: { ...s.settings, [s.view]: { ...s.settings[s.view], [key]: value } } })),
+      update((s) => ({ ...s, inspection: immersive ? s.inspection : undefined, settings: { ...s.settings, [s.view]: { ...s.settings[s.view], [key]: value } } })),
   };
   const unavailable = narrow && !responsive.includes(x.view);
   const setFilter = (key: keyof typeof filters, value: string) =>
     update((s) => ({ ...s, inspection: undefined, filters: { ...s.filters, [key]: value } }));
+  if (immersive && !unavailable) {
+    return <SceneWorkspace scene={scene} group={group} groupMembers={groupMembers} person={person}
+      openPerson={openPerson} filters={filters} setFilter={setFilter} places={allPlaces} skills={allSkills}
+      loaded={loaded} refresh={refresh}
+      clearFilters={()=>update(s=>({...s, filters:emptyFilters, inspection:undefined}))}
+      toggleMotion={()=>update(s=>({...s,paused:!s.paused}))}
+      reset={()=>{
+        setResetKey(k=>k+1);
+        update(s=>({...s,selectedId:'',inspection:undefined,
+          settings:{...s.settings,[s.view]:resetPosition(s.settings[s.view] || {})}}));
+      }}
+    />;
+  }
   return (
     <section className="visualisations">
       <div className="page-heading">
@@ -258,20 +279,8 @@ function Explorer({
               <Members people={groupMembers} select={selectPerson} />
             </aside>
           )}
-          {[
-            'Diaspora globe',
-            'Community network',
-            'Constellations',
-            'Community galaxy',
-            'Family explorer',
-            'World map',
-          ].includes(x.view) && (
+          {['Community network', 'Constellations', 'Family explorer', 'World map'].includes(x.view) && (
             <div className="vis-tools vis-camera">
-              {['Diaspora globe', 'Community galaxy'].includes(x.view) && (
-                <button aria-pressed={x.paused} onClick={() => update((s) => ({ ...s, paused: !s.paused }))}>
-                  {x.paused ? 'Resume motion' : 'Pause motion'}
-                </button>
-              )}
               <button
                 onClick={() => {
                   setResetKey((k) => k + 1);
@@ -287,9 +296,9 @@ function Explorer({
             </div>
           )}
           <Suspense fallback={<p role="status">Loading view…</p>}>
-            {['World map', 'Diaspora globe'].includes(x.view) ? (
+            {x.view === 'World map' ? (
               <Geography key={x.view} {...scene} />
-            ) : ['Community network', 'Community galaxy', 'Constellations'].includes(x.view) ? (
+            ) : ['Community network', 'Constellations'].includes(x.view) ? (
               <Networks key={x.view} {...scene} />
             ) : ['Family explorer', 'Relationship matrix'].includes(x.view) ? (
               <FamilyMatrix key={x.view} {...scene} />

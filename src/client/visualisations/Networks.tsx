@@ -1,6 +1,14 @@
 import { useMemo, useState } from 'react';
-import { arrange, bases, layerColour, layers, network, PAGE_SIZE, type Basis, type Layer } from './arrangements';
-import { Galaxy } from './Galaxy';
+import {
+  arrange,
+  bases,
+  layerColour,
+  layers,
+  network,
+  PAGE_SIZE,
+  type Basis,
+  type Layer,
+} from './arrangements';
 import type { ViewProps } from './workspace';
 import './networks.css';
 
@@ -9,13 +17,10 @@ const defaults: Record<string, string> = {
   labels: 'selected',
   opacity: '0.55',
   colour: 'basis',
-  glow: '0.75',
-  ambient: 'off',
 };
 
 function Presentation({ props }: { props: ViewProps }) {
   const { settings, setting, view } = props;
-  const galaxy = view === 'Community galaxy';
   const value = (key: string) => settings[key] ?? defaults[key];
   return (
     <details className="net-presentation">
@@ -41,52 +46,25 @@ function Presentation({ props }: { props: ViewProps }) {
             onChange={(e) => setting('size', e.target.value)}
           />
         </label>
-        {!galaxy && (
-          <>
-            <label>
-              Label density
-              <select value={value('labels')} onChange={(e) => setting('labels', e.target.value)}>
-                <option value="selected">Key labels</option>
-                <option value="more">More labels</option>
-                <option value="none">None</option>
-              </select>
-            </label>
-            <label>
-              Line opacity
-              <input
-                type="range"
-                min="0.12"
-                max="1"
-                step="0.01"
-                value={value('opacity')}
-                onChange={(e) => setting('opacity', e.target.value)}
-              />
-            </label>
-          </>
-        )}
-        {galaxy && (
-          <>
-            <label>
-              Glow
-              <input
-                type="range"
-                min="0"
-                max="1"
-                step="0.05"
-                value={value('glow')}
-                onChange={(e) => setting('glow', e.target.value)}
-              />
-            </label>
-            <label>
-              <input
-                type="checkbox"
-                checked={value('ambient') === 'on'}
-                onChange={(e) => setting('ambient', e.target.checked ? 'on' : 'off')}
-              />
-              Ambient orbit
-            </label>
-          </>
-        )}
+        <label>
+          Label density
+          <select value={value('labels')} onChange={(e) => setting('labels', e.target.value)}>
+            <option value="selected">Key labels</option>
+            <option value="more">More labels</option>
+            <option value="none">None</option>
+          </select>
+        </label>
+        <label>
+          Line opacity
+          <input
+            type="range"
+            min="0.12"
+            max="1"
+            step="0.01"
+            value={value('opacity')}
+            onChange={(e) => setting('opacity', e.target.value)}
+          />
+        </label>
         <button onClick={() => Object.entries(defaults).forEach(([key, v]) => setting(key, v))}>
           Reset presentation
         </button>
@@ -117,16 +95,23 @@ function NetworkGraph(props: ViewProps) {
   const { settings, setting, people, data, selectedId } = props;
   const [inspection, setInspection] = useState('');
   const layerString = settings.layers ?? layers.slice(0, 3).join('|');
-  const active = useMemo(() => layers.filter((layer) => layerString.split('|').includes(layer)), [layerString]);
+  const active = useMemo(
+    () => layers.filter((layer) => layerString.split('|').includes(layer)),
+    [layerString],
+  );
   const page = Math.max(0, Math.min(Number(settings.page || 0), Math.ceil(people.length / PAGE_SIZE) - 1));
   const graph = useMemo(
     () => network(data, people, settings.focus || '', page, active),
     [data, people, settings.focus, page, active],
   );
-  const edgeKey = (edge: (typeof graph.edges)[number]) => JSON.stringify([edge.from.id, edge.to.id, edge.label]);
+  const edgeKey = (edge: (typeof graph.edges)[number]) =>
+    JSON.stringify([edge.from.id, edge.to.id, edge.label]);
   const inspected = graph.edges.find((e) => edgeKey(e) === inspection);
   function toggle(layer: Layer) {
-    setting('layers', (active.includes(layer) ? active.filter((l) => l !== layer) : [...active, layer]).join('|'));
+    setting(
+      'layers',
+      (active.includes(layer) ? active.filter((l) => l !== layer) : [...active, layer]).join('|'),
+    );
   }
   function inspectNode(node: (typeof graph.nodes)[number]) {
     if (node.person) props.selectPerson(node.id);
@@ -152,7 +137,14 @@ function NetworkGraph(props: ViewProps) {
           {graph.edges.map((e) => (
             <g key={edgeKey(e)} className="net-hit" onClick={() => setInspection(edgeKey(e))}>
               <title>{e.label}</title>
-              <line x1={e.from.x} y1={e.from.y} x2={e.to.x} y2={e.to.y} stroke="transparent" strokeWidth="10" />
+              <line
+                x1={e.from.x}
+                y1={e.from.y}
+                x2={e.to.x}
+                y2={e.to.y}
+                stroke="transparent"
+                strokeWidth="10"
+              />
               <line
                 x1={e.from.x}
                 y1={e.from.y}
@@ -185,16 +177,17 @@ function NetworkGraph(props: ViewProps) {
                 ) : (
                   <path d={`M 0 ${-r} L ${r} 0 L 0 ${r} L ${-r} 0 Z`} fill="#f5c47d" stroke="#774b24" />
                 )}
-                {settings.labels !== 'none' && (selected || (settings.labels === 'more' ? i < 16 : i < 3)) && (
-                  <text
-                    className="net-ink"
-                    x={n.x > 700 ? -r - 5 : r + 5}
-                    y="4"
-                    textAnchor={n.x > 700 ? 'end' : 'start'}
-                  >
-                    {n.label}
-                  </text>
-                )}
+                {settings.labels !== 'none' &&
+                  (selected || (settings.labels === 'more' ? i < 16 : i < 3)) && (
+                    <text
+                      className="net-ink"
+                      x={n.x > 700 ? -r - 5 : r + 5}
+                      y="4"
+                      textAnchor={n.x > 700 ? 'end' : 'start'}
+                    >
+                      {n.label}
+                    </text>
+                  )}
               </g>
             );
           })}
@@ -204,8 +197,8 @@ function NetworkGraph(props: ViewProps) {
         <b>
           {graph.count.toLocaleString()} of {people.length.toLocaleString()} people
         </b>{' '}
-        · Circles are people. Diamonds are businesses, places or skills. Lines show enabled, recorded connections
-        between marks on this page.
+        · Circles are people. Diamonds are businesses, places or skills. Lines show enabled, recorded
+        connections between marks on this page.
       </p>
       {selectedId && settings.focus !== selectedId && (
         <div>
@@ -252,17 +245,16 @@ function StarViews(props: ViewProps) {
   const basis = (settings.basis || bases[0]) as Basis;
   const layout = useMemo(() => arrange(people, data, basis), [people, data, basis]);
   const group = layout.groups.find((g) => g.id === settings.group);
-  const galaxy = props.view === 'Community galaxy';
   const page = Math.max(0, Math.min(Number(settings.page || 0), Math.ceil(people.length / PAGE_SIZE) - 1));
   // Fit the current 2D page to its own anchors. The group inspector still counts all eligible people.
   const chart = useMemo(
     () =>
-      !galaxy && people.length > PAGE_SIZE
+      people.length > PAGE_SIZE
         ? arrange(people.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE), data, basis)
         : layout,
-    [galaxy, people, page, data, basis, layout],
+    [people, page, data, basis, layout],
   );
-  const visibleStars = galaxy ? [] : chart.stars;
+  const visibleStars = chart.stars;
   const selected = layout.stars.find((star) => star.person.id === selectedId);
   const selectedPage = selected ? Math.floor(layout.stars.indexOf(selected) / PAGE_SIZE) : page;
 
@@ -275,7 +267,8 @@ function StarViews(props: ViewProps) {
   const explanation: Record<Basis, string> = {
     'Family connections':
       'A group follows connected parent/child and spouse links. Unlinked people share a display area only.',
-    'Recorded skills': 'All visible skills count. A person with several skills sits between their group anchors.',
+    'Recorded skills':
+      'All visible skills count. A person with several skills sits between their group anchors.',
     'Business sector':
       'All sectors reached through management or visible confirmed associations count once per person.',
     'Current residence': 'Groups use recorded residence labels, including custom places.',
@@ -319,107 +312,102 @@ function StarViews(props: ViewProps) {
           </select>
         </label>
       </div>
-      {galaxy ? (
-        <Galaxy stars={layout.stars} group={group?.id || ''} props={props} />
-      ) : (
-        <div className="net-stage net-night">
-          <svg role="img" aria-label="Constellation of people and group anchors" viewBox="0 0 900 450">
-            {visibleStars.flatMap((star) =>
-              star.groups.map((id) => {
-                const a = chart.anchors.get(id)!;
-                return (
-                  <line
-                    key={JSON.stringify([star.person.id, id])}
-                    x1={projectX(star.x)}
-                    y1={projectY(star.y)}
-                    x2={projectX(a.x)}
-                    y2={projectY(a.y)}
-                    stroke={id === group?.id ? '#fbdf94' : '#8aafc3'}
-                    strokeOpacity={
-                      Number(settings.opacity || defaults.opacity) * (group && group.id !== id ? 0.28 : 1)
-                    }
-                  />
-                );
-              }),
-            )}
-            {layout.groups
-              .filter((g) => visibleAnchors.has(g.id))
-              .map((g, i) => {
-                const a = chart.anchors.get(g.id)!;
-                return (
-                  <g
-                    key={g.id}
-                    className="net-hit"
-                    transform={`translate(${projectX(a.x)} ${projectY(a.y)})`}
-                    onClick={() => {
-                      setting('group', g.id);
-                      props.inspectGroup(g.label, g.members);
-                    }}
-                  >
-                    <title>
-                      {g.label} · {g.members.length} people
-                    </title>
-                    <circle r="12" fill="transparent" />
-                    <path d="M0 -6 L6 0 L0 6 L-6 0Z" stroke={layout.anchors.get(g.id)!.colour} fill="#102a3b" />
-                    {settings.labels !== 'none' &&
-                      (g.id === group?.id || (settings.labels === 'more' ? i < 8 : i < 2)) && (
-                        <text className="net-label" y="-12" textAnchor="middle">
-                          {g.label.length > 36 ? g.label.slice(0, 35) + '…' : g.label}
-                        </text>
-                      )}
-                  </g>
-                );
-              })}
-            {visibleStars.map((star, i) => {
-              const isSelected = star.person.id === selectedId;
-              const opacity = group && !star.groups.includes(group.id) ? 0.36 : 1;
-              const colour =
-                settings.colour === 'uniform'
-                  ? '#96dfe8'
-                  : star.groups.length > 1
-                    ? star.colour
-                    : layout.anchors.get(star.groups[0])!.colour;
-              const r = Number(settings.size || 1) * (isSelected ? 6 : 4.8);
+      <div className="net-stage net-night">
+        <svg role="img" aria-label="Constellation of people and group anchors" viewBox="0 0 900 450">
+          {visibleStars.flatMap((star) =>
+            star.groups.map((id) => {
+              const a = chart.anchors.get(id)!;
+              return (
+                <line
+                  key={JSON.stringify([star.person.id, id])}
+                  x1={projectX(star.x)}
+                  y1={projectY(star.y)}
+                  x2={projectX(a.x)}
+                  y2={projectY(a.y)}
+                  stroke={id === group?.id ? '#fbdf94' : '#8aafc3'}
+                  strokeOpacity={
+                    Number(settings.opacity || defaults.opacity) * (group && group.id !== id ? 0.28 : 1)
+                  }
+                />
+              );
+            }),
+          )}
+          {layout.groups
+            .filter((g) => visibleAnchors.has(g.id))
+            .map((g, i) => {
+              const a = chart.anchors.get(g.id)!;
               return (
                 <g
-                  key={star.person.id}
+                  key={g.id}
                   className="net-hit"
-                  opacity={opacity}
-                  transform={`translate(${projectX(star.x)} ${projectY(star.y)})`}
-                  onClick={() => props.selectPerson(star.person.id)}
+                  transform={`translate(${projectX(a.x)} ${projectY(a.y)})`}
+                  onClick={() => {
+                    setting('group', g.id);
+                    props.inspectGroup(g.label, g.members);
+                  }}
                 >
                   <title>
-                    {star.person.displayName} · {star.groups.map((id) => titleById.get(id)).join(', ')}
+                    {g.label} · {g.members.length} people
                   </title>
-                  <circle r="10" fill="transparent" />
-                  <circle r={r * 1.85} fill={colour} fillOpacity="0.14" />
-                  <circle r={r} fill={colour} />
-                  <circle r="1.4" fill="#fff" />
-                  {isSelected && <circle r={r + 5} fill="none" stroke="#fff" />}
-                  {settings.labels !== 'none' && (isSelected || (settings.labels === 'more' && i < 12)) && (
-                    <text className="net-label" x="10" y="4">
-                      {star.person.displayName}
-                    </text>
-                  )}
+                  <circle r="12" fill="transparent" />
+                  <path d="M0 -6 L6 0 L0 6 L-6 0Z" stroke={layout.anchors.get(g.id)!.colour} fill="#102a3b" />
+                  {settings.labels !== 'none' &&
+                    (g.id === group?.id || (settings.labels === 'more' ? i < 8 : i < 2)) && (
+                      <text className="net-label" y="-12" textAnchor="middle">
+                        {g.label.length > 36 ? g.label.slice(0, 35) + '…' : g.label}
+                      </text>
+                    )}
                 </g>
               );
             })}
-          </svg>
-        </div>
-      )}
+          {visibleStars.map((star, i) => {
+            const isSelected = star.person.id === selectedId;
+            const opacity = group && !star.groups.includes(group.id) ? 0.36 : 1;
+            const colour =
+              settings.colour === 'uniform'
+                ? '#96dfe8'
+                : star.groups.length > 1
+                  ? star.colour
+                  : layout.anchors.get(star.groups[0])!.colour;
+            const r = Number(settings.size || 1) * (isSelected ? 6 : 4.8);
+            return (
+              <g
+                key={star.person.id}
+                className="net-hit"
+                opacity={opacity}
+                transform={`translate(${projectX(star.x)} ${projectY(star.y)})`}
+                onClick={() => props.selectPerson(star.person.id)}
+              >
+                <title>
+                  {star.person.displayName} · {star.groups.map((id) => titleById.get(id)).join(', ')}
+                </title>
+                <circle r="10" fill="transparent" />
+                <circle r={r * 1.85} fill={colour} fillOpacity="0.14" />
+                <circle r={r} fill={colour} />
+                <circle r="1.4" fill="#fff" />
+                {isSelected && <circle r={r + 5} fill="none" stroke="#fff" />}
+                {settings.labels !== 'none' && (isSelected || (settings.labels === 'more' && i < 12)) && (
+                  <text className="net-label" x="10" y="4">
+                    {star.person.displayName}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+        </svg>
+      </div>
       <p className="net-caption">
         <b>
-          {(galaxy ? people.length : visibleStars.length).toLocaleString()} of {people.length.toLocaleString()}{' '}
-          people
+          {visibleStars.length.toLocaleString()} of {people.length.toLocaleString()} people
         </b>{' '}
-        · {galaxy ? 'One point per person.' : 'Dots are people. Diamonds are group anchors.'} {explanation[basis]}
+        · Dots are people. Diamonds are group anchors. {explanation[basis]}
       </p>
-      {!galaxy && selectedPage !== page && (
+      {selectedPage !== page && (
         <div>
           <button onClick={() => setting('page', String(selectedPage))}>Show selected person on chart</button>
         </div>
       )}
-      {!galaxy && <Pages count={people.length} page={page} change={(p) => setting('page', String(p))} />}
+      <Pages count={people.length} page={page} change={(p) => setting('page', String(p))} />
       <p className="net-note">
         {layout.groups.length.toLocaleString()} display groups · {totalMemberships.toLocaleString()} group
         placements including unavailable values. Positions show the chosen arrangement only.{' '}

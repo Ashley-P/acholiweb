@@ -16,8 +16,7 @@
   border-radius: 6px;
   color: #233d42;
 }
-.net-module button,
-.net-fallback button {
+.net-module button {
   padding: 6px 10px;
   border: 1px solid #bdcecb;
   background: #fff;
@@ -31,7 +30,6 @@
 }
 .net-layout-controls,
 .net-options,
-.net-camera,
 .net-pages,
 .net-memberships,
 .net-layers,
@@ -78,8 +76,7 @@
   border: 1px solid #d4dfdc;
   border-radius: 8px;
 }
-.net-layers legend,
-.net-camera > span {
+.net-layers legend {
   font-size: 12px;
   font-weight: 700;
   color: #37585b;
@@ -99,8 +96,7 @@
   display: inline-block;
   border-radius: 3px;
 }
-.net-stage,
-.net-galaxy-field {
+.net-stage {
   width: 100%;
   border-radius: 10px;
   overflow: hidden;
@@ -123,22 +119,6 @@
   background:
     radial-gradient(ellipse at 70% 20%, #254658 0, transparent 55%),
     linear-gradient(135deg, #152e3d, #102635 60%, #0d1d31);
-}
-.net-galaxy-field {
-  background:
-    radial-gradient(ellipse at 40% 60%, #47375b60, transparent 42%),
-    radial-gradient(ellipse at 58% 48%, #195a6355, transparent 50%),
-    linear-gradient(120deg, #0a1225, #12182c 60%, #17162b);
-}
-.net-galaxy-field canvas {
-  display: block;
-  width: 100%;
-  height: clamp(300px, 40vw, 475px);
-  touch-action: none;
-  cursor: grab;
-}
-.net-galaxy-field canvas:active {
-  cursor: grabbing;
 }
 .net-hit {
   cursor: pointer;
@@ -176,8 +156,7 @@
   font-size: 11px;
   color: #496262;
 }
-.net-connection,
-.net-fallback {
+.net-connection {
   padding: 12px;
   border-radius: 7px;
   background: #ecf3f0;
@@ -198,7 +177,6 @@
 .net-memberships {
   font-size: 12px;
 }
-.net-camera,
 .net-pages {
   font-size: 12px;
   gap: 8px;

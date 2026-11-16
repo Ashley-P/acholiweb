@@ -1,6 +1,6 @@
 # AcholiWeb
 
-A locally runnable community-registry prototype for stakeholder feedback. All people, businesses and contacts are synthetic. Application version **0.5.0**, Scenario baseline **1.0.0**, Population baseline **1.1.0**, SQLite schema **2**.
+A locally runnable community-registry prototype for stakeholder feedback. All people, businesses and contacts are synthetic. Application version **0.6.0**, Scenario baseline **1.0.0**, Population baseline **1.1.0**, SQLite schema **2**.
 
 ## Requirements and setup
 
@@ -53,7 +53,7 @@ To restore the active registry's versioned starting state, switch to **Alex Okel
 
 ## Visualisations
 
-Open **Visualisations** from the sidebar. Start in Comparisons, choose a view, then use Search people, Recorded place or Recorded skill to narrow the active registry. Select a mark, a group or a person to inspect its records. **Open profile** takes you to the existing profile and **Back to Visualisations** reloads the permitted data while restoring exploration. Refresh explicitly after changes made elsewhere. A registry switch clears the exploration.
+Open **Visualisations** from the sidebar. Start on the Diaspora globe. Choose Galaxy or More views in the top bar. Find a person opens a record. Filters narrows the scene by search, place or skill. Select a mark, a group or a person to inspect its records. **Open profile** takes you to the existing profile and **Back to Visualisations** reloads the permitted data while restoring exploration. Refresh explicitly after changes made elsewhere. A registry switch clears the exploration.
 
 Comparisons, World map and Family explorer fit narrow screens. The other six views use a desktop layout. Diaspora globe and Community galaxy use local WebGL rendering. World map and Community network provide alternatives if WebGL is unavailable. See [view meanings and limits](docs/visualisations.md) and [geography sources](docs/offline-geography.md).
 
@@ -68,7 +68,7 @@ npm run test:e2e
 
 `npm run check` typechecks once, runs HTTP/tooling tests, builds the client and runs browser journeys. Standalone `npm run build` also typechecks. Both test runners use at most two workers by default. HTTP tests use isolated file-backed SQLite databases, normally the compact Scenario seed; legacy/migration and Population cases retain dedicated coverage. Playwright runs Chromium **headless**. Each worker owns a server on a dynamically assigned loopback port and independent disposable registries; tests retain resets and scoped request headers. It never uses the user's databases. No visible window or HTML-report popup is launched. Each Playwright run builds a private client bundle shared by its workers. A concurrent production build or second browser run can proceed independently. Worker teardown shuts down its own server and validates cleanup; interrupted runs may leave ignored `.scratch/browser-*` directories.
 
-See [0.5.0 verification and review](docs/verification/visualisations.md) for the current release and `docs/verification/completion.md` for the original prototype. Automated checks and screenshots do not establish human usability, aesthetic acceptance, cultural representativeness or production security certification.
+See the [globe and galaxy Population trial](docs/globe-galaxy-trial.md), [0.5.0 verification and review](docs/verification/visualisations.md) and `docs/verification/completion.md` for the original prototype. Automated checks and screenshots do not establish human usability, aesthetic acceptance, cultural representativeness or production security certification.
 The 0.4.0 delivery record is `docs/verification/registry-delivery.md`; earlier
 consent verification remains in `docs/verification/consent-delivery.md`. Restart
 the backend after upgrading. The application does not restart it automatically,
