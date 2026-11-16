@@ -45,6 +45,10 @@ test('a multi-field bundle counts once and supports partial decisions without sh
   await nav.getByRole('button', { name: 'Requests', exact: true }).click();
   await expect(count).toHaveText('1');
   const bundle = page.locator('.request-card').filter({ hasText: 'Bundle journey fixture' });
+  const subjectGroup = page.locator('.consent-group').filter({ has: bundle });
+  await expect(subjectGroup.getByRole('heading', { name: 'Information about: Henry Otim', exact: true })).toBeVisible();
+  await expect(subjectGroup.getByRole('heading', { name: 'Requested by: Esther Lawino', exact: true })).toBeVisible();
+  await expect(bundle.getByText('Henry Otim', { exact: true })).toHaveCount(0);
   await bundle.locator('.request-fields > li').filter({ hasText: 'Email' }).getByRole('button', { name: 'Approve', exact: true }).click();
   await expect(bundle.locator('.request-fields > li').filter({ hasText: 'Email' })).toContainText('approved');
   await expect(count).toHaveText('1');
@@ -53,6 +57,11 @@ test('a multi-field bundle counts once and supports partial decisions without sh
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
   await page.screenshot({ path: '.scratch/captures/consent/requests-mobile.png', fullPage: true });
+  await page.getByRole('combobox', { name: 'Group access by', exact: true }).selectOption('field');
+  const phoneGroup = page.locator('.consent-group').filter({ has: page.getByRole('heading', { name: 'Phone access', exact: true }) });
+  await expect(phoneGroup.getByRole('heading', { name: 'Information about: Henry Otim', exact: true })).toBeVisible();
+  await expect(phoneGroup.getByRole('heading', { name: 'Requested by: Esther Lawino', exact: true })).toBeVisible();
+  await page.getByRole('combobox', { name: 'Group access by', exact: true }).selectOption('person');
   await bundle.locator('.request-fields > li').filter({ hasText: 'Phone' }).getByRole('button', { name: 'Deny', exact: true }).click();
   await expect(count).toHaveCount(0);
   const person = await (await request.get('/api/people/p001', { headers: { 'x-actor-id': 'a-requester' } })).json();
@@ -67,6 +76,8 @@ test('blanket revocation previews only the acting member and preserves stewarded
   await page.getByRole('combobox', { name: 'Demo identity' }).selectOption('a-steward');
   await page.getByRole('navigation').getByRole('button', { name: 'Requests', exact: true }).click();
   await page.getByRole('button', { name: 'Shared access', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Information about: Sam Ocen', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Access granted to: Esther Lawino', exact: true })).not.toHaveCount(0);
   await page.getByRole('button', { name: 'Revoke all access to my information', exact: true }).click();
   const preview = page.getByRole('dialog', { name: 'Revoke all access to my information' });
   await expect(preview).toContainText('p002');

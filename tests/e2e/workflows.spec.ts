@@ -92,7 +92,7 @@ test('separate review identities approve, revoke and deny named information requ
   await switchIdentity(page, 'a-requester');
   await navigate(page, 'Requests');
   await page.getByRole('button', { name: 'My outgoing requests', exact: true }).click();
-  await page.locator('.request-card').filter({ hasText: identityReason }).getByRole('heading').getByRole('button').click();
+  await page.locator('.consent-group').filter({ hasText: identityReason }).getByRole('heading', { level: 2 }).getByRole('button').click();
   await expect(page.getByRole('heading', { name: 'Sam Ocen', exact: true })).toBeVisible();
   await expect(page.getByText('Identity protected', { exact: true })).toHaveCount(0);
   await expect(page.locator('.contact-list').getByText('Restricted', { exact: true })).toHaveCount(2);
@@ -105,7 +105,7 @@ test('separate review identities approve, revoke and deny named information requ
   await switchIdentity(page, 'a-requester');
   await navigate(page, 'Requests');
   await page.getByRole('button', { name: 'My outgoing requests', exact: true }).click();
-  await page.locator('.request-card').filter({ hasText: identityReason }).getByRole('heading').getByRole('button').click();
+  await page.locator('.consent-group').filter({ hasText: identityReason }).getByRole('heading', { level: 2 }).getByRole('button').click();
   await expect(page.getByRole('heading', { name: 'Private minor', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Identity protected', exact: true })).toBeVisible();
   await page.screenshot({ path: '.scratch/captures/private-family.png', fullPage: true });

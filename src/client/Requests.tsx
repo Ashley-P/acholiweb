@@ -45,11 +45,12 @@ export function Requests({ actor, revision, bootstrap, changed, openPerson }: Pa
 
   function accessCards() {
     return groups(access, item => grouping === 'person' ? item.personId : item.field).map(([key, outer]) => <section className="consent-group" key={key}>
-      <h2>{grouping === 'person' ? outer[0].personLabel : `${fieldLabel(outer[0].field)} access`}</h2>
+      <h2>{grouping === 'person' ? <><span className="consent-role-label">Information about:</span><button className="inline-link" onClick={() => openPerson(outer[0].personId)}>{outer[0].personLabel}</button></> : `${fieldLabel(outer[0].field)} access`}</h2>
       {groups(outer, item => `${item.personId}:${item.requesterId}`).map(([recipientKey, recipientRows]) => <div className="consent-recipient" key={recipientKey}>
-        <h3>{grouping === 'field' && `${recipientRows[0].personLabel} · `}{recipientRows[0].requesterLabel}</h3>
+        {grouping === 'field' && <h3><span className="consent-role-label">Information about:</span><button className="inline-link" onClick={() => openPerson(recipientRows[0].personId)}>{recipientRows[0].personLabel}</button></h3>}
+        <h3><span className="consent-role-label">Requested by:</span>{recipientRows[0].requesterLabel}</h3>
         {groups(recipientRows, item => item.bundleId || item.id).map(([bundleId, bundle]) => <article className="panel request-card" key={bundleId}>
-          <h4><button className="inline-link" onClick={() => openPerson(bundle[0].personId)}>{bundle[0].personLabel}</button></h4>
+          <span className="consent-role-label">Reason given</span>
           <blockquote>{bundle[0].reason}</blockquote>
           <ul className="request-fields">{bundle.map(item => <li key={item.id}>
             <div><strong>{fieldLabel(item.field)}</strong><Badge tone={item.status === 'approved' ? 'green' : item.status === 'pending' ? 'gold' : 'muted'}>{item.status}</Badge></div>
@@ -84,10 +85,11 @@ export function Requests({ actor, revision, bootstrap, changed, openPerson }: Pa
 
   function grantGroups() {
     return groups(grants, item => grouping === 'person' ? item.personId : item.field).map(([key, group]) => <section className="panel consent-grant-group" key={key}>
-      <div className="panel-heading"><h2>{grouping === 'person' ? group[0].personLabel : `${fieldLabel(group[0].field)} access`}</h2>{group.some(item => item.canRevoke) && <button className="text-button danger-text" disabled={busy} onClick={() => preview('Revoke this group’s access', group)}>Revoke group</button>}</div>
+      <div className="panel-heading"><h2>{grouping === 'person' ? <><span className="consent-role-label">Information about:</span>{group[0].personLabel}</> : `${fieldLabel(group[0].field)} access`}</h2>{group.some(item => item.canRevoke) && <button className="text-button danger-text" disabled={busy} onClick={() => preview('Revoke this group’s access', group)}>Revoke group</button>}</div>
       {grouping === 'person' && group[0].personId !== bootstrap.actor.personId && group.some(item => item.canRevoke) && <button className="text-button danger-text person-revoke-all" disabled={busy} onClick={() => preview(`Revoke all access to ${group[0].personLabel}'s information`, (data?.grants || []).filter(item => item.personId === group[0].personId))}>Revoke all access to this person’s information</button>}
       {groups(group, item => `${item.personId}:${item.recipientId}`).map(([recipientKey, selected]) => <div className="consent-recipient" key={recipientKey}>
-        <div className="consent-recipient-heading"><h3>{grouping === 'field' && `${selected[0].personLabel} · `}{selected[0].recipientLabel}</h3>{selected.some(item => item.canRevoke) && <button className="text-button danger-text" disabled={busy} onClick={() => preview('Revoke access for this recipient', selected)}>Revoke recipient group</button>}</div>
+        {grouping === 'field' && <h3><span className="consent-role-label">Information about:</span>{selected[0].personLabel}</h3>}
+        <div className="consent-recipient-heading"><h3><span className="consent-role-label">Access granted to:</span>{selected[0].recipientLabel}</h3>{selected.some(item => item.canRevoke) && <button className="text-button danger-text" disabled={busy} onClick={() => preview('Revoke access for this recipient', selected)}>Revoke recipient group</button>}</div>
         <ul className="request-fields">{selected.map(item => <li key={item.id}><div><strong>{fieldLabel(item.field)}</strong><small>{item.source === 'proactive' ? 'Shared proactively' : 'Approved request'}</small></div>{item.canRevoke && <button className="text-button danger-text" disabled={busy} onClick={() => preview('Revoke this field', [item])}>Revoke access</button>}</li>)}</ul>
       </div>)}
     </section>);

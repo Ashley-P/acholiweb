@@ -73,3 +73,20 @@ family correction semantics, business consent/visibility with subscription off,
 and long lists/keyboard or screen-reader use. Expected outcomes are the approved
 scope, no unintended disclosure and clear recovery. No measured time-savings claim.
 Previous0.2.0 verification remains historical, not evidence for new transitions.
+
+## Follow-up — request name roles, 16 November 2026
+
+User feedback identified unlabeled subject/requester names and a third, duplicate
+subject name inside each access card. The request list now labels Information
+about and Requested by, removes that duplicate, labels the reason, and keeps
+profile navigation on the subject heading. Shared access uses Access granted to;
+alternative information-type grouping retains both explicit roles.
+
+Build/typecheck passed (5,350ms). Three affected browser journeys have passing
+evidence: bundled partial decisions/group switching, own-only revocation, and
+request approval/revocation/profile navigation. The first grouping assertion used
+an exact getByLabel selector that included nested option text; using the actual
+accessible combobox name corrected the test fixture, and the affected journey
+passed in6,731ms. Desktop1440px and mobile390px final screenshots were inspected;
+no horizontal document overflow. Backend permissions and saved data are unchanged.
+The earlier dated reverse-brief ZIP remains its original historical snapshot.
