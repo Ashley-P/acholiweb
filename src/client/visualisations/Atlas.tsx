@@ -4,7 +4,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { atlasLines, atlasPoints, atlasStyle, emptyPoints, pairKey } from './atlas-style';
 import { geographicGroups, lookup, type GeographicGroups } from './geography-model';
-import type { ViewProps } from './workspace';
+import { highlightedSuffix, type ViewProps } from './workspace';
 import './atlas.css';
 
 type Camera = [longitude: number, latitude: number, zoom: number, bearing: number, pitch: number];
@@ -90,10 +90,10 @@ setWorkerCount(1);
 setWorkerUrl(workerUrl);
 
 export function Atlas(props: ViewProps) {
-  const { settings, setting, people } = props;
+  const { settings, setting, people, highlighted } = props;
   const endpoint = settings.endpoint === 'birthplace' ? 'birthplace' : 'homeArea';
   const groups = useMemo(() => geographicGroups(people, endpoint), [people, endpoint]);
-  const points = useMemo(() => atlasPoints(groups), [groups]);
+  const points = useMemo(() => atlasPoints(groups, highlighted), [groups, highlighted]);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [tools, setTools] = useState(false);
@@ -406,7 +406,7 @@ export function Atlas(props: ViewProps) {
                 <option value="">Choose a place</option>
                 {groups.places.map((g) => (
                   <option key={g.place.label} value={g.place.label}>
-                    {g.place.label} · {g.ids.length}
+                    {g.place.label} · {g.ids.length}{highlightedSuffix(g.ids, highlighted)}
                   </option>
                 ))}
               </select>
@@ -436,7 +436,7 @@ export function Atlas(props: ViewProps) {
                 <option value="">Choose a pair</option>
                 {groups.pairs.map((p) => (
                   <option value={pairKey(p)} key={pairKey(p)}>
-                    {p.from.label} → {p.to.label} · {p.ids.length}
+                    {p.from.label} → {p.to.label} · {p.ids.length}{highlightedSuffix(p.ids, highlighted)}
                   </option>
                 ))}
               </select>
@@ -464,7 +464,7 @@ export function Atlas(props: ViewProps) {
                     props.inspectGroup(label, ids);
                   }}
                 >
-                  {label} · {ids.length}
+                  {label} · {ids.length}{highlightedSuffix(ids, highlighted)}
                 </button>
               ))}
             </div>

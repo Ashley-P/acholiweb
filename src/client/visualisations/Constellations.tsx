@@ -208,6 +208,7 @@ export function Constellations(props: ViewProps & { portal: HTMLElement | null }
             );
           })}
           {shown.map((s) => {
+            const carried = props.highlighted?.has(s.person.id);
             const shared = sharedIds.has(s.person.id),
               member = s.groups.some((id) => activeSet.has(id));
             const tint = s.groups.length > 1 ? '#ffe4ad' : anchors.get(s.groups[0])!.colour;
@@ -219,13 +220,14 @@ export function Constellations(props: ViewProps & { portal: HTMLElement | null }
                 className="constellation-star"
                 cx={x(s.x)}
                 cy={y(s.y)}
-                r={shared ? r * 1.45 : r}
-                fill={shared ? '#fff0bb' : tint}
-                opacity={active.length && !member ? 0.17 : member && !shared ? 0.56 : 0.96}
+                r={shared || carried ? r * 1.45 : r}
+                fill={carried ? '#75eeff' : shared ? '#fff0bb' : tint}
+                opacity={carried ? 1 : active.length && !member ? 0.17 : member && !shared ? 0.56 : 0.96}
                 onClick={() => props.selectPerson(s.person.id)}
               >
                 <title>
                   {s.person.displayName + ' · ' + s.groups.map((id) => byId.get(id)!.label).join(', ')}
+                  {carried && ' · Highlighted'}
                 </title>
               </circle>
             );

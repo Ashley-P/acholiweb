@@ -66,7 +66,7 @@ function buildChart(
   return { rows, denominator: entities.size, memberships };
 }
 
-function Comparisons({ data, people, settings, setting, inspectGroup, clearInspection }: ViewProps) {
+function Comparisons({ data, people, highlighted, settings, setting, inspectGroup, clearInspection }: ViewProps) {
   const links = useMemo(() => {
     const map = new Map<string, VisualBusiness[]>();
     for (const { personId, business } of visibleBusinessLinks(data)) {
@@ -121,6 +121,11 @@ function Comparisons({ data, people, settings, setting, inspectGroup, clearInspe
     [cohorts, links, businessMode, percentage],
   );
   const chart = charts.find((c) => c.dimension === active)!;
+  const contributions = useMemo(
+    () => highlighted?.size ? cohorts.map((g) =>
+      buildChart(active, g.people.filter((p) => highlighted.has(p.id)), links, businessMode)) : undefined,
+    [highlighted, cohorts, active, links, businessMode],
+  );
   const unit = active === 'Business sectors' && businessMode ? 'businesses' : 'people';
   const choices = (values: string[]) => [...new Set(values)].sort().map((v) => <option key={v}>{v}</option>);
   const [limits, setLimits] = useState<Partial<Record<Dimension, number>>>({});
@@ -218,6 +223,7 @@ function Comparisons({ data, people, settings, setting, inspectGroup, clearInspe
                   {chart.groups.map((g, i) => {
                     const bucket = g.rows.get(key),
                       n = bucket?.entities.size ?? 0;
+                    const contribution = contributions?.[i].rows.get(key)?.entities.size ?? 0;
                     const value = percentage
                       ? g.denominator
                         ? ((100 * n) / g.denominator).toFixed(1) + '%'
@@ -228,16 +234,19 @@ function Comparisons({ data, people, settings, setting, inspectGroup, clearInspe
                         key={cohorts[i].id}
                         disabled={!n}
                         aria-label={
-                          cohorts[i].name + ', ' + label + ', ' + n + ' of ' + countLabel(g.denominator, unit)
+                          cohorts[i].name + ', ' + label + ', ' + n + ' of ' + countLabel(g.denominator, unit) +
+                          (contribution ? ', ' + countLabel(contribution, unit) + ' highlighted' : '')
                         }
                         onClick={() =>
-                          inspectGroup(cohorts[i].name + ' · ' + label + ' · ' + countLabel(n, unit), [
+                          inspectGroup(cohorts[i].name + ' · ' + label, [
                             ...(bucket?.people || []),
-                          ])
+                          ], countLabel(n, unit))
                         }
                       >
                         <i className={'ink-' + i} style={{ width: chart.width(g, key) + '%' }} />
-                        <small>{value}</small>
+                        {contribution > 0 && <i className="carried-bar"
+                          style={{ width: chart.width(g, key) * contribution / n + '%' }} />}
+                        <small>{value}{contribution > 0 && ' · ' + contribution + ' highlighted'}</small>
                       </button>
                     );
                   })}

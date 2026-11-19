@@ -18,16 +18,21 @@ type Props = {
   graph: NetworkLayout;
   active: Layer[];
   selected: string;
+  highlighted?: ReadonlySet<string>;
+  carrying?: boolean;
   inspected?: NetEdge;
   resetKey: number;
   paused: boolean;
   onNode: (node: NetNode) => void;
   onEdge: (edge: NetEdge) => void;
 };
-function transform(camera: Camera, width: number, height: number) {
-  const sx = width * 0.46 * camera.zoom,
-    sy = height * 0.43 * camera.zoom;
-  return { sx, sy, ox: width * 0.5 - camera.x * sx, oy: height * 0.5 - camera.y * sy };
+function transform(camera: Camera, width: number, height: number, carrying?: boolean) {
+  const top = Math.min(height * 0.4, carrying ? 152 : 115);
+  const bottom = Math.min(height * 0.24, width < 540 ? 80 : 58);
+  const available = height - top - bottom;
+  const sx = width * 0.445 * camera.zoom,
+    sy = available * 0.48 * camera.zoom;
+  return { sx, sy, ox: width * 0.5 - camera.x * sx, oy: top + available * 0.5 - camera.y * sy, top, bottom };
 }
 
 export function NetworkCanvas(props: Props) {
@@ -37,6 +42,10 @@ export function NetworkCanvas(props: Props) {
   const current = useRef(props);
   current.current = props;
   const task = useRef(0);
+  const goal = useRef(home);
+  const selection = useRef('');
+  const previousSelection = useRef('');
+  const arrival = useRef(1);
   const hits = useRef<{ n: NetNode; x: number; y: number }[]>([]);
   const lines = useRef<{ e: NetEdge; x: number; y: number; ex: number; ey: number }[]>([]);
   const press = useRef<{ x: number; y: number; start: Camera; drag: boolean } | null>(null);
@@ -45,11 +54,24 @@ export function NetworkCanvas(props: Props) {
       { width, height } = size.current;
     const ctx = el?.getContext('2d');
     if (!el || !ctx || !width || !height) return;
-    const { graph, active, selected, inspected } = current.current;
+    const { graph, active, selected, inspected, highlighted } = current.current;
     const view = camera.current,
-      t = transform(view, width, height);
+      t = transform(view, width, height, current.current.carrying);
     ctx.setTransform(el.width / width, 0, 0, el.height / height, 0, 0);
     ctx.clearRect(0, 0, width, height);
+    const focusIsland = graph.islandIndex.get(selected);
+    for (const [i, island] of graph.islands.entries()) {
+      const x = t.ox + island.x * t.sx, y = t.oy + island.y * t.sy;
+      const rx = island.rx * t.sx, ry = island.ry * t.sy;
+      if (x + rx < 0 || x - rx > width || y + ry < 0 || y - ry > height) continue;
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = i === focusIsland ? '#e7ca7520' : '#a8c3ac0b';
+      ctx.strokeStyle = i === focusIsland ? '#e7ca756b' : '#a8c3ac38';
+      ctx.lineWidth = 0.75;
+      ctx.fill();
+      ctx.stroke();
+    }
     const selectedNode = graph.nodes.get(selected);
     const connected = new Set<string>();
     for (const e of graph.incident.get(selected) ?? [])
@@ -58,12 +80,16 @@ export function NetworkCanvas(props: Props) {
         connected.add(e.to.id);
       }
     const allowedAnchors = new Set<string>();
-    const visibleEdges = graph.edges.filter((e) => active.includes(e.layer));
     const drawnLines = lines.current;
     drawnLines.length = 0;
     const detail = view.zoom > 2 || graph.personCount < 100;
-    for (const e of visibleEdges) {
+    const paths = new Map<string, { path: Path2D; layer: Layer; alpha: number; width: number }>();
+    for (const e of graph.edges) {
+      if (!active.includes(e.layer)) continue;
       const focus = selected === e.from.id || selected === e.to.id || inspected === e;
+      // Dense optional layers stay enabled and countable at the overview.
+      // Draw their local geometry as the camera zooms or a record is inspected.
+      if (!e.to.person && !focus && !detail) continue;
       if (!e.to.person) allowedAnchors.add(e.to.id);
       const x = t.ox + e.from.x * t.sx,
         y = t.oy + e.from.y * t.sy,
@@ -71,43 +97,53 @@ export function NetworkCanvas(props: Props) {
         ey = t.oy + e.to.y * t.sy;
       if (Math.max(x, ex) < 0 || Math.min(x, ex) > width || Math.max(y, ey) < 0 || Math.min(y, ey) > height)
         continue;
-      ctx.globalAlpha = focus ? 0.99 : selectedNode ? 0.18 : detail ? 0.54 : 0.39;
-      ctx.strokeStyle = inks[e.layer];
-      ctx.lineWidth = focus ? 2.2 : detail ? 1.1 : 0.75;
-      if (e.layer === 'Past spouses') ctx.setLineDash([3, 3]);
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(ex, ey);
-      ctx.stroke();
-      if (e.layer === 'Past spouses') ctx.setLineDash([]);
+      const alpha = focus ? 0.56 + 0.43 * arrival.current : selectedNode ? 0.17 : detail ? 0.53 : 0.44;
+      const key = e.layer + (focus ? ':focus' : '');
+      let batch = paths.get(key);
+      if (!batch) {
+        batch = { path: new Path2D(), layer: e.layer, alpha, width: focus ? 2.25 : detail ? 1.05 : 0.72 };
+        paths.set(key, batch);
+      }
+      batch.path.moveTo(x, y);
+      batch.path.lineTo(ex, ey);
       if (focus || detail) drawnLines.push({ e, x, y, ex, ey });
     }
+    for (const { path, layer, alpha, width } of [...paths.values()].sort((a, b) => a.width - b.width)) {
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = inks[layer];
+      ctx.lineWidth = width;
+      ctx.setLineDash(layer === 'Past spouses' ? [3, 3] : []);
+      ctx.stroke(path);
+    }
+    ctx.setLineDash([]);
     const points = hits.current;
     points.length = 0;
     const labels: { node: NetNode; x: number; y: number; rank: number }[] = [];
     const small = graph.personCount <= 90;
     ctx.globalAlpha = 1;
     let personMarks = 0;
-    for (const n of graph.nodes.values()) {
-      if (!n.person && !allowedAnchors.has(n.id)) continue;
+    function mark(n: NetNode) {
+      if (!ctx) return;
+      if (!n.person && !allowedAnchors.has(n.id)) return;
       const x = t.ox + n.x * t.sx,
         y = t.oy + n.y * t.sy;
-      if (x < 0 || x > width || y < 0 || y > height) continue;
+      if (x < 0 || x > width || y < 0 || y > height) return;
       const isSelected = n.id === selected;
       const adjacent = connected.has(n.id);
-      const highlighted = isSelected || adjacent || n === inspected?.from || n === inspected?.to;
+      const nearby = isSelected || adjacent || n === inspected?.from || n === inspected?.to;
+      const carried = highlighted?.has(n.id);
       const r = isSelected
         ? 6
-        : highlighted
+        : nearby
           ? 4.3
           : n.person
-            ? Math.min(4.8, (small ? 3.8 : 1.7) * Math.sqrt(view.zoom))
+            ? Math.min(4.8, (small ? 3.8 : carried ? 2.15 : 1.35) * Math.sqrt(view.zoom))
             : 4;
       const colour = graph.colourIndex.get(n.id) ?? -1;
-      ctx.globalAlpha = selectedNode && !highlighted ? 0.42 : 1;
+      ctx.globalAlpha = selectedNode && !nearby && !carried ? 0.38 : 1;
       ctx.fillStyle = isSelected
         ? '#ffdf95'
-        : n.person
+        : carried ? '#75eeff' : n.person
           ? colour < 0
             ? '#8caaa0'
             : colours[colour]
@@ -131,28 +167,45 @@ export function NetworkCanvas(props: Props) {
         ctx.strokeStyle = '#ffdf95';
         ctx.stroke();
         ctx.beginPath();
-        ctx.arc(x, y, 19, 0, Math.PI * 2);
-        ctx.strokeStyle = '#edc87578';
+        ctx.arc(x, y, 12 + 13 * arrival.current, 0, Math.PI * 2);
+        ctx.strokeStyle = '#edc875';
+        ctx.globalAlpha = 0.65 - 0.42 * arrival.current;
+        ctx.stroke();
+      }
+      if (n.id === previousSelection.current && !isSelected && arrival.current < 1) {
+        ctx.globalAlpha = 0.7 * (1 - arrival.current);
+        ctx.strokeStyle = '#ffe1a0';
+        ctx.beginPath();
+        ctx.arc(x, y, 10, 0, Math.PI * 2);
         ctx.stroke();
       }
       points.push({ n, x, y });
-      if (highlighted || detail || small)
-        labels.push({ node: n, x, y, rank: isSelected ? 0 : highlighted ? 1 : n.person ? 3 : 2 });
+      if (y >= t.top - 12 && y <= height - t.bottom + 10 &&
+        (isSelected || (nearby && detail) || (view.zoom > 4 && (!selected || carried)) || small))
+        labels.push({ node: n, x, y, rank: isSelected ? 0 : nearby ? 1 : carried || !n.person ? 2 : 3 });
     }
+    const foreground: NetNode[] = [];
+    for (const n of graph.nodes.values()) {
+      if (n.id === selected || highlighted?.has(n.id) || connected.has(n.id) ||
+        n === inspected?.from || n === inspected?.to || n.id === previousSelection.current) foreground.push(n);
+      else mark(n);
+    }
+    for (const n of foreground) if (n !== selectedNode) mark(n);
+    if (selectedNode) mark(selectedNode);
     ctx.globalAlpha = 1;
     const placed: { left: number; right: number; top: number }[] = [];
     for (const { node, x, y, rank } of labels.sort((a, b) => a.rank - b.rank)) {
-      if (placed.length > 52) break;
+      if (placed.length >= (view.zoom > 4 ? 32 : 16)) break;
       ctx.font = (rank === 0 ? '600 ' : '') + (rank < 2 ? '13' : '11') + 'px system-ui';
       const w = ctx.measureText(node.label).width;
-      const left = Math.max(3, Math.min(width - w - 5, x + 9));
-      const top = Math.max(3, Math.min(height - 18, y - 15));
-      if (
-        placed.some(
-          (other) => Math.abs(other.top - top) < 15 && other.left < left + w + 6 && other.right > left - 6,
-        )
-      )
-        continue;
+      const box = [[x + 12, y - 18], [x - w - 12, y - 18], [x + 12, y + 7], [x - w - 12, y + 7]]
+        .map(([left, top]) => [Math.max(4, Math.min(width - w - 5, left)),
+          Math.max(t.top - 8, Math.min(height - t.bottom, top))])
+        .find(([left, top]) => !placed.some(
+          (other) => Math.abs(other.top - top) < 16 && other.left < left + w + 6 && other.right > left - 6,
+        ));
+      if (!box) continue;
+      const [left, top] = box;
       placed.push({ left, right: left + w, top });
       ctx.lineWidth = 4;
       ctx.strokeStyle = '#0d241f';
@@ -161,25 +214,41 @@ export function NetworkCanvas(props: Props) {
       ctx.fillText(node.label, left, top + 11);
     }
     el.dataset.personCount = String(personMarks);
+    el.dataset.highlightedCount = String(highlighted?.size ?? 0);
     el.dataset.zoom = view.zoom.toFixed(3);
+    el.dataset.cameraSettled = String(view.x === goal.current.x && view.y === goal.current.y && view.zoom === goal.current.zoom);
+    el.dataset.selectedInFrame = String(Boolean(selectedNode && points.at(-1)?.n === selectedNode));
   }
-  function travel(to: Camera, delay = 0, duration = 650) {
+  function travel(to: Camera, duration = 640, changingPerson = false) {
     cancelAnimationFrame(task.current);
+    goal.current = to;
     const from = { ...camera.current };
     if (current.current.paused || matchMedia('(prefers-reduced-motion: reduce)').matches || !duration) {
       camera.current = to;
+      arrival.current = 1;
       draw();
       return;
     }
-    const start = performance.now() + delay;
+    const start = performance.now();
+    const distance = Math.hypot(from.x - to.x, from.y - to.y);
+    const flyout = Math.min(from.zoom, to.zoom, Math.max(1, 1.8 / Math.max(0.01, distance)));
+    if (changingPerson) arrival.current = 0;
     function step(now: number) {
       const t = Math.max(0, Math.min(1, (now - start) / duration)),
         k = t * t * (3 - 2 * t);
-      camera.current = {
-        x: from.x + (to.x - from.x) * k,
-        y: from.y + (to.y - from.y) * k,
-        zoom: from.zoom + (to.zoom - from.zoom) * k,
+      const interpolatedZoom = Math.exp(Math.log(from.zoom) * (1 - k) + Math.log(to.zoom) * k);
+      const dip = Math.sin(Math.PI * k) * (1 - flyout / Math.min(from.zoom, to.zoom));
+      const zoom = interpolatedZoom * (1 - dip);
+      // Ease the destination's screen offset during zoom-in and the origin's
+      // offset during zoom-out so both can stay in frame through travel.
+      const remaining = flyout < Math.min(from.zoom, to.zoom) ? 1 - k
+        : to.zoom >= from.zoom ? (1 - k) * from.zoom / zoom : 1 - k * to.zoom / zoom;
+      camera.current = t === 1 ? to : {
+        x: to.x + (from.x - to.x) * remaining,
+        y: to.y + (from.y - to.y) * remaining,
+        zoom,
       };
+      arrival.current = changingPerson ? k : 1;
       draw();
       if (t < 1) task.current = requestAnimationFrame(step);
     }
@@ -190,9 +259,10 @@ export function NetworkCanvas(props: Props) {
     const start = camera.current,
       zoom = Math.max(1, Math.min(45, start.zoom * factor));
     const { width, height } = size.current;
+    const { sx, sy, ox, oy } = transform(home, width, height, current.current.carrying);
     const box = canvas.current!.getBoundingClientRect();
-    const dx = clientX === undefined ? 0 : (clientX - box.left - width / 2) / (width * 0.46);
-    const dy = clientY === undefined ? 0 : (clientY - box.top - height / 2) / (height * 0.43);
+    const dx = clientX === undefined ? 0 : (clientX - box.left - ox) / sx;
+    const dy = clientY === undefined ? 0 : (clientY - box.top - oy) / sy;
     travel(
       zoom === 1
         ? { ...home }
@@ -201,7 +271,6 @@ export function NetworkCanvas(props: Props) {
             y: start.y + dy * (1 / start.zoom - 1 / zoom),
             zoom,
           },
-      0,
       0,
     );
   }
@@ -231,20 +300,27 @@ export function NetworkCanvas(props: Props) {
   }, []);
   useLayoutEffect(() => {
     draw();
-  }, [props.graph, props.active, props.inspected, props.selected]);
+  }, [props.graph, props.active, props.inspected, props.selected, props.highlighted, props.carrying]);
   useLayoutEffect(() => {
     const node = props.graph.nodes.get(props.selected);
+    previousSelection.current = selection.current;
+    selection.current = props.selected;
     if (node) {
+      const previous = props.graph.nodes.get(previousSelection.current);
+      const base = Math.min(32, Math.max(2.4, Math.sqrt(props.graph.personCount) * 0.29));
+      const delta = previous ? Math.max(Math.abs(previous.x - node.x), Math.abs(previous.y - node.y)) : Infinity;
+      const framed = previous && delta > 0.001 && delta * base < 2.1 ? previous : node;
       travel(
-        { x: node.x, y: node.y, zoom: Math.min(32, Math.max(2.4, Math.sqrt(props.graph.personCount) * 0.3)) },
-        280,
-        700,
+        { x: node.x * 0.73 + framed.x * 0.27, y: node.y * 0.73 + framed.y * 0.27,
+          zoom: framed === node ? base : Math.min(base, 1.07 / delta) },
+        previous ? 720 : 920,
+        true,
       );
     } else travel({ ...home });
     return () => cancelAnimationFrame(task.current);
   }, [props.graph, props.selected, props.resetKey]);
   useEffect(() => {
-    if (props.paused) cancelAnimationFrame(task.current);
+    if (props.paused) travel(camera.current, 0);
   }, [props.paused]);
   function point(ev: PointerEvent<HTMLCanvasElement>) {
     const rect = ev.currentTarget.getBoundingClientRect();
@@ -303,8 +379,8 @@ export function NetworkCanvas(props: Props) {
             dy = p.y - op.y;
           if (!op.drag && Math.hypot(dx, dy) < 4) return;
           op.drag = true;
-          const { sx, sy } = transform(op.start, size.current.width, size.current.height);
-          travel({ x: op.start.x - dx / sx, y: op.start.y - dy / sy, zoom: op.start.zoom }, 0, 0);
+          const { sx, sy } = transform(op.start, size.current.width, size.current.height, props.carrying);
+          travel({ x: op.start.x - dx / sx, y: op.start.y - dy / sy, zoom: op.start.zoom }, 0);
         }}
         onPointerUp={up}
         onPointerCancel={() => {
@@ -324,7 +400,6 @@ export function NetworkCanvas(props: Props) {
                 y: c.y + (e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0),
               },
               0,
-              0,
             );
           else return;
           e.preventDefault();
@@ -334,8 +409,8 @@ export function NetworkCanvas(props: Props) {
         <button aria-label="Zoom out" onClick={() => zoomBy(1 / 1.65)}>
           −
         </button>
-        <button aria-label="Fit network" onClick={() => travel({ ...home })}>
-          Fit
+        <button onClick={() => travel(home)}>
+          Return to overview
         </button>
         <button aria-label="Zoom in" onClick={() => zoomBy(1.65)}>
           +

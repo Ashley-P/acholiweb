@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { APP_VERSION, type Bootstrap } from '../shared/contracts';
 import type { Inbox } from '../shared/consent-contracts';
 import type { RegistryId, RegistrySelection } from '../shared/registry-contracts';
@@ -31,6 +31,7 @@ function initialActor() {
 export function App() {
   const [actor, setActor] = useState(initialActor);
   const [revision, setRevision] = useState(0);
+  const registryChanges = useRef<BroadcastChannel>(null);
   const [section, setSection] = useState<Section>('overview');
   const [exploration, setExploration] = useState(freshExploration);
   const [fromVisuals, setFromVisuals] = useState(false);
@@ -68,6 +69,16 @@ export function App() {
   }
 
   useEffect(() => {
+    if (typeof BroadcastChannel === 'undefined') return;
+    const channel = new BroadcastChannel('acholiweb.registry-changes');
+    registryChanges.current = channel;
+    channel.onmessage = ({ data }) => {
+      if (typeof data === 'string' && data === getRegistrySelection()?.epoch) setRevision(value => value + 1);
+    };
+    return () => { registryChanges.current = null; channel.close(); };
+  }, []);
+
+  useEffect(() => {
     const abort = new AbortController();
     let polling = false;
     async function refresh() {
@@ -87,7 +98,7 @@ export function App() {
 
   useEffect(() => {
     if (resource.errorStatus === 401 && actor !== 'a-review') {
-      setExploration(previous => ({...previous, settings:{}, inspection:undefined, paused:true}));
+      setExploration(previous => ({...previous, settings:{}, inspection:undefined, carried:undefined, paused:true}));
       setRevalidate(true); setFromVisuals(false); setActor('a-review');
       try { localStorage.setItem('acholiweb.actor', 'a-review'); } catch { /* This tab can continue without persistence. */ }
     }
@@ -124,11 +135,16 @@ export function App() {
   function switchActor(next: string) {
     if (!guard()) return;
     setFromVisuals(false); setRevalidate(true);
-    setExploration(previous => ({...previous, settings:{}, inspection:undefined, paused:true}));
+    setExploration(previous => ({...previous, settings:{}, inspection:undefined, carried:undefined, paused:true}));
     setActor(next); setPersonId(undefined); setSection(current => current === 'profile' || current === 'visualisations' ? current : 'overview'); setActionError('');
     try { localStorage.setItem('acholiweb.actor', next); } catch { /* Actor remains usable for this tab. */ }
   }
-  function changed(message = 'Changes saved.') { if (currentContext()) { setRevision(value => value + 1); setNotice(message); } }
+  function changed(message = 'Changes saved.') {
+    if (!currentContext()) return;
+    setRevision(value => value + 1);
+    setNotice(message);
+    if (renderEpoch) registryChanges.current?.postMessage(renderEpoch);
+  }
   function accountCreated(next: string) {
     if (!currentContext()) return;
     setEditor(undefined); setDirty(false); setExploration(freshExploration()); setFromVisuals(false); setActor(next); setPersonId(undefined); setSection('overview');

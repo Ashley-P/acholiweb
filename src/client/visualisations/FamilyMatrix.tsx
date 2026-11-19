@@ -257,6 +257,7 @@ function FamilyExplorer(props: ViewProps) {
             </svg>
             {chart.nodes.map(({ branch, x, y }) => {
               const label = branch.person.displayName + ' ' + branch.person.id;
+              const carried = props.highlighted?.has(branch.person.id);
               const traced = active.key === branch.key || active.key.startsWith(branch.key + '/');
               return (
                 <div
@@ -265,6 +266,7 @@ function FamilyExplorer(props: ViewProps) {
                     'kin-record' +
                     (traced ? ' on-trail' : '') +
                     (branch.key === active.key ? ' active' : '') +
+                    (carried ? ' carried-person' : '') +
                     (branch.reference ? ' reference' : '')
                   }
                   data-branch={branch.key}
@@ -289,7 +291,7 @@ function FamilyExplorer(props: ViewProps) {
                       {branch.reference ? ' · Reference' : ''}
                     </span>
                     <strong>{branch.person.displayName}</strong>
-                    <small>{branch.person.id}</small>
+                    <small>{branch.person.id}{carried && ' · Highlighted'}</small>
                   </button>
                   {branch.depth > 0 && branch.available > 0 && (
                     <button

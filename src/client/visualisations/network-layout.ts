@@ -32,17 +32,56 @@ export function networkLayout(data: VisualisationSnapshot, people: VisualPerson[
     }
     components.push(component);
   }
-  // Allocate area in proportion to the size of each connected component.
-  // Consecutive components occupy successive areas of a golden-angle disc.
-  components.sort((a, b) => b.length - a.length);
-  let placed = 0;
+  // Pack disjoint island envelopes. The inner area grows with membership and
+  // the fixed gutter keeps even the smallest recorded family links distinct.
+  const singletons = components.filter((c) => c.length === 1);
+  const islands = components.filter((c) => c.length > 1)
+    .sort((a, b) => b.length - a.length || a[0].id.localeCompare(b[0].id))
+    .map((members) => ({ members, radius: Math.sqrt(members.length) * 0.84, x: 0, y: 0 }));
+  const diameter = (radius: number) => 2 * radius + 1.12;
+  const rowWidth = Math.max(
+    2.4,
+    diameter(islands[0]?.radius ?? 0),
+    Math.sqrt(1.7 * islands.reduce((sum, island) => sum + diameter(island.radius) ** 2, singletons.length * 0.45)),
+  );
+  const rows: { width: number; height: number; items: typeof islands }[] = [];
+  for (const island of islands) {
+    const side = diameter(island.radius);
+    let row = rows.find((candidate) => candidate.width + side <= rowWidth);
+    if (!row) {
+      row = { width: 0, height: side, items: [] };
+      rows.push(row);
+    }
+    island.x = row.width + side / 2;
+    row.width += side;
+    row.items.push(island);
+  }
+  let height = 0;
+  for (const row of rows) {
+    for (const island of row.items) {
+      // Small deterministic offsets soften the shelves within their reserved gutters.
+      island.y = height + row.height / 2 + Math.sin(island.x * 2.41 + height) * 0.25;
+      island.x += (rowWidth - row.width) / 2 + Math.cos(island.y * 1.19 + island.x) * 0.25;
+    }
+    height += row.height;
+  }
+  if (singletons.length) {
+    const spacingY = islands.length ? 1.42 : 0.84;
+    const columns = Math.min(singletons.length, Math.max(1, Math.floor(rowWidth / 0.9)),
+      Math.ceil(Math.sqrt(singletons.length) * 3.8));
+    const spacingX = Math.min(1.4, rowWidth / columns);
+    height += islands.length ? 1.8 : 0;
+    singletons.forEach(([node], i) => {
+      const count = Math.min(columns, singletons.length - Math.floor(i / columns) * columns);
+      node.x = rowWidth / 2 + (i % columns - (count - 1) / 2) * spacingX + Math.sin(i * turn) * 0.13;
+      node.y = height + (Math.floor(i / columns) + 0.5) * spacingY + Math.cos(i * turn) * 0.13;
+    });
+    height += Math.ceil(singletons.length / columns) * spacingY;
+  }
+  const islandIndex = new Map<string, number>();
   const colourIndex = new Map<string, number>();
-  components.forEach((component, i) => {
+  islands.forEach(({ members: component, radius, x: cx, y: cy }, i) => {
     const angle = i * turn;
-    const radius = i === 0 ? 0 : Math.sqrt((placed + component.length / 2) / people.length) * 0.87;
-    const cx = Math.cos(angle) * radius;
-    const cy = Math.sin(angle) * radius;
-    const spread = 0.7 * Math.sqrt(component.length / people.length);
     const local = new Map(
       component.map((n, j) => {
         const r = Math.sqrt((j + 0.2) / component.length);
@@ -51,7 +90,7 @@ export function networkLayout(data: VisualisationSnapshot, people: VisualPerson[
     );
     // Small neighbourhoods resolve overlapping siblings and close up family edges.
     // The large-component path remains linear in the number of memberships.
-    if (component.length <= 50 && component.length > 1) {
+    if (component.length <= 50) {
       for (let step = 0; step < 30; step++)
         for (const member of component) {
           const p = local.get(member.id)!;
@@ -72,14 +111,23 @@ export function networkLayout(data: VisualisationSnapshot, people: VisualPerson[
           }
         }
     }
+    let extent = 0.6;
+    for (const p of local.values()) extent = Math.max(extent, Math.hypot(p.x, p.y));
     for (const member of component) {
       const p = local.get(member.id)!;
-      member.x = cx + spread * p.x;
-      member.y = cy + spread * p.y;
-      colourIndex.set(member.id, component.length === 1 ? -1 : i % 6);
+      member.x = cx + (radius - 0.22) * p.x / extent;
+      member.y = cy + (radius - 0.22) * p.y / extent;
+      islandIndex.set(member.id, i);
+      colourIndex.set(member.id, i % 6);
     }
-    placed += component.length;
   });
+  const halfWidth = rowWidth / 2;
+  const halfHeight = Math.max(height / 2, halfWidth * 0.45);
+  for (const p of people) {
+    const node = nodes.get(p.id)!;
+    node.x = (node.x - halfWidth) / halfWidth;
+    node.y = (node.y - height / 2) / halfHeight;
+  }
   let ordinal = 0;
   for (const n of nodes.values()) {
     if (n.person) continue;
@@ -90,12 +138,14 @@ export function networkLayout(data: VisualisationSnapshot, people: VisualPerson[
     ordinal++;
   }
 
-  let bound = 1;
-  for (const n of nodes.values()) bound = Math.max(bound, Math.abs(n.x), Math.abs(n.y));
-  for (const n of nodes.values()) {
-    n.x /= bound;
-    n.y /= bound;
-  }
-  return { nodes, edges, incident, colourIndex, personCount: people.length };
+  return {
+    nodes, edges, incident, colourIndex, islandIndex,
+    islands: islands.map(({ x, y, radius }) => ({
+      x: (x - halfWidth) / halfWidth, y: (y - height / 2) / halfHeight,
+      rx: radius / halfWidth, ry: radius / halfHeight,
+    })),
+    isolated: singletons.length,
+    personCount: people.length,
+  };
 }
 export type NetworkLayout = ReturnType<typeof networkLayout>;

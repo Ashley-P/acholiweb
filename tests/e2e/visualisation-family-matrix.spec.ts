@@ -35,6 +35,8 @@ test('family tree expands a third recorded generation, collapses the branch and 
   await page.getByRole('button', {name:'Reset view',exact:true}).click();
   await expect.poll(()=>scroll.evaluate(el=>el.scrollLeft > 0 && el.scrollTop > 0)).toBe(true);
   const expandFather = page.getByRole('button', {name:'Expand David Ogena p012',exact:true});
+  // The branch can begin outside the scrollport. Measure from the actionable position.
+  await expandFather.scrollIntoViewIfNeeded();
   const before = await expandFather.boundingBox();
   await expandFather.click();
   const after = await page.getByRole('button',{name:'Collapse David Ogena p012',exact:true}).boundingBox();

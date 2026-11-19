@@ -40,7 +40,9 @@ function cameraSetting(raw?: string): CameraPose | null {
 export function StarAtlas(props: ViewProps) {
   const { people, data, selectedId, settings } = props;
   const basis = bases.find((b) => b === settings.basis) ?? bases[0];
-  const layout = useMemo(() => starLayout(people, data, basis), [people, data, basis]);
+  const layoutData = useMemo(() => props.groupOnly ? { ...data, people } : data,
+    [data, people, props.groupOnly]);
+  const layout = useMemo(() => starLayout(people, layoutData, basis), [people, layoutData, basis]);
   const group = layout.clusters.get(settings.group || '');
   const selected = layout.stars[layout.index.get(selectedId) ?? -1];
   const relatives = useMemo(() => {
@@ -84,7 +86,7 @@ export function StarAtlas(props: ViewProps) {
     );
   }
   function chooseGroup(id: string, targetBasis: Basis = basis) {
-    const nextLayout = targetBasis === basis ? layout : starLayout(people, data, targetBasis);
+    const nextLayout = targetBasis === basis ? layout : starLayout(people, layoutData, targetBasis);
     const next = nextLayout.clusters.get(id);
     if (targetBasis !== basis) props.setting('basis', targetBasis);
     props.setting('group', next?.id ?? '');
@@ -102,7 +104,7 @@ export function StarAtlas(props: ViewProps) {
     while ((prior = items.pop())) {
       if (prior.person && !layout.index.has(prior.person)) continue;
       if (prior.group) {
-        const oldLayout = prior.basis === basis ? layout : starLayout(people, data, prior.basis);
+        const oldLayout = prior.basis === basis ? layout : starLayout(people, layoutData, prior.basis);
         if (!oldLayout.clusters.has(prior.group)) continue;
       }
       break;
@@ -167,6 +169,7 @@ export function StarAtlas(props: ViewProps) {
     }
     previous.current = destination;
   }, [layout, basis, group?.id, selectedId, relatives, props.resetKey]);
+  useLayoutEffect(() => field.current?.setHighlight(props.highlighted), [layout, props.highlighted, unavailable]);
   useEffect(() => field.current?.setPaused(props.paused), [props.paused]);
   const groupTitle = group?.label.replace(/^Family links · /, '');
   return (

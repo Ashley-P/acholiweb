@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { geographicGroups, lookup, type GeographicGroups } from './geography-model';
 import { RegionalInset, regionBounds } from './RegionalInset';
-import type { ViewProps } from './workspace';
+import { highlightedCount, highlightedLabel, highlightedSuffix, type ViewProps } from './workspace';
 import land from './world-land.json';
 import './geography.css';
 
@@ -19,6 +19,7 @@ function WorldSheet({
   open,
   labels,
   size,
+  highlighted,
 }: {
   groups: GeographicGroups;
   region: string;
@@ -26,6 +27,7 @@ function WorldSheet({
   open: (country: string) => void;
   labels: boolean;
   size: number;
+  highlighted: ViewProps['highlighted'];
 }) {
   const countries = new Map(groups.countries.map((c) => [c.code, c]));
   const markers = groups.countries.map((c) => {
@@ -89,6 +91,7 @@ function WorldSheet({
         </text>
       ))}
       {markers.map((m) => {
+        const count = highlightedCount(m.ids, highlighted);
         // Give the highest-count labels room first; all countries are keyboard-selectable.
         const print = printed.every((p) => Math.hypot(p.x - m.x, p.y - m.y) > p.r + m.r + 2);
         if (print) printed.push(m);
@@ -98,7 +101,7 @@ function WorldSheet({
             role="button"
             tabIndex={0}
             className="geo-country-mark"
-            aria-label={'Map group ' + m.name + ', ' + peopleLabel(m.ids.length)}
+            aria-label={'Map group ' + m.name + ', ' + peopleLabel(m.ids.length) + (count ? ', ' + highlightedLabel(count) : '')}
             transform={'translate(' + m.x + ' ' + m.y + ')'}
             onClick={() => open(m.name)}
             onKeyDown={(event) => {
@@ -109,9 +112,10 @@ function WorldSheet({
             }}
           >
             <title>
-              {m.name} · {peopleLabel(m.ids.length)}
+              {m.name} · {peopleLabel(m.ids.length)}{count > 0 && ' · ' + highlightedLabel(count)}
             </title>
             <circle r={m.r} />
+            {count > 0 && <circle className="geo-carried-share" r={m.r * Math.sqrt(count / m.ids.length)} />}
             {print && countryLabel(m)}
             {labels && print && !region && (
               <text y=".2" textAnchor="middle" dominantBaseline="central" fontSize={m.r * 0.82}>
@@ -137,7 +141,7 @@ function WorldSheet({
 }
 
 export function Geography(props: ViewProps) {
-  const { people, settings, setting, inspectGroup, clearInspection } = props;
+  const { people, highlighted, settings, setting, inspectGroup, clearInspection } = props;
   const groups = useMemo(() => geographicGroups(people, 'homeArea'), [people]);
   const region =
     settings.country === 'Northern Uganda'
@@ -190,7 +194,7 @@ export function Geography(props: ViewProps) {
             <option value="">World extent</option>
             {groups.countries.map((c) => (
               <option key={c.code} value={c.name}>
-                {c.name} · {number(c.ids.length)}
+                {c.name} · {number(c.ids.length)}{highlightedSuffix(c.ids, highlighted)}
               </option>
             ))}
           </select>
@@ -209,6 +213,7 @@ export function Geography(props: ViewProps) {
             open={open}
             labels={settings.labels !== 'off'}
             size={Number(settings.markerSize || 1)}
+            highlighted={highlighted}
           />
           {region && <figcaption>World extent · {region}</figcaption>}
         </figure>
@@ -220,6 +225,7 @@ export function Geography(props: ViewProps) {
               places={local}
               selected={selected}
               select={inspect}
+              highlighted={highlighted}
             />
             <figcaption>
               <label>
@@ -231,7 +237,7 @@ export function Geography(props: ViewProps) {
                   )}
                   {local.map((p) => (
                     <option key={p.place.label} value={p.place.label}>
-                      {p.place.label} · {peopleLabel(p.ids.length)}
+                      {p.place.label} · {peopleLabel(p.ids.length)}{highlightedSuffix(p.ids, highlighted)}
                     </option>
                   ))}
                 </select>
@@ -246,13 +252,13 @@ export function Geography(props: ViewProps) {
             disabled={!groups.unmapped.length}
             onClick={() => inspectGroup('Unmapped residences', groups.unmapped)}
           >
-            Unmapped · {groups.unmapped.length}
+            Unmapped · {groups.unmapped.length}{highlightedSuffix(groups.unmapped, highlighted)}
           </button>
           <button
             disabled={!groups.unavailable.length}
             onClick={() => inspectGroup('Residence unavailable', groups.unavailable)}
           >
-            Unavailable · {groups.unavailable.length}
+            Unavailable · {groups.unavailable.length}{highlightedSuffix(groups.unavailable, highlighted)}
           </button>
         </div>
         <details className="geo-options">

@@ -80,7 +80,7 @@ function matrixIndex(data: VisualisationSnapshot) {
   };
 }
 
-export function RelationshipMatrix({ people, data, selectedId, selectPerson, settings, setting }: ViewProps) {
+export function RelationshipMatrix({ people, data, selectedId, selectPerson, settings, setting, highlighted }: ViewProps) {
   const cell = useMemo(() => matrixIndex(data), [data]);
   const meaning = (settings.meaning ?? 'family') as Meaning;
   const focus = people.find((p) => p.id === selectedId);
@@ -164,9 +164,10 @@ export function RelationshipMatrix({ people, data, selectedId, selectPerson, set
               <tr>
                 <th scope="col">Person</th>
                 {group.map((p) => (
-                  <th key={p.id} scope="col" className={currentCol === p.id ? 'crosshair' : ''}>
+                  <th key={p.id} scope="col" className={currentCol === p.id ? 'crosshair' : ''}
+                    data-carried={highlighted?.has(p.id) || undefined}>
                     <span>{p.displayName}</span>
-                    <small>{p.id}</small>
+                    <small>{p.id}{highlighted?.has(p.id) && ' · Highlighted'}</small>
                   </th>
                 ))}
               </tr>
@@ -174,10 +175,11 @@ export function RelationshipMatrix({ people, data, selectedId, selectPerson, set
             <tbody>
               {group.map((a) => (
                 <tr key={a.id}>
-                  <th scope="row" className={currentRow === a.id ? 'crosshair' : ''}>
+                  <th scope="row" className={currentRow === a.id ? 'crosshair' : ''}
+                    data-carried={highlighted?.has(a.id) || undefined}>
                     <button onClick={() => selectPerson(a.id)}>
                       {a.displayName}
-                      <small>{a.id}</small>
+                      <small>{a.id}{highlighted?.has(a.id) && ' · Highlighted'}</small>
                     </button>
                   </th>
                   {group.map((b) => {

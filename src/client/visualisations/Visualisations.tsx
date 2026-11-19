@@ -2,7 +2,8 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type Dispatch, ty
 import { useResource } from '../api';
 import { Avatar, State } from '../ui';
 import type { VisualPerson, VisualisationSnapshot } from '../../shared/visualisation-contracts';
-import { emptyFilters, matches, places, views, type Exploration, type ViewProps } from './workspace';
+import { emptyFilters, matches, places, revalidateGroup, responsiveViews, views, type Exploration, type ViewProps } from './workspace';
+import { CarriedStatus, ExploreGroup, type Carry } from './GroupControls';
 import { AnalyticalView } from './AnalyticalView';
 import { SceneWorkspace } from './SceneWorkspace';
 import './visualisations.css';
@@ -22,12 +23,11 @@ type Props = {
   revalidate: boolean;
   validated: () => void;
 };
-const responsive = ['Comparisons', 'World map', 'Family explorer'];
 const distinct = (values: string[]) => [...new Set(values)].sort((a, b) => a.localeCompare(b));
 
 export function Visualisations(props: Props) {
   const [refresh, setRefresh] = useState(0);
-  const result = useResource<VisualisationSnapshot>(props.actor, '/visualisations', props.revision + refresh);
+  const result = useResource<VisualisationSnapshot>(props.actor, '/visualisations', props.revision + refresh, true, false);
   return (
     <State loading={result.loading} error={result.error}>
       {result.data && <Explorer {...props} data={result.data} refresh={() => setRefresh((r) => r + 1)} />}
@@ -97,7 +97,9 @@ function Explorer({
 }: Props & { data: VisualisationSnapshot; refresh: () => void }) {
   const detailPanel = useRef<HTMLElement>(null);
   const groupPanel = useRef<HTMLElement>(null);
+  const narrowHeading = useRef<HTMLHeadingElement>(null);
   const group = x.inspection?.projectionId === data.projectionId ? x.inspection : undefined;
+  const carried = useMemo(() => x.carried && revalidateGroup(x.carried, data), [x.carried, data]);
   const [resetKey, setResetKey] = useState(0);
   const [narrow, setNarrow] = useState(() => matchMedia('(max-width: 760px)').matches);
   const loaded = useMemo(() => new Date().toLocaleTimeString(), [data]);
@@ -115,7 +117,15 @@ function Explorer({
       filters.search = '';
     return filters;
   }, [x.filters, data, allPlaces, allSkills, revalidate]);
-  const people = useMemo(() => data.people.filter((p) => matches(p, filters)), [data, filters]);
+  const filtered = useMemo(() => data.people.filter((p) => matches(p, filters)), [data, filters]);
+  const carriedMembers = useMemo(
+    () => carried ? filtered.filter((p) => carried.ids.has(p.id)) : [], [carried, filtered],
+  );
+  const people = carried?.mode === 'only' ? carriedMembers : filtered;
+  const highlighted = useMemo(
+    () => carried?.mode === 'highlight' ? new Set(carriedMembers.map((p) => p.id)) : undefined,
+    [carried?.mode, carriedMembers],
+  );
   const groupMembers = useMemo(() => group ? people.filter(p => group.ids.has(p.id)) : [], [group, people]);
   const person = people.find((p) => p.id === x.selectedId);
   useEffect(() => {
@@ -124,8 +134,14 @@ function Explorer({
     if (revalidate) validated();
   }, [filters, x.filters, x.selectedId, person, update, revalidate, validated]);
   useEffect(() => {
-    if (x.inspection && !group) update(s => ({...s, inspection: undefined}));
-  }, [x.inspection, group, update]);
+    if ((x.inspection && !group) || x.carried !== carried) {
+      update(s => ({
+        ...s,
+        inspection: s.inspection === x.inspection ? group : s.inspection,
+        carried: s.carried === x.carried ? carried : s.carried,
+      }));
+    }
+  }, [x.inspection, x.carried, group, carried, update]);
   useEffect(() => {
     const mq = matchMedia('(max-width: 760px)');
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -151,10 +167,33 @@ function Explorer({
     update((s) => ({ ...s, selectedId: id, inspection: !orbital && s.inspection?.ids.has(id) ? s.inspection : undefined }));
     requestAnimationFrame(() => detailPanel.current?.focus());
   }
+  const carry: Carry = (view, mode) => {
+    if (!group || !groupMembers.length) return;
+    const anonymousIds = new Set(data.people.filter(p => p.identityHidden && group.ids.has(p.id)).map(p => p.id));
+    update(s => ({
+      ...s, view, inspection: undefined, selectedId: '',
+      carried: { title: group.title, ids: group.ids, projectionId: group.projectionId, mode, anonymousIds,
+        lostMembers: group.ids === carried?.ids ? carried.lostMembers : undefined },
+    }));
+    if (narrow) requestAnimationFrame(() => narrowHeading.current?.focus());
+  };
+  function inspectCarried() {
+    if (!carried) return;
+    const { title, ids, projectionId } = carried;
+    update(s => ({ ...s, selectedId: '', inspection: { title, ids, projectionId } }));
+    requestAnimationFrame(() => groupPanel.current?.focus());
+  }
+  const carriedStatus = carried && <CarriedStatus group={carried} count={carriedMembers.length}
+    inspect={inspectCarried} clear={() => update(s => ({
+      ...s, carried: undefined, inspection: s.inspection?.ids === carried.ids ? undefined : s.inspection,
+    }))} />;
   const settings = x.settings[x.view] || {};
   const scene: ViewProps = {
     data,
     people,
+    highlighted,
+    groupOnly: carried?.mode === 'only',
+    carrying: Boolean(carried),
     view: x.view,
     selectedId: person?.id || '',
     selectPerson,
@@ -168,19 +207,24 @@ function Explorer({
     settings,
     paused: x.paused,
     resetKey,
-    inspectGroup: (title, ids) => {
-      const inspection = {title, ids: new Set(ids), projectionId: data.projectionId};
+    inspectGroup: (title, ids, detail) => {
+      const contributors = new Set(ids);
+      const inspection = {
+        title, detail, ids: new Set(people.filter((p) => contributors.has(p.id)).map((p) => p.id)),
+        projectionId: data.projectionId,
+      };
       requestAnimationFrame(() => groupPanel.current?.focus());
       update((s) => ({ ...s, inspection, selectedId: '' }));
     },
     setting: (key, value) =>
       update((s) => ({ ...s, inspection: orbital ? s.inspection : undefined, settings: { ...s.settings, [s.view]: { ...s.settings[s.view], [key]: value } } })),
   };
-  const unavailable = narrow && !responsive.includes(x.view);
+  const unavailable = narrow && !responsiveViews.includes(x.view);
   const setFilter = (key: keyof typeof filters, value: string) =>
     update((s) => ({ ...s, inspection: undefined, filters: { ...s.filters, [key]: value } }));
   if (!narrow) {
-    return <SceneWorkspace scene={scene} group={group} groupMembers={groupMembers} person={person}
+    return <SceneWorkspace scene={scene} group={group} groupMembers={groupMembers} person={person} carry={carry}
+      carriedStatus={carriedStatus}
       backToGroup={() => update(s => ({...s, selectedId:''}))}
       openPerson={openPerson} filters={filters} setFilter={setFilter} places={allPlaces} skills={allSkills}
       loaded={loaded} refresh={refresh}
@@ -198,7 +242,7 @@ function Explorer({
       <div className="page-heading">
         <div>
           <span className="eyebrow">Visualisations</span>
-          <h1>{x.view}</h1>
+          <h1 ref={narrowHeading} tabIndex={-1}>{x.view}</h1>
         </div>
         <div className="vis-load">
           <small>Loaded {loaded}</small>
@@ -214,6 +258,7 @@ function Explorer({
           </button>
         ))}
       </div>
+      {carriedStatus}
       {unavailable ? (
         <div className="panel">
           <h2>Desktop required</h2>
@@ -289,12 +334,13 @@ function Explorer({
           {group && (
             <aside ref={groupPanel} tabIndex={-1} className="vis-group">
               <div className="vis-tools">
-                <h3>{group.title}</h3>
+                <h3>{group.title}{group.detail && ' · ' + group.detail}</h3>
                 <button aria-label="Close group" onClick={() => update(s => ({...s,inspection:undefined}))}>
                   ×
                 </button>
               </div>
               <p>{groupMembers.length} eligible people</p>
+              <ExploreGroup key={group.title} view={x.view} carry={carry} narrow empty={!groupMembers.length} />
               <Members people={groupMembers} select={selectPerson} />
             </aside>
           )}

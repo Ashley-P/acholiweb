@@ -261,3 +261,62 @@
     grid-template-columns: 1fr 1.3fr;
   }
 }
+
+.explore-group {
+  margin-block: 8px 16px;
+  padding: 8px 10px;
+  border: 1px solid #698783;
+  border-radius: 8px;
+}
+.explore-group summary { cursor: pointer; font-weight: 600; }
+.explore-group label { display: grid; gap: 4px; margin-block: 9px; font-size: 12px; }
+.explore-group select { max-width: 100%; color: #132a2c; }
+.visualisations .explore-group button {
+  display: block;
+  margin-top: 6px;
+  border: 1px solid #688c8b;
+  border-radius: 5px;
+  padding: 6px 8px;
+}
+.carried-status { margin: 7px 0; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.scene-heading .carried-status { flex-wrap: nowrap; position: relative; width: fit-content; max-width: 100%; }
+.scene-heading:has(.carried-status) { max-width: calc(100% - 36px); }
+.visualisations .carried-status button {
+  color: #e7fcff;
+  background: #173940;
+  text-shadow: none;
+  border: 1px solid #538b92;
+  border-radius: 6px;
+  margin: 0;
+  max-width: 100%;
+  padding: 4px 8px;
+}
+.visualisations .carried-status button:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.visualisations .carried-status button:last-of-type { flex-shrink: 0; }
+.carried-status strong { color: #a1f0f8; }
+.visualisations .carried-status button span {
+  color: inherit;
+  letter-spacing: normal;
+  margin-inline-start: 4px;
+  padding-inline-start: 6px;
+  border-inline-start: 1px solid #538b92;
+}
+.carried-status small:empty { display: none; }
+.scene-heading .carried-status small:not(:empty) {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 0;
+  color: #e8f6f5;
+  background: #173940;
+  text-shadow: none;
+  padding: 2px 6px;
+  border-radius: 4px;
+  width: max-content;
+  max-width: 100%;
+  font-size: 10px;
+}
+.scene-seven .scene-bay:has(.carried-status) .seven-content { inset-block-start: 128px; }

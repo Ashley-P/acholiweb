@@ -2,6 +2,7 @@ import { type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { VisualPerson } from '../../shared/visualisation-contracts';
 import { emptyFilters, matches, views, type Exploration, type Filters, type ViewProps } from './workspace';
+import { ExploreGroup, type Carry } from './GroupControls';
 import './scene-workspace.css';
 
 type Panel = 'views' | 'filters' | 'find';
@@ -11,6 +12,8 @@ type Props = {
   backToGroup: () => void;
   group: Exploration['inspection'];
   groupMembers: VisualPerson[];
+  carry: Carry;
+  carriedStatus: ReactNode;
   person?: VisualPerson;
   openPerson: (id: string) => void;
   filters: Filters;
@@ -24,7 +27,9 @@ type Props = {
   reset: () => void;
 };
 
-function PersonList({ people, choose }: { people: VisualPerson[]; choose: (p: VisualPerson) => void }) {
+function PersonList({ people, choose, highlighted }: {
+  people: VisualPerson[]; choose: (p: VisualPerson) => void; highlighted?: ReadonlySet<string>;
+}) {
   const [offset, setOffset] = useState(0);
   const start = Math.min(offset, Math.max(0, Math.floor((people.length - 1) / 12) * 12));
   return (
@@ -32,7 +37,7 @@ function PersonList({ people, choose }: { people: VisualPerson[]; choose: (p: Vi
       {people.slice(start, start + 12).map((p) => (
         <button key={p.id} aria-label={'Inspect ' + p.displayName + ' ' + p.id} onClick={() => choose(p)}>
           <span>{p.displayName}</span>
-          <small>{p.id} ↗</small>
+          <small>{p.id}{highlighted?.has(p.id) ? ' · Highlighted' : ' ↗'}</small>
         </button>
       ))}
       {people.length > 12 && <div className="scene-paging">
@@ -52,10 +57,12 @@ export function SceneWorkspace(props: Props) {
   const nav = useRef<HTMLDivElement>(null);
   const finder = useRef<HTMLInputElement>(null);
   const inspector = useRef<HTMLElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const activeFilters = (Object.keys(filters) as (keyof Filters)[]).filter((key) => !!filters[key]);
   const destination = document.getElementById('scene-navigation');
   const globe = scene.view === 'Diaspora globe';
   const galaxy = scene.view === 'Community galaxy';
+  const network = scene.view === 'Community network';
   useEffect(() => {
     if (!panel) return;
     function outside(e: PointerEvent) {
@@ -78,6 +85,12 @@ export function SceneWorkspace(props: Props) {
   useEffect(() => {
     if (person || group) inspector.current?.focus({ preventScroll: true });
   }, [person?.id, group]);
+  function carry(view: ViewProps['view'], mode: Parameters<Carry>[1]) {
+    setPanel(undefined);
+    setQuery('');
+    props.carry(view, mode);
+    requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
+  }
   function go(view: ViewProps['view']) {
     setPanel(undefined);
     setQuery('');
@@ -144,6 +157,7 @@ export function SceneWorkspace(props: Props) {
             <PersonList
               key={query}
               people={scene.people.filter((p) => matches(p, { ...emptyFilters, search: query }))}
+              highlighted={scene.highlighted}
               choose={choose}
             />
           )}
@@ -185,7 +199,7 @@ export function SceneWorkspace(props: Props) {
       {destination ? createPortal(toolbar, destination) : toolbar}
       <div className="scene-bay">
         <div className="scene-heading">
-          <h1>{scene.view}</h1>
+          <h1 ref={heading} tabIndex={-1}>{scene.view}</h1>
           <span>{scene.people.length.toLocaleString()} eligible people</span>
           <small className="scene-disclosure">Synthetic data</small>
           {activeFilters.map((key) => (
@@ -197,6 +211,7 @@ export function SceneWorkspace(props: Props) {
               {filters[key]} ×
             </button>
           ))}
+          {props.carriedStatus}
         </div>
         <div className="scene-actions">
           {(globe || galaxy || scene.view === 'Community network' || scene.view === 'Constellations') && <button aria-pressed={scene.paused} onClick={props.toggleMotion}>
@@ -211,7 +226,7 @@ export function SceneWorkspace(props: Props) {
             </p>
           }
         >
-          {globe || galaxy ? props.children : <div className="seven-content">{props.children}</div>}
+          {globe || galaxy || network ? props.children : <div className="seven-content">{props.children}</div>}
         </Suspense>
       </div>
       {(person || group) && (
@@ -265,8 +280,9 @@ export function SceneWorkspace(props: Props) {
           ) : (
             group && (
               <>
-                <h2>{group.title}</h2>
+                <h2>{group.title}{group.detail && ' · ' + group.detail}</h2>
                 <p>{props.groupMembers.length} eligible people</p>
+                <ExploreGroup key={group.title} view={scene.view} carry={carry} empty={!props.groupMembers.length} />
                 <PersonList key={group.title} people={props.groupMembers} choose={choose} />
               </>
             )

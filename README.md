@@ -1,6 +1,6 @@
 # AcholiWeb
 
-A locally runnable community-registry prototype for stakeholder feedback. All people, businesses and contacts are synthetic. Application version **0.7.0**, Scenario baseline **1.0.0**, Population baseline **1.1.0**, SQLite schema **2**.
+A locally runnable community-registry prototype for stakeholder feedback. All people, businesses and contacts are synthetic. Application version **0.8.0**, Scenario baseline **1.0.0**, Population baseline **1.1.0**, SQLite schema **2**.
 
 ## Requirements and setup
 

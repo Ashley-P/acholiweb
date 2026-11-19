@@ -59,23 +59,25 @@ function glowTexture() {
 // A single draw call for the person layer. The soft corona belongs to each point.
 const vertexShader = `
 attribute float emphasis;
-varying vec3 tint; varying float strength;
+attribute float carried;
+varying vec3 tint; varying float strength; varying float highlight;
 uniform float size;
 void main(){
   vec4 p = modelViewMatrix * vec4(position,1.0);
-  tint=color; strength=emphasis;
+  tint=color; strength=emphasis; highlight=carried;
   gl_Position=projectionMatrix*p;
-  gl_PointSize=clamp(size*(0.8+0.2*emphasis)/max(0.09,-p.z),4.,72.);
+  gl_PointSize=clamp(size*(0.8+0.2*emphasis+0.38*carried)/max(0.09,-p.z),4.,72.);
 }`;
 const fragmentShader = `
-varying vec3 tint; varying float strength;
+varying vec3 tint; varying float strength; varying float highlight;
 void main(){
   float r=length(gl_PointCoord*2.-1.);
   if(r>=1.)discard;
   float core=exp(-58.*r*r);
   float halo=exp(-5.*r*r)*(1.-r);
   vec3 light=tint*(0.82*halo+core)+vec3(1.,0.95,0.83)*core*0.8;
-  gl_FragColor=vec4(light*strength,1.-smoothstep(0.,1.,r));
+  vec3 cyan=vec3(0.16,0.84,1.)*(1.2*halo+1.7*core);
+  gl_FragColor=vec4(mix(light*strength,cyan,highlight),1.-smoothstep(0.,1.,r));
   #include <colorspace_fragment>
 }`;
 
@@ -383,6 +385,13 @@ export class StarField {
     this.line.geometry.setAttribute('position', new Float32BufferAttribute(edges.length * 3, 3));
     this.line.frustumCulled = false;
     this.updateMarks();
+    this.invalidate();
+  }
+  setHighlight(ids?: ReadonlySet<string>) {
+    if (!this.layout) return;
+    this.geometry.setAttribute('carried', new Float32BufferAttribute(
+      this.layout.stars.map((star) => Number(ids?.has(star.person.id) ?? false)), 1,
+    ));
     this.invalidate();
   }
   private updateMarks() {

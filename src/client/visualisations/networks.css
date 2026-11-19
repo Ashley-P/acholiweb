@@ -12,7 +12,8 @@
   isolation: isolate;
 }
 .network-plane {
-  background: radial-gradient(ellipse at 48% 42%, #203d33 0%, #142c25 48%, #0b211c 100%);
+  background: radial-gradient(ellipse at 50% 44%, #193b31 0%, #122d25 62%, #0c231e 100%);
+  container-type: inline-size;
 }
 .scene-community-network .scene-bay {
   background: #0f261f;
@@ -23,24 +24,13 @@
 .network-plane canvas {
   position: absolute;
   width: 100%;
-  height: calc(100% - 48px);
+  height: 100%;
   top: 0;
   touch-action: none;
   cursor: grab;
-  animation: network-arrive 0.64s ease-out both;
 }
 .network-plane canvas:active {
   cursor: grabbing;
-}
-@keyframes network-arrive {
-  from {
-    opacity: 0.5;
-    transform: scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
 }
 .network-meta,
 .network-zoom,
@@ -55,7 +45,7 @@
 .network-meta {
   position: absolute;
   left: clamp(16px, 2.3vw, 38px);
-  top: 4px;
+  top: 83px;
   pointer-events: none;
   color: #c2d6c9;
   font-size: 11px;
@@ -378,4 +368,11 @@
 .constellation-rays.faint {
   opacity: 0.085;
   stroke-width: 0.7;
+}
+
+.network-meta { flex-wrap: wrap; right: 18px; row-gap: 1px; }
+.scene-bay:has(.carried-status) .network-meta { top: 126px; }
+.network-zoom button:nth-child(2) { border-color: #8aa695; }
+@container (max-width: 539px) {
+  .network-tools { bottom: 53px; max-width: calc(100% - 34px); }
 }

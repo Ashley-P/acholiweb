@@ -522,3 +522,15 @@
 .flow-end.traced text {
   font-weight: 750;
 }
+
+.comparison-pair button { position: relative; }
+.comparison-pair button .carried-bar {
+  position: absolute;
+  left: 0;
+  height: 4px;
+  background: #51e7f5;
+  outline: 1px solid #075863;
+}
+.comparison-pair button:has(.carried-bar) small { white-space: normal; }
+.carried-ribbon { fill: #79e6eb; stroke: #23616c; stroke-width: 0.35px; }
+.pair-matrix th[data-carried] small { color: #00687b; font-weight: 700; }

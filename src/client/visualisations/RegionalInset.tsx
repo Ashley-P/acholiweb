@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FeatureCollection, Geometry, Position } from 'geojson';
 import type { PlaceGroup } from './geography-model';
+import { highlightedCount, highlightedLabel } from './workspace';
 
 type Bounds = [west: number, south: number, east: number, north: number];
 const acholi: Bounds = [31.44, 2.12, 33.88, 3.92];
@@ -83,12 +84,14 @@ export function RegionalInset({
   places,
   selected,
   select,
+  highlighted,
 }: {
   region: string;
   bounds: Bounds;
   places: PlaceGroup[];
   selected: string;
   select: (name: string) => void;
+  highlighted?: ReadonlySet<string>;
 }) {
   const [data, setData] = useState<Layers>();
   const [error, setError] = useState(false);
@@ -240,13 +243,16 @@ export function RegionalInset({
             </g>
           );
         })}
-      {labelled.map(({ place, ids, x, y, left, top, short, show }) => (
+      {labelled.map(({ place, ids, x, y, left, top, short, show }) => {
+        const count = highlightedCount(ids, highlighted);
+        const radius = selected === place.label ? 9 : 5;
+        return (
         <g
           key={place.label}
           className={'geo-regional-mark' + (selected === place.label ? ' chosen' : '')}
           role="button"
           tabIndex={0}
-          aria-label={'Map group ' + place.label + ', ' + ids.length + ' people'}
+          aria-label={'Map group ' + place.label + ', ' + ids.length + ' people' + (count ? ', ' + highlightedLabel(count) : '')}
           onClick={() => select(place.label)}
           onKeyDown={(event) => {
             if (event.key === 'Enter' || event.key === ' ') {
@@ -256,9 +262,10 @@ export function RegionalInset({
           }}
         >
           <title>
-            {place.label} · {ids.length} people
+            {place.label} · {ids.length} people{count > 0 && ' · ' + highlightedLabel(count)}
           </title>
-          <circle cx={x} cy={y} r={selected === place.label ? 9 : 5} />
+          <circle cx={x} cy={y} r={radius} />
+          {count > 0 && <circle className="geo-carried-share" cx={x} cy={y} r={radius * Math.sqrt(count / ids.length)} />}
           {show && (
             <>
               <path d={'M' + x + ',' + y + 'L' + (left + 2) + ',' + (top + 2)} />
@@ -268,7 +275,8 @@ export function RegionalInset({
             </>
           )}
         </g>
-      ))}
+        );
+      })}
     </svg>
   );
 }

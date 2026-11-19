@@ -58,6 +58,8 @@ function NetworkGraph(props: ViewProps & { portal: HTMLElement | null }) {
       <NetworkCanvas
         graph={graph}
         selected={selectedId}
+        highlighted={props.highlighted}
+        carrying={props.carrying}
         active={active}
         inspected={inspected}
         onNode={open}
@@ -67,9 +69,9 @@ function NetworkGraph(props: ViewProps & { portal: HTMLElement | null }) {
       />
       <div className="network-meta">
         <span className="network-legend-dot" />
-        {people.length.toLocaleString()} people
+        {graph.islands.length.toLocaleString()} family islands
         <span className="network-keyline" />
-        {eligibleEdges.length.toLocaleString()} connections
+        {graph.isolated.toLocaleString()} without visible family links
       </div>
       <div className="network-tools">
         <button aria-expanded={controls} onClick={() => setControls(!controls)}>
@@ -78,6 +80,7 @@ function NetworkGraph(props: ViewProps & { portal: HTMLElement | null }) {
         {controls && (
           <fieldset className="network-menu">
             <legend className="sr-only">Connection layers</legend>
+            <small>{eligibleEdges.length.toLocaleString()} enabled connections</small>
             {layers.map((l) => (
               <label key={l}>
                 <input type="checkbox" checked={active.includes(l)} onChange={() => toggle(l)} />
@@ -120,7 +123,7 @@ function NetworkGraph(props: ViewProps & { portal: HTMLElement | null }) {
           <button onClick={() => open(inspected.to)}>Inspect {inspected.to.label}</button>
         </section>
       )}
-      {!people.length && <p className="network-empty">No people match these filters.</p>}
+      {!people.length && <p className="network-empty">No eligible people to display.</p>}
       {portal &&
         createPortal(
           <div className="network-follow">

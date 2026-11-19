@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ViewProps } from './workspace';
+import { highlightedCount, highlightedLabel, type ViewProps } from './workspace';
 import './analytical-scenes.css';
 
 type Pair = { from: string; to: string; ids: string[]; key: string };
@@ -37,6 +37,7 @@ const endpointKey = (side: string, name: string) => JSON.stringify([side, name])
 export function ConnectionsFlow({
   data,
   people,
+  highlighted,
   settings,
   setting,
   inspectGroup,
@@ -99,9 +100,10 @@ export function ConnectionsFlow({
     leftY.set(pair.from, a + h);
     rightY.set(pair.to, b + h);
     const c = (x1 + x2) / 2;
-    const d = `M ${x1} ${a} C ${c} ${a} ${c} ${b} ${x2} ${b}
-      v ${h} C ${c} ${b + h} ${c} ${a + h} ${x1} ${a + h} Z`;
-    return { pair, d };
+    const ribbon = (depth: number) => `M ${x1} ${a} C ${c} ${a} ${c} ${b} ${x2} ${b}
+      v ${depth} C ${c} ${b + depth} ${c} ${a + depth} ${x1} ${a + depth} Z`;
+    const count = highlightedCount(pair.ids, highlighted);
+    return { pair, d: ribbon(h), contribution: count ? ribbon(count * scale) : '', count };
   });
   const trace = settings.trace || '';
   const chosen = pairs.find((p) => p.key === settings.ribbon);
@@ -120,17 +122,12 @@ export function ConnectionsFlow({
   function inspect(pair: Pair) {
     setting('ribbon', pair.key);
     inspectGroup(
-      pair.from +
-        ' → ' +
-        pair.to +
-        ' · ' +
-        pair.ids.length +
-        ' ' +
-        (pair.ids.length === 1 ? 'person' : 'people'),
+      pair.from + ' → ' + pair.to,
       pair.ids,
+      pair.ids.length + (pair.ids.length === 1 ? ' person' : ' people'),
     );
   }
-  const paths = ribbons.map(({ pair, d }) => {
+  const paths = ribbons.map(({ pair, d, count }) => {
     const on = chosen
       ? chosen.key === pair.key
       : !activeTrace ||
@@ -149,7 +146,8 @@ export function ConnectionsFlow({
           ' ' +
           pair.ids.length +
           ' ' +
-          (pair.ids.length === 1 ? 'person' : 'people')
+          (pair.ids.length === 1 ? 'person' : 'people') +
+          (count ? ', ' + highlightedLabel(count) : '')
         }
         className={'flow-ribbon ' + (on ? 'on' : 'dim')}
         fill={origins.get(pair.from)}
@@ -297,9 +295,10 @@ export function ConnectionsFlow({
             }}
           >
             <option value="">Choose a ribbon</option>
-            {pairs.map((p) => (
+            {ribbons.map(({ pair: p, count }) => (
               <option value={p.key} key={p.key}>
                 {p.from} → {p.to} · {p.ids.length}
+                {count > 0 && ' · ' + highlightedLabel(count)}
               </option>
             ))}
           </select>
@@ -330,6 +329,8 @@ export function ConnectionsFlow({
               viewBox={'0 0 ' + width + ' ' + height}
             >
               {paths}
+              {ribbons.map(({ pair, contribution }) => contribution &&
+                <path key={pair.key} className="carried-ribbon" d={contribution} pointerEvents="none" />)}
               {nodes(left, 'from')}
               {nodes(right, 'to')}
             </svg>

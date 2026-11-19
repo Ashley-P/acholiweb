@@ -1,19 +1,23 @@
 import type { FeatureCollection, LineString, Point } from 'geojson';
 import type { ExpressionSpecification, StyleSpecification } from 'maplibre-gl';
 import type { GeographicGroups, Pair } from './geography-model';
+import { highlightedCount } from './workspace';
 
 type PointData = FeatureCollection<Point>;
 type Lines = FeatureCollection<LineString>;
 export const emptyPoints: PointData = { type: 'FeatureCollection', features: [] };
 const emptyLines: Lines = { type: 'FeatureCollection', features: [] };
 export const pairKey = (p: Pair) => p.from.label + '|' + p.to.label;
-export function atlasPoints(groups: GeographicGroups): PointData {
+export function atlasPoints(groups: GeographicGroups, highlighted?: ReadonlySet<string>): PointData {
   return {
     type: 'FeatureCollection',
     features: groups.places.map(({ place, ids }) => ({
       type: 'Feature',
       geometry: { type: 'Point', coordinates: [place.lon, place.lat] },
-      properties: { label: place.label, name: place.label.split(',')[0], count: ids.length, kind: place.kind },
+      properties: {
+        label: place.label, name: place.label.split(',')[0], count: ids.length, kind: place.kind,
+        carried: highlightedCount(ids, highlighted),
+      },
     })),
   };
 }
@@ -105,7 +109,7 @@ export function atlasStyle(): StyleSpecification {
         cluster: true,
         clusterRadius: 34,
         clusterMaxZoom: 7,
-        clusterProperties: { people: ['+', ['get', 'count']] },
+        clusterProperties: { people: ['+', ['get', 'count']], carried: ['+', ['get', 'carried']] },
       },
       arcs: { type: 'geojson', data: emptyLines },
       focus: { type: 'geojson', data: emptyPoints },
@@ -271,6 +275,16 @@ export function atlasStyle(): StyleSpecification {
           'circle-color': ['case', ['has', 'cluster_id'], '#176563', '#e9b65f'],
           'circle-stroke-color': '#ffefce',
           'circle-stroke-width': 1.35,
+        },
+      },
+      {
+        id: 'residence-carried-share',
+        type: 'circle',
+        source: 'residences',
+        filter: ['>', ['get', 'carried'], 0],
+        paint: {
+          'circle-radius': ['*', radius, ['^', ['/', ['number', ['get', 'carried']], count], 0.5]],
+          'circle-color': '#75eeff',
         },
       },
       {

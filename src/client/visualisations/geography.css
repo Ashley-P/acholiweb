@@ -308,3 +308,6 @@
   stroke: #663018;
   stroke-width: 3;
 }
+
+.geo-country-mark .geo-carried-share,
+.geo-regional-mark .geo-carried-share { fill: #75eeff; stroke: none; pointer-events: none; }

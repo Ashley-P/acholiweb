@@ -54,9 +54,9 @@ export async function request<T>(actor: string, path: string, method = 'GET', bo
   return value as T;
 }
 
-export function useResource<T>(actor: string, path: string, revision = 0, enabled = true) {
+export function useResource<T>(actor: string, path: string, revision = 0, enabled = true, retainDuringRefresh = true) {
   const context = useRegistrySelection();
-  const key = `${context?.activeId || 'fixture'}:${context?.epoch || ''}:${actor}:${path}`;
+  const key = `${context?.activeId || 'fixture'}:${context?.epoch || ''}:${actor}:${path}:${retainDuringRefresh ? '' : revision}`;
   const [state, setState] = useState<{ key: string; data?: T; error?: string; errorStatus?: number; loading: boolean }>({ key, loading: true });
   useEffect(() => {
     if (!enabled) return;

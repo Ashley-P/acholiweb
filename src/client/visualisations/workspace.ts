@@ -11,14 +11,54 @@ export const views = [
   'Relationship matrix',
 ] as const;
 export type ViewName = (typeof views)[number];
+export const responsiveViews: readonly ViewName[] = ['Comparisons', 'World map', 'Family explorer'];
+export type GroupMode = 'highlight' | 'only';
+type Group = { title: string; ids: ReadonlySet<string>; projectionId: string };
+type InspectedGroup = Group & { detail?: string };
+export type CarriedGroup = Group & {
+  mode: GroupMode; anonymousIds: ReadonlySet<string>; lostMembers?: boolean;
+};
+
+export function revalidateGroup(group: CarriedGroup, data: VisualisationSnapshot): CarriedGroup {
+  if (group.projectionId === data.projectionId) return group;
+  const eligible = data.people.filter((p) => group.ids.has(p.id) &&
+    (!p.identityHidden || group.anonymousIds.has(p.id)));
+  return {
+    ...group,
+    title: 'Carried group',
+    ids: new Set(eligible.map((p) => p.id)),
+    anonymousIds: new Set(eligible.filter((p) => p.identityHidden).map((p) => p.id)),
+    projectionId: data.projectionId,
+    lostMembers: group.lostMembers || eligible.length < group.ids.size,
+  };
+}
+
+export function highlightedCount(ids: Iterable<string>, highlighted: ReadonlySet<string> | undefined) {
+  let count = 0;
+  if (highlighted?.size) for (const id of ids) if (highlighted.has(id)) count++;
+  return count;
+}
+
+export function highlightedLabel(count: number) {
+  return count ? count.toLocaleString() + ' highlighted' : '';
+}
+
+export function highlightedSuffix(ids: Iterable<string>, highlighted?: ReadonlySet<string>) {
+  const count = highlightedCount(ids, highlighted);
+  return count ? ' · ' + highlightedLabel(count) : '';
+}
+
 export interface ViewProps {
   view: ViewName;
   data: VisualisationSnapshot;
   people: VisualPerson[];
+  highlighted?: ReadonlySet<string>;
+  groupOnly?: boolean;
+  carrying?: boolean;
   selectedId: string;
   selectPerson: (id: string) => void;
   clearInspection: () => void;
-  inspectGroup: (title: string, ids: string[]) => void;
+  inspectGroup: (title: string, ids: string[], detail?: string) => void;
   go: (view: ViewName) => void;
   settings: Record<string, string>;
   setting: (key: string, value: string) => void;
@@ -44,7 +84,8 @@ export function matches(p: VisualPerson, filters: Filters) {
   );
 }
 export interface Exploration {
-  inspection?: { title: string; ids: Set<string>; projectionId: string };
+  inspection?: InspectedGroup;
+  carried?: CarriedGroup;
   view: ViewName;
   filters: Filters;
   selectedId: string;
