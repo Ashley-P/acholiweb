@@ -22,6 +22,7 @@ export function RegistryControls({ selection, accounts, busy, switching, onSelec
     {guide && active && <Modal title={`Scenario guide — ${active.label}`} onClose={() => setGuide(false)} dirty={false}>
       <div className="scenario-guide">
         <p>{active.description} Baseline: {active.baselinePeople.toLocaleString()} people.</p>
+        {active.id === 'extended-family' && <p>In Visualisations, find p021 to start from a founding ancestor. Expand branches in Family explorer or follow recorded links in Community network.</p>}
         <p className="guide-baseline-note">These examples describe the reset baseline. Your experiments may have changed the starting state. Opening this guide does not change any records.</p>
         {SCENARIO_GUIDE.map(item => <section key={item.id}>
           <h3>{item.title}</h3>

@@ -1,6 +1,6 @@
 # AcholiWeb
 
-A locally runnable community-registry prototype for stakeholder feedback. All people, businesses and contacts are synthetic. Application version **0.8.0**, Scenario baseline **1.0.0**, Population baseline **1.1.0**, SQLite schema **2**.
+A locally runnable community-registry prototype for stakeholder feedback. All people, businesses and contacts are synthetic. Application version **0.9.0**, Scenario baseline **1.0.0**, Population baseline **1.1.0**, Extended family baseline **1.0.0**, SQLite schema **2**.
 
 ## Requirements and setup
 
@@ -15,7 +15,7 @@ npm start
 
 Open **http://127.0.0.1:3001** in your browser. `npm start` serves both the built interface and backend from this address. Build again after interface changes, and stop/restart `npm start` after backend changes to load new routes and behaviour. For development, `npm run dev` runs Vite at **http://127.0.0.1:5173** and the backend at port **3001**; stop both with Ctrl+C. The launcher does not open a browser window.
 
-The app stores two independent registries under `data/registries/`: `scenario.sqlite` and `population.sqlite`, with the server-wide active choice in `selection.json`. A fresh setup starts with Scenario demo; Population demo is created when first selected. Ordinary restarts preserve edits and the chosen registry. `REGISTRY_DATA_DIR` selects another local directory. The old `data/acholiweb.sqlite` (or previously configured `DB_PATH`) remains intact, unused and unlisted; production startup no longer selects a registry through `DB_PATH`.
+The app stores three independent registries under `data/registries/`: `scenario.sqlite`, `population.sqlite` and `extended-family.sqlite`. A fresh setup starts with Scenario demo. Each additional registry is created when first selected. The server-wide choice is saved in `selection.json`. Ordinary restarts preserve edits and the chosen registry. `REGISTRY_DATA_DIR` selects another local directory. The legacy `data/acholiweb.sqlite` (or previously configured `DB_PATH`) remains outside the registry selector. [Extended family Population trial](docs/extended-family-trial.md).
 
 Only one backend can own these files at a time. Stop it before opening a registry in another database tool or making a file backup. File-backed storage uses exclusive WAL with full synchronization; network shares are unsupported. `PORT` can select another backend port; the Vite development proxy expects port 3001. The default listener is loopback. Keep the prototype on the local computer.
 

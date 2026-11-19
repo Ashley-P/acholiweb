@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { seedDatabase } from './seed.js';
-import type { RegistryId } from '../shared/registry-contracts.js';
+import { isRegistryId, type RegistryId } from '../shared/registry-contracts.js';
 
 export { PLACES } from './seed.js';
 
@@ -71,7 +71,7 @@ export function openDatabase(path: string, profile?: RegistryId): DatabaseSync {
 /** Restore every mutable table in one transaction, or leave existing state intact. */
 export function resetDatabase(db: DatabaseSync): void {
   const profile = (db.prepare("SELECT value FROM meta WHERE key='registry_profile'").get() as { value: string } | undefined)?.value;
-  if (profile !== undefined && profile !== 'scenario' && profile !== 'population') throw new Error('The registry baseline is not recognised.');
+  if (profile !== undefined && !isRegistryId(profile)) throw new Error('The registry baseline is not recognised.');
   transaction(db, () => {
     // Deferred stewardship references permit the people/accounts cycle to be
     // replaced atomically without temporarily disabling foreign-key validation.

@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { BASELINE_VERSION, REGISTRY_BASELINE_VERSIONS } from '../shared/contracts.js';
 import { populationNamePicker, populationResidence } from './population-seed.js';
+import { extendedFamilySeed } from './extended-family-seed.js';
 import { BUSINESS_CATEGORIES as categories } from '../shared/catalogue.js';
 import type { RegistryId } from '../shared/registry-contracts.js';
 
@@ -120,8 +121,27 @@ function peopleAndAccounts(groupCount: number, profile?: RegistryId): { people: 
 
 /** Populate an empty migrated database. The caller owns the transaction. */
 export function seedDatabase(db: DatabaseSync, profile?: RegistryId): void {
-  const groupCount = profile === 'scenario' ? 0 : profile === 'population' ? 498 : 48;
+  const extended = profile === 'extended-family' ? extendedFamilySeed() : undefined;
+  const groupCount = profile === 'population' ? 498 : profile === undefined ? 48 : 0;
   const { people, accounts } = peopleAndAccounts(groupCount, profile);
+  if (extended) {
+    const nextName = populationNamePicker(components, people.map(p => p.name));
+    for (const { number, year, child } of extended.people) {
+      const id = personId(number);
+      const name = nextName();
+      const hasAccount = year !== null && year >= 1950 && !child && number % 7 === 0;
+      people.push({
+        id, name, year, child, steward: hasAccount ? null : 'a-admin',
+        residence: year === null ? '' : populationResidence(number - 21, PLACES.slice(0, 11)),
+        home: number % 9 === 0 ? '' : PLACES[number % 8],
+        birthplace: year === null || number % 7 === 0 ? '' : PLACES[number % 10],
+      });
+      if (hasAccount) accounts.push({
+        id: accountId(number), personId: id, label: name,
+        admin: false, subscriber: number % 3 !== 0, scenario: null,
+      });
+    }
+  }
   const insertPerson = db.prepare('INSERT INTO people (id,display_name,birth_year,is_child,residence,home_area,birthplace,email,phone,steward_id) VALUES (?,?,?,?,?,?,?,?,?,?)');
   for (const person of people) {
     const number = Number(person.id.slice(1));
@@ -156,11 +176,20 @@ export function seedDatabase(db: DatabaseSync, profile?: RegistryId): void {
     spouse(p + 4, p + 8, group % 7 === 0 ? 'past' : 'current');
     // offset 9 remains unlinked to exercise incomplete and isolated records.
   }
+  for (const family of extended?.families ?? []) {
+    const { coParent, children } = family;
+    if (family.spouses && coParent) spouse(family.parent.number, coParent.number);
+    for (const child of children) {
+      parent(family.parent.number, child.number);
+      if (coParent) parent(coParent.number, child.number);
+    }
+  }
 
   const insertProfession = db.prepare('INSERT INTO professions (person_id,skills,available) VALUES (?,?,?)');
   for (const person of people) {
     const n = Number(person.id.slice(1));
-    if (person.child || n % 5 === 0 || n === 17) continue;
+    if (person.child || n % 5 === 0 || n === 17 ||
+      (extended && n > 20 && (person.year === null || person.year < 1950))) continue;
     const selected = [skills[n % skills.length]];
     if (n % 3 !== 0) selected.push(skills[(n + 5) % skills.length]);
     if (n % 11 === 0) selected.push(skills[(n + 9) % skills.length]);
@@ -169,7 +198,7 @@ export function seedDatabase(db: DatabaseSync, profile?: RegistryId): void {
 
   const insertBusiness = db.prepare('INSERT INTO businesses (id,manager_id,name,category,description,location,available) VALUES (?,?,?,?,?,?,?)');
   let businessNumber = 0;
-  const businessManagers = profile === 'scenario' ? accounts.length : profile === 'population' ? accounts.length : 60;
+  const businessManagers = profile ? accounts.length : 60;
   for (let index = 0; index < businessManagers; index++) {
     const manager = accounts[index];
     const count = index < 8 ? 2 : 1;

@@ -1,4 +1,6 @@
-export type RegistryId = 'scenario' | 'population';
+const registryIds = ['scenario', 'population', 'extended-family'] as const;
+export type RegistryId = (typeof registryIds)[number];
+export const isRegistryId = (value: unknown): value is RegistryId => registryIds.some(id => id === value);
 export interface RegistryDescriptor {
   id: RegistryId; label: string; description: string; baselineVersion: string; baselinePeople: number;
 }

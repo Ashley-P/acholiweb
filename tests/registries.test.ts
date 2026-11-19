@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../src/server/app';
 import type { RegistrySelection } from '../src/shared/registry-contracts';
+import type { VisualisationSnapshot } from '../src/shared/visualisation-contracts';
 import { request as httpRequest } from 'node:http';
 
 const fixtures: { app: ReturnType<typeof createApp>; directory: string }[] = [];
@@ -32,18 +33,73 @@ async function select(app: ReturnType<typeof createApp>, state: RegistrySelectio
   return response.json() as RegistrySelection;
 }
 
-it('starts with Scenario demo and exposes exactly the two named registries', async () => {
+it('starts with Scenario demo and exposes all three named registries', async () => {
   const { app, directory } = fixture();
   const response = await app.inject({ url: '/api/registries' });
   expect(response.statusCode).toBe(200);
   expect(response.json()).toMatchObject({ activeId: 'scenario', registries: [
     { id: 'scenario', label: 'Scenario demo', baselinePeople: 20 },
     { id: 'population', label: 'Population demo', baselinePeople: 5000 },
+    { id: 'extended-family', label: 'Extended family demo', baselinePeople: 5000 },
   ] });
-  expect(response.json().registries).toHaveLength(2);
+  expect(response.json().registries).toHaveLength(3);
   expect(response.json().epoch).toEqual(expect.any(String));
   expect(existsSync(join(directory, 'old.sqlite'))).toBe(false);
 });
+
+it('seeds and resets a separate nine-generation family without changing the original Population', async () => {
+  const { app, directory } = fixture();
+  const population = await select(app, await selection(app), 'population');
+  const populationFile = join(directory, 'registries', 'population.sqlite');
+  const original = readFileSync(populationFile);
+  const state = await select(app, population, 'extended-family');
+  const projection = async (actor = 'a-admin') =>
+    (await app.inject({ url: '/api/visualisations', headers: headers(state, actor) })).json() as VisualisationSnapshot;
+  const before = await projection();
+  expect(before.people).toHaveLength(5000);
+  expect(new Set(before.people.map(person => person.id)).size).toBe(5000);
+  const comparison = (await projection('a-review')).people;
+  expect(comparison.find(person => person.id === 'p006')?.identityHidden).toBe(true);
+  const people = new Map(before.people.map(person => [person.id, person]));
+  const adjacency = new Map(before.people.map(person => [person.id, new Set<string>()]));
+  const children = new Map(before.people.map(person => [person.id, [] as string[]]));
+  const incoming = new Map(before.people.map(person => [person.id, 0]));
+  for (const link of before.relationships) {
+    adjacency.get(link.fromId)!.add(link.toId);
+    adjacency.get(link.toId)!.add(link.fromId);
+    if (link.type !== 'parent') continue;
+    const parentYear = people.get(link.fromId)!.birthYear;
+    const childYear = people.get(link.toId)!.birthYear;
+    if (parentYear !== null && childYear !== null) expect(childYear - parentYear).toBeGreaterThanOrEqual(18);
+    children.get(link.fromId)!.push(link.toId);
+    incoming.set(link.toId, incoming.get(link.toId)! + 1);
+  }
+  const connected = new Set(['p021']);
+  for (const id of connected) for (const neighbour of adjacency.get(id)!) connected.add(neighbour);
+  expect(connected.size).toBe(4930);
+  const sizes = new Set([...connected].map(id => children.get(id)!.length));
+  for (const size of [1, 5, 7, 12]) expect(sizes.has(size)).toBe(true);
+  const generation = new Map([...incoming].filter(([, count]) => count === 0).map(([id]) => [id, 1]));
+  const queue = [...generation.keys()];
+  for (const id of queue) {
+    for (const child of children.get(id)!) {
+      generation.set(child, Math.max(generation.get(child) ?? 1, generation.get(id)! + 1));
+      const remaining = incoming.get(child)! - 1;
+      incoming.set(child, remaining);
+      if (!remaining) queue.push(child);
+    }
+  }
+  expect(queue).toHaveLength(5000);
+  expect(Math.max(...generation.values())).toBe(9);
+  expect((await app.inject({ method: 'PATCH', url: '/api/people/p021', headers: headers(state, 'a-admin'),
+    payload: { displayName: 'Extended family only' } })).statusCode).toBe(200);
+  expect((await projection()).projectionId).not.toBe(before.projectionId);
+  expect((await app.inject({ method: 'POST', url: '/api/reset', headers: headers(state, 'a-admin'),
+    payload: { confirmation: 'RESET' } })).statusCode).toBe(200);
+  expect((await projection()).projectionId).toBe(before.projectionId);
+  expect(readFileSync(populationFile).equals(original)).toBe(true);
+  expect(existsSync(join(directory, 'registries', 'extended-family.sqlite'))).toBe(true);
+}, 20000);
 
 it('isolates same-ID records and grants, rejects stale context, and persists selection and edits across restart', async () => {
   const fixtureState = fixture();

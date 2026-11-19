@@ -4,13 +4,13 @@ import { randomUUID } from 'node:crypto';
 import { Registry } from './registry';
 import { fail } from './validation';
 import { REGISTRY_BASELINE_VERSIONS } from '../shared/contracts';
-import type { RegistryDescriptor, RegistryId, RegistrySelection } from '../shared/registry-contracts';
+import { isRegistryId, type RegistryDescriptor, type RegistryId, type RegistrySelection } from '../shared/registry-contracts';
 
 const descriptors: RegistryDescriptor[] = [
   { id: 'scenario', label: 'Scenario demo', description: 'A compact cast covering the demonstration workflows.', baselineVersion: REGISTRY_BASELINE_VERSIONS.scenario, baselinePeople: 20 },
   { id: 'population', label: 'Population demo', description: 'The same scenarios within a larger synthetic community.', baselineVersion: REGISTRY_BASELINE_VERSIONS.population, baselinePeople: 5000 },
+  { id: 'extended-family', label: 'Extended family demo', description: 'A synthetic Population with one large extended family across nine generations.', baselineVersion: REGISTRY_BASELINE_VERSIONS['extended-family'], baselinePeople: 5000 },
 ];
-const knownId = (value: unknown): value is RegistryId => value === 'scenario' || value === 'population';
 type Selection = Pick<RegistrySelection, 'activeId' | 'epoch'>;
 
 /** Owns fixed registry files, captured operation context and the global switch. */
@@ -34,7 +34,7 @@ export class RegistryManager {
     catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw new Error('The saved registry selection is invalid; it was not replaced.', { cause: error });
     }
-    if (saved !== undefined && (!saved || !knownId(saved.activeId) || typeof saved.epoch !== 'string' || !/^\d+$/.test(saved.epoch) || !Number.isSafeInteger(Number(saved.epoch)))) {
+    if (saved !== undefined && (!saved || !isRegistryId(saved.activeId) || typeof saved.epoch !== 'string' || !/^\d+$/.test(saved.epoch) || !Number.isSafeInteger(Number(saved.epoch)))) {
       throw new Error('The saved registry selection is invalid; it was not replaced.');
     }
     this.current = saved ?? { activeId: 'scenario', epoch: String(Date.now()) };
@@ -88,7 +88,7 @@ export class RegistryManager {
   }
   select(target: unknown, actorId: unknown, sourceId: unknown, sourceEpoch: unknown): Promise<RegistrySelection> {
     const operation = async () => {
-      if (!knownId(target)) fail(400, 'Choose Scenario demo or Population demo.');
+      if (!isRegistryId(target)) fail(400, 'Choose one of the available demo registries.');
       this.assertContext(sourceId, sourceEpoch);
       this.open(this.current.activeId).actor(actorId);
       if (target === this.current.activeId) return this.state();
