@@ -67,7 +67,7 @@ Known parent/child birth years differ by at least 18 years in this baseline, a
 fixture-generation choice rather than a rule imposed on real families. Every
 dated spouse relationship begins after both people are 18 by the recorded years.
 
-Names use the bounded components from the vault's Acholi context research and
+Names use the bounded components from [Acholi context research](<research/Research - Acholi Context for Synthetic Data.md>) and
 ordinary given names, with a small selection of independently composed international
 names. Repeated display names are deliberate. Names never generate kinship,
 nationality, ethnicity, gender, religion or inferred personal histories. The seed

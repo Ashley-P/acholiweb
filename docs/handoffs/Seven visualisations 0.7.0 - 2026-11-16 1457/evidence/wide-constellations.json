@@ -1,0 +1,21 @@
+{
+  "scene": "Constellations",
+  "size": {
+    "name": "wide",
+    "width": 2556,
+    "height": 1276
+  },
+  "people": 5000,
+  "populatedMs": 1884,
+  "journeyMs": 1272,
+  "dimensions": {
+    "x": 242,
+    "y": 52,
+    "width": 2314,
+    "height": 1224,
+    "overflow": 0,
+    "bottomGap": 0,
+    "rightGap": 0
+  },
+  "issues": []
+}

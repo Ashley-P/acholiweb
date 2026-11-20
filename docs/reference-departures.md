@@ -1,6 +1,6 @@
 # Reference departures and prototype limits
 
-The accepted vault handoff overrides the supplied HTML v0.8 and Word SRS v0.3. The SRS was read through its OOXML paragraphs/tables with the documents skill; no layout assessment or document edit was needed. Relevant sections were population/family fields (4.1), skills/business discovery (4.2), input validation (7) and requester-specific disclosure (9).
+The [accepted prototype handoff](<design/Design Handoff - AcholiWeb Local Prototype.md>) overrides the supplied HTML v0.8 and Word SRS v0.3. The SRS was read through its OOXML paragraphs/tables with the documents skill; no layout assessment or document edit was needed. Relevant sections were population/family fields (4.1), skills/business discovery (4.2), input validation (7) and requester-specific disclosure (9).
 
 | Reference | Prototype decision and reason |
 | --- | --- |

@@ -1,0 +1,1726 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acholiland Development Resources</title>
+<style>
+/* ============================================================
+   DESIGN PLAN
+   Layout: fixed left app-rail (module nav) + scrolling content
+   column with a sticky top bar; collapses to a horizontal tab
+   strip under 760px. Floating support widget bottom-right.
+   ============================================================ */
+:root{
+  --bg:#F6F7F9; --surface:#FFFFFF; --surface-2:#EFF2F6;
+  --ink:#16202E; --muted:#5B6676; --line:#E1E6EC;
+  --navy:#1F3A5F; --navy-deep:#13253D; --navy-ink:#FFFFFF;
+  --gold:#B97A1E; --gold-ink:#FFFFFF;
+  --green:#2E7D4F; --green-bg:#E7F3EC;
+  --red:#AE4327; --red-bg:#FBEAE4;
+  --focus:#2E6AE0;
+  --radius:12px; --radius-sm:8px;
+  --font-display:'Fraunces',"Iowan Old Style",Georgia,serif;
+  --font-body:'Manrope',-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0C1320; --surface:#121B2B; --surface-2:#1A2436;
+    --ink:#E7ECF3; --muted:#93A1B5; --line:#283549;
+    --navy:#2C4E7C; --navy-deep:#17283E; --navy-ink:#F3F6FA;
+    --gold:#DFA74C; --gold-ink:#1A1304;
+    --green:#5FB884; --green-bg:#163626;
+    --red:#DD8569; --red-bg:#3A1F18;
+    --focus:#6EA0FF;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0C1320; --surface:#121B2B; --surface-2:#1A2436;
+  --ink:#E7ECF3; --muted:#93A1B5; --line:#283549;
+  --navy:#2C4E7C; --navy-deep:#17283E; --navy-ink:#F3F6FA;
+  --gold:#DFA74C; --gold-ink:#1A1304;
+  --green:#5FB884; --green-bg:#163626;
+  --red:#DD8569; --red-bg:#3A1F18;
+  --focus:#6EA0FF;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);line-height:1.5;-webkit-font-smoothing:antialiased;}
+h1,h2,h3,h4{font-family:var(--font-display);font-weight:600;line-height:1.15;text-wrap:balance;margin:0;color:var(--ink);}
+p{margin:0;}
+a{color:inherit;}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit;}
+button{cursor:pointer;}
+::selection{background:var(--gold);color:var(--gold-ink);}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;}
+[hidden]{display:none!important;}
+.tabular{font-variant-numeric:tabular-nums;}
+@media (prefers-reduced-motion: reduce){ *{animation-duration:.001ms!important;transition-duration:.001ms!important;} }
+
+/* ---------- layout shell ---------- */
+#app{display:flex;min-height:100%;}
+.rail{
+  width:232px;flex:none;background:var(--navy-deep);color:var(--navy-ink);
+  display:flex;flex-direction:column;position:sticky;top:0;height:100vh;
+  padding-top:env(safe-area-inset-top,0px);
+}
+.rail-brand{padding:20px 18px 14px;display:flex;align-items:center;gap:10px;}
+.rail-mark{width:30px;height:30px;border-radius:8px;background:var(--gold);color:var(--gold-ink);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:700;font-size:15px;flex:none;}
+.rail-brand-text{font-family:var(--font-display);font-size:14.5px;font-weight:600;line-height:1.2;}
+.rail-brand-text small{display:block;font-family:var(--font-body);font-weight:500;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;opacity:.6;margin-top:2px;}
+.rail-nav{flex:1;overflow-y:auto;padding:6px 10px;display:flex;flex-direction:column;gap:2px;}
+.rail-link{
+  display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:9px;
+  background:none;border:none;text-align:left;width:100%;color:rgba(255,255,255,.72);
+  font-size:13.5px;font-weight:600;letter-spacing:.01em;
+}
+.rail-link:hover{background:rgba(255,255,255,.07);color:#fff;}
+.rail-link[aria-current="page"]{background:rgba(255,255,255,.14);color:#fff;}
+.rail-link .ico{width:17px;flex:none;}
+.rail-foot{padding:14px 18px;border-top:1px solid rgba(255,255,255,.12);font-size:11.5px;color:rgba(255,255,255,.55);}
+.rail-foot b{color:rgba(255,255,255,.85);}
+
+.topbar{
+  position:sticky;top:env(safe-area-inset-top,0px);z-index:20;
+  background:color-mix(in srgb, var(--surface) 92%, transparent);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:12px;padding:12px max(18px, env(safe-area-inset-right,0px)) 12px 18px;
+}
+.topbar h2{font-size:17px;}
+.topbar .spacer{flex:1;}
+.role-switch{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);font-weight:600;}
+.role-switch select{border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:6px 9px;font-weight:600;color:var(--ink);max-width:40vw;}
+.badge-demo{font-size:10.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--gold);border:1px solid var(--gold);border-radius:99px;padding:3px 9px;white-space:nowrap;}
+@media (max-width:520px){
+  .role-switch{gap:0;}
+  .role-switch-label{display:none;}
+  .topbar h2{font-size:15px;}
+  .badge-demo{display:none;}
+}
+
+.hamburger{display:none;border:1px solid var(--line);background:var(--surface);border-radius:8px;width:36px;height:36px;flex:none;align-items:center;justify-content:center;}
+.hamburger span,.hamburger span::before,.hamburger span::after{content:"";display:block;width:16px;height:2px;background:var(--ink);border-radius:2px;position:relative;}
+.hamburger span::before{position:absolute;top:-5px;}
+.hamburger span::after{position:absolute;top:5px;}
+
+main{flex:1;min-width:0;}
+.view{padding:26px max(22px, env(safe-area-inset-right,0px)) 90px max(22px, env(safe-area-inset-left,0px));max-width:1080px;}
+.view-narrow{max-width:760px;}
+
+/* ---------- primitives ---------- */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;}
+.stack{display:flex;flex-direction:column;gap:16px;}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+@media (max-width:640px){.grid-2,.grid-3{grid-template-columns:1fr;}}
+.eyebrow{font-size:11.5px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--gold);}
+.lede{color:var(--muted);font-size:14.5px;max-width:62ch;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:9px;padding:10px 16px;font-weight:700;font-size:13.5px;border:1px solid transparent;white-space:nowrap;}
+.btn-primary{background:var(--navy);color:var(--navy-ink);}
+.btn-primary:hover{background:var(--navy-deep);}
+.btn-gold{background:var(--gold);color:var(--gold-ink);}
+.btn-gold:hover{filter:brightness(1.07);}
+.btn-ghost{background:transparent;border-color:var(--line);color:var(--ink);}
+.btn-ghost:hover{background:var(--surface-2);}
+.btn-sm{padding:7px 11px;font-size:12.5px;border-radius:7px;}
+.btn[disabled]{opacity:.5;cursor:not-allowed;}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;border-radius:99px;padding:4px 10px;}
+.pill-green{background:var(--green-bg);color:var(--green);}
+.pill-red{background:var(--red-bg);color:var(--red);}
+.pill-muted{background:var(--surface-2);color:var(--muted);}
+.divider{height:1px;background:var(--line);border:none;margin:4px 0;}
+
+/* ---------- field kit ---------- */
+.field{display:flex;flex-direction:column;gap:6px;min-width:0;}
+.field label{font-size:12.5px;font-weight:700;color:var(--ink);}
+.field .hint{font-size:11.5px;color:var(--muted);}
+.field input[type=text],.field input[type=email],.field input[type=tel],.field input[type=date],.field input[type=number],.field select,.field textarea{
+  border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:9px 11px;font-size:13.5px;color:var(--ink);width:100%;
+}
+.field textarea{resize:vertical;min-height:72px;}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--focus);}
+.field.invalid input,.field.invalid select,.field.invalid textarea{border-color:var(--red);}
+.field .err{font-size:11.5px;color:var(--red);font-weight:600;display:none;}
+.field.invalid .err{display:block;}
+.req::after{content:" *";color:var(--red);}
+.restricted-row{display:flex;align-items:flex-end;gap:8px;}
+.restricted-row .field{flex:1;}
+.lock-btn{
+  flex:none;display:flex;align-items:center;gap:5px;border:1px dashed var(--line);background:var(--surface-2);
+  color:var(--muted);border-radius:8px;padding:9px 10px;font-size:11.5px;font-weight:700;height:38px;margin-bottom:0;
+}
+.lock-btn:hover{border-color:var(--gold);color:var(--gold);}
+
+/* ---------- wizard ---------- */
+.steps{display:flex;gap:4px;overflow-x:auto;padding-bottom:4px;margin-bottom:4px;}
+.step-chip{flex:none;display:flex;align-items:center;gap:7px;padding:7px 12px 7px 8px;border-radius:99px;font-size:12px;font-weight:700;color:var(--muted);background:var(--surface-2);border:1px solid transparent;}
+.step-chip .n{width:19px;height:19px;border-radius:99px;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:10.5px;flex:none;}
+.step-chip[data-state="current"]{background:var(--navy);color:var(--navy-ink);}
+.step-chip[data-state="current"] .n{background:var(--gold);color:var(--gold-ink);border-color:var(--gold);}
+.step-chip[data-state="done"]{color:var(--green);}
+.step-chip[data-state="done"] .n{background:var(--green);color:#fff;border-color:var(--green);}
+.wizard-nav{display:flex;justify-content:space-between;align-items:center;margin-top:18px;padding-top:16px;border-top:1px solid var(--line);}
+.wizard-nav .right{display:flex;gap:8px;}
+
+/* ---------- repeaters ---------- */
+.rep-item{border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--surface-2);display:flex;flex-direction:column;gap:12px;}
+.rep-item-head{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.rep-item-head .tag{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);}
+.rep-list{display:flex;flex-direction:column;gap:10px;}
+.child-chip{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:12.5px;}
+.child-chip .lock-btn{height:auto;padding:4px 8px;}
+.icon-x{border:none;background:none;color:var(--muted);font-size:15px;line-height:1;padding:2px 4px;border-radius:6px;}
+.icon-x:hover{color:var(--red);background:var(--red-bg);}
+
+/* ---------- tables ---------- */
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:560px;}
+th{text-align:left;background:var(--surface-2);color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:10px 12px;white-space:nowrap;}
+td{padding:11px 12px;border-top:1px solid var(--line);vertical-align:middle;}
+tr:hover td{background:var(--surface-2);}
+
+/* ---------- module tabs (within a view) ---------- */
+.subtabs{display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:18px;}
+.subtab{flex:none;padding:10px 4px;margin-right:16px;font-size:13px;font-weight:700;color:var(--muted);background:none;border:none;border-bottom:2px solid transparent;}
+.subtab[aria-selected="true"]{color:var(--ink);border-color:var(--gold);}
+
+/* ---------- home ---------- */
+.hero{background:linear-gradient(160deg,var(--navy) 0%,var(--navy-deep) 100%);color:var(--navy-ink);border-radius:18px;padding:40px 30px;position:relative;overflow:hidden;}
+.hero::after{content:"";position:absolute;inset:0;background:radial-gradient(640px 320px at 85% -10%, rgba(185,122,30,.35), transparent 60%);}
+.hero-inner{position:relative;max-width:620px;display:flex;flex-direction:column;gap:14px;}
+.hero h1{font-size:clamp(26px,4vw,38px);color:#fff;}
+.hero p{color:rgba(255,255,255,.82);font-size:15px;max-width:52ch;}
+.hero-cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;}
+.stat-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:26px;}
+@media (max-width:760px){.stat-row{grid-template-columns:repeat(2,1fr);}}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;}
+.stat b{display:block;font-family:var(--font-display);font-size:23px;}
+.stat span{font-size:11.5px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em;}
+.module-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:22px;}
+@media (max-width:640px){.module-grid{grid-template-columns:1fr;}}
+.module-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;display:flex;flex-direction:column;gap:9px;text-align:left;}
+.module-card .ico2{width:36px;height:36px;border-radius:9px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;font-size:17px;}
+.module-card h3{font-size:16px;}
+.module-card p{font-size:13px;color:var(--muted);}
+.module-card .go{font-size:12.5px;font-weight:800;color:var(--navy);margin-top:4px;}
+
+/* ---------- profile / directory ---------- */
+.profile-card{display:flex;gap:14px;align-items:flex-start;}
+.avatar{width:46px;height:46px;border-radius:99px;background:var(--navy);color:var(--navy-ink);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:700;flex:none;}
+.profile-meta{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 20px;margin-top:10px;font-size:13px;}
+@media (max-width:560px){.profile-meta{grid-template-columns:1fr;}}
+.profile-meta dt{color:var(--muted);font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;}
+.profile-meta dd{margin:2px 0 0;}
+.locked-val{display:inline-flex;align-items:center;gap:6px;color:var(--muted);}
+
+/* ---------- business cards ---------- */
+.biz-card{border:1px solid var(--line);border-radius:var(--radius);padding:16px;background:var(--surface);display:flex;flex-direction:column;gap:8px;}
+.biz-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;}
+.biz-top h4{font-size:15px;}
+.biz-meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);}
+.filter-bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;}
+.filter-bar input,.filter-bar select{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 11px;font-size:13px;}
+
+/* ---------- boq / portfolio ---------- */
+.file-drop{border:1.5px dashed var(--line);border-radius:10px;padding:14px;text-align:center;font-size:12.5px;color:var(--muted);background:var(--surface-2);}
+.file-drop input{display:none;}
+.file-chip{display:inline-flex;align-items:center;gap:7px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:12px;margin-top:8px;}
+
+/* ---------- consent modal ---------- */
+.modal-backdrop{position:fixed;inset:0;background:rgba(10,14,22,.5);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px;}
+.modal{background:var(--surface);border-radius:16px;max-width:460px;width:100%;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.3);max-height:86vh;overflow-y:auto;}
+.flow-row{display:flex;align-items:center;gap:10px;padding:9px 0;}
+.flow-dot{width:24px;height:24px;border-radius:99px;background:var(--surface-2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;flex:none;color:var(--muted);}
+.flow-row[data-state="done"] .flow-dot{background:var(--green);border-color:var(--green);color:#fff;}
+.flow-row[data-state="active"] .flow-dot{background:var(--gold);border-color:var(--gold);color:var(--gold-ink);}
+.flow-row .ft{font-size:13px;}
+.flow-row[data-state="pending"] .ft{color:var(--muted);}
+
+/* ---------- support widget ---------- */
+.support-fab{
+  position:fixed;right:max(20px, calc(16px + env(safe-area-inset-right,0px)));bottom:max(20px, calc(16px + env(safe-area-inset-bottom,0px)));
+  z-index:60;width:54px;height:54px;border-radius:99px;background:var(--gold);color:var(--gold-ink);
+  border:none;box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;font-size:21px;
+}
+.support-panel{
+  position:fixed;right:max(20px, calc(16px + env(safe-area-inset-right,0px)));bottom:max(84px, calc(80px + env(safe-area-inset-bottom,0px)));
+  z-index:60;width:328px;max-width:calc(100vw - 32px);max-height:70vh;background:var(--surface);border:1px solid var(--line);
+  border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.3);display:flex;flex-direction:column;overflow:hidden;
+}
+.support-head{background:var(--navy);color:var(--navy-ink);padding:13px 14px;display:flex;align-items:center;gap:9px;}
+.support-head .dotlive{width:7px;height:7px;border-radius:99px;background:#6EE2A0;}
+.support-body{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:9px;}
+.msg{max-width:85%;padding:9px 11px;border-radius:12px;font-size:13px;line-height:1.4;}
+.msg-bot{background:var(--surface-2);align-self:flex-start;border-bottom-left-radius:3px;}
+.msg-user{background:var(--navy);color:var(--navy-ink);align-self:flex-end;border-bottom-right-radius:3px;}
+.support-foot{border-top:1px solid var(--line);padding:9px;display:flex;gap:7px;}
+.support-foot input{flex:1;border:1px solid var(--line);border-radius:99px;padding:8px 13px;font-size:13px;background:var(--surface);}
+.mic-btn{flex:none;width:34px;height:34px;border-radius:99px;border:1px solid var(--line);background:var(--surface-2);display:flex;align-items:center;justify-content:center;}
+.mic-btn[data-listening="true"]{background:var(--red);color:#fff;border-color:var(--red);animation:pulse 1s infinite;}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(174,67,39,.4);}50%{box-shadow:0 0 0 7px rgba(174,67,39,0);}}
+.send-btn{flex:none;width:34px;height:34px;border-radius:99px;border:none;background:var(--navy);color:var(--navy-ink);display:flex;align-items:center;justify-content:center;}
+
+/* ---------- toast ---------- */
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:max(20px, calc(16px + env(safe-area-inset-bottom,0px)));background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-size:13px;font-weight:600;z-index:200;box-shadow:0 8px 24px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .25s, transform .25s;}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(-4px);}
+
+/* ---------- responsive rail ---------- */
+@media (max-width:760px){
+  .rail{position:fixed;left:0;top:0;height:100%;z-index:50;transform:translateX(-100%);transition:transform .22s ease;width:76vw;max-width:280px;}
+  .rail.open{transform:translateX(0);}
+  .hamburger{display:flex;}
+  .rail-scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:45;}
+}
+</style>
+</head>
+<body>
+
+
+<div id="app">
+  <div class="rail-scrim" id="railScrim" hidden></div>
+  <nav class="rail" id="rail" aria-label="Platform modules">
+    <div class="rail-brand">
+      <div class="rail-mark">A</div>
+      <div class="rail-brand-text">Acholiland<br>Development Resources
+        <small>Prototype v0.8 &middot; Not Live Data</small>
+      </div>
+    </div>
+    <div class="rail-nav" id="railNav">
+      <!-- populated by JS -->
+    </div>
+    <div class="rail-foot">Built for the <b>Acholi People&rsquo;s Private Sector Initiative</b>. UI reference: SRS v0.1.</div>
+  </nav>
+
+  <main>
+    <div class="topbar">
+      <button class="hamburger" id="hamburger" aria-label="Open menu"><span></span></button>
+      <h2 id="topTitle">Home</h2>
+      <div class="spacer"></div>
+      <div class="role-switch">
+        <span class="role-switch-label">View as</span>
+        <select id="roleSelect">
+          <option value="member">Member</option>
+          <option value="subscriber">Subscriber (paid)</option>
+          <option value="admin">Super-Administrator</option>
+        </select>
+      </div>
+      <span class="badge-demo">Demo</span>
+    </div>
+
+    <!-- ========== HOME ========== -->
+    <section class="view" data-view="home">
+      <div class="hero">
+        <div class="hero-inner">
+          <span class="eyebrow" style="color:#E7C589">Community-built &middot; Private-sector led</span>
+          <h1>One digital home for Acholiland Development Resources.</h1>
+          <p>A lineage census, a skills &amp; business directory, and a support desk for the Acholi community in Uganda and across the diaspora &mdash; built by Acholi-managed private sector businesses.</p>
+        </div>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat"><b class="tabular" id="statMembers">0</b><span>Example members</span></div>
+        <div class="stat"><b class="tabular">4</b><span>Core modules</span></div>
+        <div class="stat"><b class="tabular" id="statBiz">0</b><span>Sample businesses</span></div>
+        <div class="stat"><b class="tabular" id="statBoq">0</b><span>Sample BOQ items</span></div>
+      </div>
+
+      <div class="module-grid">
+        <button class="module-card" data-nav="census">
+          <div class="ico2">🧬</div>
+          <h3>Global Population Census</h3>
+          <p>Residence, identity, spouses, parents and grandparents &mdash; with sensitive fields hidden by default.</p>
+          <span class="go">Register your family &rarr;</span>
+        </button>
+        <button class="module-card" data-nav="skills">
+          <div class="ico2">🛠️</div>
+          <h3>Global Skills Census</h3>
+          <p>Profession, qualifications, business profiles, BOQ and project portfolios &mdash; subscriber access.</p>
+          <span class="go">Register your skills &rarr;</span>
+        </button>
+        <button class="module-card" data-nav="browse">
+          <div class="ico2">🔍</div>
+          <h3>Browse Skills &amp; Businesses</h3>
+          <p>Search registered professions and Acholi-managed businesses available to the community.</p>
+          <span class="go">Browse &rarr;</span>
+        </button>
+        <button class="module-card" data-nav="profiles">
+          <div class="ico2">🔒</div>
+          <h3>Consent &amp; Visibility</h3>
+          <p>See how a restricted field (email, phone, children&rsquo;s names) is requested and approved.</p>
+          <span class="go">Try the demo &rarr;</span>
+        </button>
+        <button class="module-card" data-nav="contact">
+          <div class="ico2">💬</div>
+          <h3>Contact &amp; Support</h3>
+          <p>Reach the Initiative directly, or ask the AI-assisted support desk a question.</p>
+          <span class="go">Get in touch &rarr;</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ========== CENSUS ========== -->
+    <section class="view" data-view="census" hidden>
+      <div class="subtabs" role="tablist">
+        <button class="subtab" data-subtab="census:wizard" aria-selected="true">My Registration</button>
+        <button class="subtab" data-subtab="census:about">About This Module</button>
+      </div>
+
+      <div data-subpanel="census:wizard">
+        <div class="steps" id="censusSteps"></div>
+        <div class="card" id="censusStepCard"></div>
+      </div>
+
+      <div data-subpanel="census:about" hidden>
+        <div class="card stack">
+          <h3>What this screen demonstrates</h3>
+          <p class="lede">This wizard mirrors Sections 4.1.1&ndash;4.1.6 of the platform specification: current residence, personal identification, spouses, parents, grandparents, and the additional demographic fields recommended for a population census. Fields marked <span class="pill pill-muted">🔒 Restricted</span> are hidden from other members by default (Section 9) &mdash; try the <button class="btn-sm btn-ghost" style="display:inline-flex" data-nav="profiles">Member Directory</button> to see that from another member&rsquo;s point of view.</p>
+          <p class="lede">The exclusions required by the Initiative &mdash; sex, medical information, bank information, police records, military service &mdash; are not present anywhere in this form.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== MEMBER DIRECTORY / CONSENT DEMO ========== -->
+    <section class="view" data-view="profiles" hidden>
+      <p class="lede" style="margin-bottom:16px;">Example member profiles. Fields marked restricted are hidden until you request access and the owner approves &mdash; this demonstrates the workflow in Section 9 of the specification.</p>
+      <div class="field" style="max-width:420px;margin-bottom:16px;">
+        <label for="memberSearch">Search members by surname</label>
+        <input type="text" id="memberSearch" placeholder="Start typing a surname&hellip; e.g. Latigo">
+      </div>
+      <div class="stack" id="profileList"></div>
+    </section>
+
+    <!-- ========== BROWSE SKILLS & BUSINESSES ========== -->
+    <section class="view" data-view="browse" hidden>
+      <p class="lede" style="margin-bottom:16px;">A public directory for members &mdash; search registered professions and Acholi-managed businesses available to provide services. No subscription is required to browse.</p>
+      <div class="filter-bar">
+        <input type="text" id="browseSearch" placeholder="Search business name&hellip;">
+        <select id="browseProf"><option value="">All professions</option></select>
+        <select id="browseAvail"><option value="">Any availability</option><option value="yes">Available now</option><option value="calendar">Select availability dates&hellip;</option></select>
+      </div>
+      <div class="card" id="browseDateRange" hidden style="margin-bottom:16px;">
+        <div class="grid-2">
+          <div class="field" data-field="browseStart">
+            <label class="req" for="browseStartDate">Start date</label>
+            <input type="date" id="browseStartDate">
+            <span class="err" id="browseStartErr">Start date must be after today.</span>
+          </div>
+          <div class="field" data-field="browseEnd">
+            <label class="req" for="browseEndDate">End date</label>
+            <input type="date" id="browseEndDate">
+            <span class="err" id="browseEndErr">End date must be after today and after the start date.</span>
+          </div>
+        </div>
+        <p class="hint" style="margin-top:4px;">Businesses currently marked &ldquo;Available&rdquo; are shown for this window &mdash; day-by-day scheduling will match real project calendars once businesses begin recording them.</p>
+      </div>
+      <div class="stack" id="browseResults"></div>
+    </section>
+
+    <!-- ========== SKILLS CENSUS ========== -->
+    <section class="view" data-view="skills" hidden>
+      <div id="paywall" class="card" style="text-align:center;padding:40px 24px;">
+        <div class="ico2" style="margin:0 auto 14px;width:46px;height:46px;font-size:21px;">🔐</div>
+        <h3 style="font-size:19px;">Global Skills Census &mdash; subscriber access</h3>
+        <p class="lede" style="margin:8px auto 18px;">These services are offered behind a subscription pay-wall to cover the Initiative&rsquo;s online management costs (Section 4.2.9). Payment is simulated here &mdash; no card details are collected in this prototype.</p>
+        <button class="btn btn-gold" id="subscribeBtn">Simulate subscription &mdash; $0.00 demo</button>
+      </div>
+
+      <div id="skillsContent" hidden>
+        <div class="subtabs" role="tablist" id="skillsTabs">
+          <button class="subtab" data-subtab="skills:profile" aria-selected="true">My Skills Profile</button>
+          <button class="subtab" data-subtab="skills:business">My Business</button>
+          <button class="subtab" data-subtab="skills:boq">BOQ Portfolio</button>
+          <button class="subtab" data-subtab="skills:projects">Project Portfolio</button>
+          <button class="subtab" data-subtab="skills:hr">HR Sourcing Search</button>
+        </div>
+
+        <div data-subpanel="skills:profile" class="stack"></div>
+        <div data-subpanel="skills:business" class="stack" hidden></div>
+        <div data-subpanel="skills:boq" class="stack" hidden></div>
+        <div data-subpanel="skills:projects" class="stack" hidden></div>
+        <div data-subpanel="skills:hr" class="stack" hidden></div>
+
+        <div class="card" style="margin-top:20px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
+          <p class="lede" style="margin:0;">Save all updates entered across Profession, Qualifications, Work experience and My Business for this demo session.</p>
+          <button class="btn btn-gold" id="saveSkillsAllBtn">💾 Save Skills &amp; Business data</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== CONTACT ========== -->
+    <section class="view view-narrow" data-view="contact" hidden>
+      <div class="stack">
+        <div class="card stack">
+          <h3>Contact details</h3>
+          <p class="lede">Your platform-wide correspondence details. Email and phone follow the same restricted-visibility rule as your residence contact fields.</p>
+          <div id="contactForm"></div>
+        </div>
+        <div class="card stack">
+          <h3>Contact the Initiative</h3>
+          <p class="lede">For prospective members, partners, or general enquiries.</p>
+          <div id="enquiryForm"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== ADMIN ========== -->
+    <section class="view" data-view="admin" hidden>
+      <div class="card stack" id="adminGate" style="text-align:center;padding:36px;">
+        <div class="ico2" style="margin:0 auto;width:42px;height:42px;">🚫</div>
+        <h3 style="font-size:17px;">Super-Administrator access required</h3>
+        <p class="lede" style="margin:0 auto;">Switch &ldquo;View as&rdquo; to <b>Super-Administrator</b> in the top bar to open Staff Administration (Section 4.1.7). Access here is RBAC-gated and every change is written to the audit log.</p>
+      </div>
+      <div id="adminContent" hidden></div>
+    </section>
+
+  </main>
+</div>
+
+<button class="support-fab" id="supportFab" aria-label="Open support">💬</button>
+<div class="support-panel" id="supportPanel" hidden>
+  <div class="support-head">
+    <span class="dotlive"></span>
+    <div style="flex:1;">
+      <div style="font-weight:700;font-size:13.5px;">Online Support</div>
+      <div style="font-size:11px;opacity:.75;">AI-assisted &middot; text &amp; voice</div>
+    </div>
+    <button id="supportClose" style="background:none;border:none;color:#fff;font-size:18px;opacity:.8;">&times;</button>
+  </div>
+  <div class="support-body" id="supportBody"></div>
+  <div class="support-foot">
+    <button class="mic-btn" id="micBtn" aria-label="Voice query" title="Simulated voice input">🎙️</button>
+    <input id="supportInput" type="text" placeholder="Type a question&hellip;" />
+    <button class="send-btn" id="supportSend" aria-label="Send">&#8593;</button>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modalBackdrop" hidden></div>
+<div id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============================================================
+   STATE
+   ============================================================ */
+var state = {
+  role: "member",
+  subscribed: false,
+  view: "home",
+  censusStep: 0,
+  census: {
+    country:"", stateProv:"", city:"", email:"", phone:"",
+    firstName:"", secondName:"", thirdName:"", surname:"",
+    spouses: [],
+    father: {firstName:"",secondName:"",thirdName:"",surname:"", spouses:[]},
+    mother: {firstName:"",secondName:"",thirdName:"",surname:"", spouses:[]},
+    grandfather: {firstName:"",secondName:"",thirdName:"",surname:"", spouses:[]},
+    grandmother: {firstName:"",secondName:"",thirdName:"",surname:"", spouses:[]},
+    dob:"", clan:"", village:"", languages:["Acholi","Lango"], otherChecked:true, education:"", birthCountry:"", relocYear:"", preferredContact:"email"
+  },
+  contact: {email:"", phone:"", address:""},
+  consentLog: [],
+  requests: {}, // key -> 'pending'|'approved'|'denied'
+  skills: {
+    profession:"Carpentry",
+    professions: ["Architecture","Bricklaying","Carpentry","Civil Engineering","Electrical Installation","Finance & Accounting","Teaching","Welding","Borehole Drilling (member-added)"],
+    qualLevel:"College Diploma",
+    academicLevels:["Secondary","College Diploma","University Undergraduate","Postgraduate (Masters)","PhD","Post-Doctoral"],
+    qualCert:"Certified Carpentry Technician (sample)",
+    expRole:"Site Carpenter (sample)", expYears:"7",
+    bizName:"Acholi Timber & Joinery (sample)", bizAddress:"Pece Division, Gulu (sample)",
+    bizDescription:"Acholi Timber & Joinery supplies seasoned timber, custom joinery and site carpentry services to residential and institutional construction projects across Gulu District (sample).",
+    bizYears:"6", bizStaff:"9", bizProjects:"15", bizAvailable:"yes",
+    boqList: [], projectList: []
+  }
+};
+
+function save(){ try{ localStorage.setItem("adr_draft", JSON.stringify(state)); }catch(e){} }
+function load(){
+  try{
+    var raw = localStorage.getItem("adr_draft");
+    if(raw){ var d = JSON.parse(raw); Object.assign(state, d); }
+  }catch(e){}
+}
+load();
+
+function toast(msg){
+  var t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toast._h);
+  toast._h = setTimeout(function(){ t.classList.remove("show"); }, 2200);
+}
+
+function uid(){ return Math.random().toString(36).slice(2,9); }
+
+/* ============================================================
+   SAMPLE / EXAMPLE DATA  (clearly illustrative, not real members)
+   ============================================================ */
+/* The 193 United Nations Member States (UN.org list), used for the
+   searchable Country of residence field — Section 4.1.1. */
+var UN_COUNTRIES = ["Afghanistan","Albania","Algeria","Andorra","Angola","Antigua and Barbuda","Argentina","Armenia","Australia","Austria",
+"Azerbaijan","Bahamas","Bahrain","Bangladesh","Barbados","Belarus","Belgium","Belize","Benin","Bhutan",
+"Bolivia","Bosnia and Herzegovina","Botswana","Brazil","Brunei Darussalam","Bulgaria","Burkina Faso","Burundi","Cabo Verde","Cambodia",
+"Cameroon","Canada","Central African Republic","Chad","Chile","China","Colombia","Comoros","Congo","Costa Rica",
+"Côte d’Ivoire","Croatia","Cuba","Cyprus","Czechia","Democratic People’s Republic of Korea","Democratic Republic of the Congo","Denmark","Djibouti","Dominica",
+"Dominican Republic","Ecuador","Egypt","El Salvador","Equatorial Guinea","Eritrea","Estonia","Eswatini","Ethiopia","Fiji",
+"Finland","France","Gabon","Gambia","Georgia","Germany","Ghana","Greece","Grenada","Guatemala",
+"Guinea","Guinea-Bissau","Guyana","Haiti","Honduras","Hungary","Iceland","India","Indonesia","Iran (Islamic Republic of)",
+"Iraq","Ireland","Israel","Italy","Jamaica","Japan","Jordan","Kazakhstan","Kenya","Kiribati",
+"Kuwait","Kyrgyzstan","Lao People’s Democratic Republic","Latvia","Lebanon","Lesotho","Liberia","Libya","Liechtenstein","Lithuania",
+"Luxembourg","Madagascar","Malawi","Malaysia","Maldives","Mali","Malta","Marshall Islands","Mauritania","Mauritius",
+"Mexico","Micronesia (Federated States of)","Monaco","Mongolia","Montenegro","Morocco","Mozambique","Myanmar","Namibia","Nauru",
+"Nepal","Netherlands","New Zealand","Nicaragua","Niger","Nigeria","North Macedonia","Norway","Oman","Pakistan",
+"Palau","Panama","Papua New Guinea","Paraguay","Peru","Philippines","Poland","Portugal","Qatar","Republic of Korea",
+"Republic of Moldova","Romania","Russian Federation","Rwanda","Saint Kitts and Nevis","Saint Lucia","Saint Vincent and the Grenadines","Samoa","San Marino","Sao Tome and Principe",
+"Saudi Arabia","Senegal","Serbia","Seychelles","Sierra Leone","Singapore","Slovakia","Slovenia","Solomon Islands","Somalia",
+"South Africa","South Sudan","Spain","Sri Lanka","Sudan","Suriname","Sweden","Switzerland","Syrian Arab Republic","Tajikistan",
+"Thailand","Timor-Leste","Togo","Tonga","Trinidad and Tobago","Tunisia","Türkiye","Turkmenistan","Tuvalu","Uganda",
+"Ukraine","United Arab Emirates","United Kingdom of Great Britain and Northern Ireland","United Republic of Tanzania","United States of America","Uruguay","Uzbekistan","Vanuatu","Venezuela","Viet Nam",
+"Yemen","Zambia","Zimbabwe"];
+
+var SAMPLE = {
+  profiles: [
+    {
+      id:"p1", initials:"DO", firstName:"David", secondName:"Okidi",
+      name:"Example Member &mdash; David Okidi Latigo", surname:"Latigo", city:"Gulu, Uganda",
+      email:"hidden", phone:"hidden",
+      spouses: [],
+      childCount:0, childNames:[],
+      clan:"Example clan", joined:"2026-02-11"
+    },
+    {
+      id:"p2", initials:"GA", firstName:"Grace", secondName:"Aol",
+      name:"Example Member &mdash; Grace Aol Acen", surname:"Acen", city:"London, United Kingdom (diaspora)",
+      email:"hidden", phone:"hidden",
+      spouses: [
+        {firstName:"Michael", secondName:"Okello"}
+      ],
+      childCount:2, childNames:["hidden","hidden"],
+      clan:"Example clan", joined:"2026-05-03"
+    },
+    {
+      id:"p3", initials:"PK", firstName:"Patrick", secondName:"Komakech",
+      name:"Example Member &mdash; Patrick Komakech Okello", surname:"Okello", city:"Kitgum, Uganda",
+      email:"hidden", phone:"hidden",
+      spouses: [
+        {firstName:"Christine", secondName:"Aber"},
+        {firstName:"Susan", secondName:"Lanyero"}
+      ],
+      childCount:4, childNames:["hidden","hidden","hidden","hidden"],
+      clan:"Example clan", joined:"2026-01-28"
+    },
+    {
+      id:"p4", initials:"GO", firstName:"George", secondName:"Ocaya",
+      name:"Example Member &mdash; George Ocaya Lamwaka", surname:"Lamwaka", city:"Lira, Uganda",
+      email:"hidden", phone:"hidden",
+      spouses: [
+        {firstName:"Beatrice", secondName:"Adong"},
+        {firstName:"Margaret", secondName:"Awor"},
+        {firstName:"Jennifer", secondName:"Akumu"}
+      ],
+      childCount:6, childNames:["hidden","hidden","hidden","hidden","hidden","hidden"],
+      clan:"Example clan", joined:"2026-04-15"
+    }
+  ],
+  professions: ["Architecture","Bricklaying","Carpentry","Civil Engineering","Electrical Installation","Finance & Accounting","Teaching","Welding"],
+  businesses: [
+    {name:"Example Builders Co.", address:"Gulu Industrial Area, Gulu", years:9, staff:14, projects:22, available:true, profession:"Civil Engineering"},
+    {name:"Nyim Construction (sample)", address:"Kitgum Road, Kitgum", years:4, staff:6, projects:8, available:true, profession:"Bricklaying"},
+    {name:"West Nile Electrical (sample)", address:"Arua Town, Arua", years:12, staff:21, projects:40, available:false, profession:"Electrical Installation"},
+    {name:"Acholi Timber & Joinery (sample)", address:"Pece Division, Gulu", years:6, staff:9, projects:15, available:true, profession:"Carpentry"}
+  ],
+  boq: [
+    {project:"Gulu Community Hall (sample)", loc:"Gulu", duration:"6 months", file:"gulu_hall_boq_v3.pdf"},
+    {project:"Kitgum Primary Block (sample)", loc:"Kitgum", duration:"4 months", file:"kitgum_primary_boq_v1.pdf"},
+    {project:"Lira Market Stalls (sample)", loc:"Lira", duration:"3 months", file:"lira_market_boq_v2.pdf"}
+  ],
+  staff: [
+    {name:"Example Admin — R. Oyella", role:"Administrator", access:"Super-Administrator", status:"Active", start:"2025-11-01"},
+    {name:"Example Staff — P. Komakech", role:"Moderator", access:"Standard", status:"Active", start:"2026-01-20"},
+    {name:"Example Staff — G. Adong", role:"Support Agent", access:"Standard", status:"On Leave", start:"2026-03-14"},
+    {name:"Example Officer — M. Ojok", role:"Data Protection Officer", access:"Elevated", status:"Active", start:"2025-09-02"}
+  ]
+};
+
+/* ============================================================
+   NAV
+   ============================================================ */
+var NAV = [
+  {key:"home", label:"Home", ico:"🏠"},
+  {key:"census", label:"Population Census", ico:"🧬"},
+  {key:"profiles", label:"Member Directory", ico:"🔒"},
+  {key:"skills", label:"Skills &amp; Business", ico:"🛠️"},
+  {key:"browse", label:"Browse Skills &amp; Business", ico:"🔍"},
+  {key:"contact", label:"Contact &amp; Support", ico:"💬"},
+  {key:"admin", label:"Staff Administration", ico:"🗂️", adminOnly:true}
+];
+
+function renderNav(){
+  var nav = document.getElementById("railNav");
+  nav.innerHTML = NAV.filter(function(i){ return !i.adminOnly || state.role === "admin"; }).map(function(i){
+    return '<button class="rail-link" data-nav="'+i.key+'" '+(state.view===i.key?'aria-current="page"':'')+'>'+
+      '<span class="ico">'+i.ico+'</span><span>'+i.label+'</span></button>';
+  }).join("");
+}
+
+function goto(view){
+  state.view = view;
+  document.querySelectorAll(".view").forEach(function(s){ s.hidden = s.getAttribute("data-view") !== view; });
+  var item = NAV.find(function(i){ return i.key===view; });
+  document.getElementById("topTitle").textContent = item ? item.label.replace(/&amp;/g,"&") : "";
+  renderNav();
+  closeRail();
+  location.hash = view;
+  window.scrollTo(0,0);
+  if(view==="census") renderCensusStep();
+  if(view==="profiles") renderProfiles();
+  if(view==="skills") renderSkills();
+  if(view==="browse") renderBrowse();
+  if(view==="contact") renderContact();
+  if(view==="admin") renderAdmin();
+}
+document.addEventListener("click", function(e){
+  var btn = e.target.closest("[data-nav]");
+  if(btn){ goto(btn.getAttribute("data-nav")); }
+});
+
+/* Force a specific subtab active within a view, regardless of whichever
+   subtab was last selected (used by the module cards below). */
+function activateSubtab(key){
+  var btn = document.querySelector('[data-subtab="'+key+'"]');
+  if(btn) btn.click();
+}
+document.querySelector('.module-card[data-nav="census"]').addEventListener("click", function(){
+  activateSubtab("census:wizard");
+});
+document.querySelector('.module-card[data-nav="skills"]').addEventListener("click", function(){
+  // "My Skills Profile" is the default subtab; force it active in case the
+  // member previously switched to another one (e.g. HR Sourcing Search).
+  activateSubtab("skills:profile");
+});
+
+/* mobile rail */
+var rail = document.getElementById("rail"), scrim = document.getElementById("railScrim");
+function openRail(){ rail.classList.add("open"); scrim.hidden = false; }
+function closeRail(){ rail.classList.remove("open"); scrim.hidden = true; }
+document.getElementById("hamburger").addEventListener("click", openRail);
+scrim.addEventListener("click", closeRail);
+
+/* role switch */
+var roleSelect = document.getElementById("roleSelect");
+roleSelect.value = state.role;
+roleSelect.addEventListener("change", function(){
+  state.role = roleSelect.value;
+  if(state.role==="subscriber") state.subscribed = true;
+  save(); renderNav();
+  if(state.view==="skills") renderSkills();
+  if(state.view==="admin") renderAdmin();
+  toast("Now viewing as: " + roleSelect.options[roleSelect.selectedIndex].text);
+});
+
+/* ============================================================
+   FIELD HELPERS
+   ============================================================ */
+function fieldHTML(opts){
+  // opts: {id,label,type,value,required,hint,placeholder,restricted,restrictedKey,bind}
+  var req = opts.required ? ' class="req"' : '';
+  var val = (opts.value||"").toString().replace(/"/g,'&quot;');
+  var bindKey = opts.bind || opts.id;
+  var input = '<input id="'+opts.id+'" type="'+(opts.type||"text")+'" value="'+val+'" placeholder="'+(opts.placeholder||"")+'" '+(opts.required?"required":"")+' data-bind="'+bindKey+'">';
+  var wrap = '<div class="field" data-field="'+opts.id+'">'+
+    '<label'+req+' for="'+opts.id+'">'+opts.label+'</label>'+
+    input+
+    (opts.hint?'<span class="hint">'+opts.hint+'</span>':'')+
+    '<span class="err">This field is required.</span>'+
+  '</div>';
+  if(opts.restricted){
+    return '<div class="restricted-row">'+wrap+
+      '<button type="button" class="lock-btn" title="Hidden from other members unless you approve a request">🔒 Restricted</button></div>';
+  }
+  return wrap;
+}
+function selectHTML(opts){
+  var options = opts.options.map(function(o){
+    var v = typeof o === "string" ? o : o.value;
+    var l = typeof o === "string" ? o : o.label;
+    return '<option value="'+v+'" '+(opts.value===v?"selected":"")+'>'+l+'</option>';
+  }).join("");
+  var req = opts.required ? ' class="req"' : '';
+  var bindKey = opts.bind || opts.id;
+  return '<div class="field" data-field="'+opts.id+'">'+
+    '<label'+req+' for="'+opts.id+'">'+opts.label+'</label>'+
+    '<select id="'+opts.id+'" data-bind="'+bindKey+'" '+(opts.required?"required":"")+'>'+
+      '<option value="">Select&hellip;</option>'+options+
+    '</select>'+
+    '<span class="err">Please make a selection.</span>'+
+  '</div>';
+}
+function searchableFieldHTML(opts){
+  // opts: {id,label,value,required,hint,placeholder,options,bind,errMsg}
+  var req = opts.required ? ' class="req"' : '';
+  var val = (opts.value||"").toString().replace(/"/g,'&quot;');
+  var bindKey = opts.bind || opts.id;
+  var listId = opts.id+"_list";
+  var dlOptions = opts.options.map(function(o){ return '<option value="'+String(o).replace(/"/g,'&quot;')+'">'; }).join("");
+  return '<div class="field" data-field="'+opts.id+'">'+
+    '<label'+req+' for="'+opts.id+'">'+opts.label+'</label>'+
+    '<input id="'+opts.id+'" type="text" data-bind="'+bindKey+'" list="'+listId+'" value="'+val+'" placeholder="'+(opts.placeholder||"Start typing to search…")+'" '+(opts.required?"required":"")+'>'+
+    '<datalist id="'+listId+'">'+dlOptions+'</datalist>'+
+    (opts.hint?'<span class="hint">'+opts.hint+'</span>':'')+
+    '<span class="err">'+(opts.errMsg||"Please make a selection.")+'</span>'+
+  '</div>';
+}
+function bindInputs(container, targetObj){
+  container.querySelectorAll("[data-bind]").forEach(function(el){
+    el.addEventListener("input", function(){
+      targetObj[el.getAttribute("data-bind").split(".").pop()] = el.value;
+      save();
+    });
+  });
+}
+function validateStep(container){
+  var ok = true;
+  container.querySelectorAll(".field").forEach(function(f){
+    var input = f.querySelector("input[required],select[required]");
+    if(input && !input.value){ f.classList.add("invalid"); ok = false; }
+    else { f.classList.remove("invalid"); }
+  });
+  return ok;
+}
+
+/* ============================================================
+   RESTRICTED FIELD / CONSENT MODAL  (Section 9 / Figure 4)
+   ============================================================ */
+function openConsentModal(subjectLabel, fieldLabel, reqKey){
+  var backdrop = document.getElementById("modalBackdrop");
+  var status = state.requests[reqKey] || "none";
+  backdrop.innerHTML = renderConsentModal(subjectLabel, fieldLabel, reqKey, status);
+  backdrop.hidden = false;
+  document.body.style.overflow = "hidden";
+}
+function closeConsentModal(){
+  document.getElementById("modalBackdrop").hidden = true;
+  document.body.style.overflow = "";
+}
+function renderConsentModal(subjectLabel, fieldLabel, reqKey, status){
+  var steps = [
+    {k:"viewed", label:"You view "+subjectLabel+"&rsquo;s profile"},
+    {k:"hidden", label:'"'+fieldLabel+'" is shown as Hidden'},
+    {k:"requested", label:"You request access"},
+    {k:"notified", label:"Owner is notified"},
+    {k:"decided", label: status==="denied" ? "Owner denies the request" : "Owner approves the request"},
+    {k:"result", label: status==="denied" ? "Field remains hidden" : "Field is revealed to you only"}
+  ];
+  var activeIdx = {none:1, pending:3, approved:5, denied:5}[status];
+  var rows = steps.map(function(s,i){
+    var st = i < activeIdx ? "done" : (i===activeIdx ? "active" : "pending");
+    return '<div class="flow-row" data-state="'+st+'"><div class="flow-dot">'+(st==="done"?"✓":(i+1))+'</div><div class="ft">'+s.label+'</div></div>';
+  }).join("");
+
+  var actions = "";
+  if(status==="none"){
+    actions = '<button class="btn btn-gold" style="width:100%;margin-top:14px;" data-action="request" data-key="'+reqKey+'">Request access</button>';
+  } else if(status==="pending"){
+    actions = '<div class="grid-2" style="margin-top:14px;">'+
+      '<button class="btn btn-ghost" data-action="deny" data-key="'+reqKey+'">Simulate: owner denies</button>'+
+      '<button class="btn btn-primary" data-action="approve" data-key="'+reqKey+'">Simulate: owner approves</button></div>';
+  } else {
+    var resultText = status==="approved" ? "Revealed: <b>sample.member@example.org</b> (example value)" : "This field stays hidden. You may submit a new request.";
+    actions = '<div class="pill '+(status==="approved"?"pill-green":"pill-red")+'" style="margin-top:14px;">'+(status==="approved"?"Access approved":"Access denied")+'</div>'+
+      '<p class="lede" style="margin-top:8px;">'+resultText+'</p>'+
+      (status==="denied" ? '<button class="btn btn-ghost" style="width:100%;margin-top:10px;" data-action="reset" data-key="'+reqKey+'">Submit a new request</button>' : '');
+  }
+
+  return '<div class="modal">'+
+    '<div class="eyebrow">Consent workflow &middot; Figure 4</div>'+
+    '<h3 style="font-size:17px;margin-top:4px;">Request access to a restricted field</h3>'+
+    '<p class="lede" style="margin-top:6px;">'+fieldLabel+' on '+subjectLabel+'&rsquo;s profile is hidden by default. Nothing is disclosed until the owner explicitly approves your specific request.</p>'+
+    '<div style="margin-top:14px;">'+rows+'</div>'+
+    actions+
+    '<button class="btn btn-ghost" style="width:100%;margin-top:16px;" data-action="close-modal">Close</button>'+
+  '</div>';
+}
+document.addEventListener("click", function(e){
+  var el = e.target.closest("[data-action]");
+  if(!el) return;
+  var action = el.getAttribute("data-action");
+  var key = el.getAttribute("data-key");
+  if(action==="close-modal"){ closeConsentModal(); return; }
+  if(action==="request"){
+    state.requests[key] = "pending";
+    state.consentLog.unshift({key:key, at:new Date().toLocaleString(), event:"Request submitted"});
+    renderRequestedModal(key);
+  }
+  if(action==="approve"){
+    state.requests[key] = "approved";
+    state.consentLog.unshift({key:key, at:new Date().toLocaleString(), event:"Owner approved"});
+    renderRequestedModal(key);
+    toast("Access approved — audit log entry recorded");
+  }
+  if(action==="deny"){
+    state.requests[key] = "denied";
+    state.consentLog.unshift({key:key, at:new Date().toLocaleString(), event:"Owner denied"});
+    renderRequestedModal(key);
+    toast("Access denied — audit log entry recorded");
+  }
+  if(action==="reset"){
+    state.requests[key] = "none";
+    renderRequestedModal(key);
+  }
+});
+function renderRequestedModal(key){
+  var m = document.getElementById("modalBackdrop").querySelector(".modal");
+  var parts = key.split("::");
+  var backdrop = document.getElementById("modalBackdrop");
+  backdrop.innerHTML = renderConsentModal(parts[0], parts[1], key, state.requests[key]||"none");
+  if(state.view==="profiles") renderProfiles();
+}
+document.getElementById("modalBackdrop").addEventListener("click", function(e){
+  if(e.target.id==="modalBackdrop") closeConsentModal();
+});
+
+/* ============================================================
+   CENSUS WIZARD
+   ============================================================ */
+var CENSUS_STEPS = ["Residence","Identity","Spouses","Parents","Grandparents","Additional Details","Review"];
+
+function renderCensusStep(){
+  var stepsEl = document.getElementById("censusSteps");
+  stepsEl.innerHTML = CENSUS_STEPS.map(function(label,i){
+    var st = i===state.censusStep ? "current" : (i<state.censusStep ? "done" : "upcoming");
+    return '<div class="step-chip" data-state="'+st+'" data-gostep="'+i+'"><span class="n">'+(st==="done"?"✓":(i+1))+'</span>'+label+'</div>';
+  }).join("");
+  stepsEl.querySelectorAll("[data-gostep]").forEach(function(chip){
+    chip.style.cursor="pointer";
+    chip.addEventListener("click", function(){ state.censusStep = +chip.getAttribute("data-gostep"); renderCensusStep(); });
+  });
+
+  var card = document.getElementById("censusStepCard");
+  var html = "";
+  switch(state.censusStep){
+    case 0: html = stepResidence(); break;
+    case 1: html = stepIdentity(); break;
+    case 2: html = stepRelations("spouses"); break;
+    case 3: html = stepParents(); break;
+    case 4: html = stepGrandparents(); break;
+    case 5: html = stepAdditional(); break;
+    case 6: html = stepReview(); break;
+  }
+  card.innerHTML = html;
+  wireStepInteractions();
+}
+
+function stepResidence(){
+  return '<h3>Current residence</h3><p class="lede" style="margin:6px 0 18px;">Section 4.1.1 &mdash; your location and recovery contact details.</p>'+
+  '<div class="stack">'+
+    '<div class="grid-3">'+
+      searchableFieldHTML({id:"c_country", bind:"country", label:"Country", required:true, value:state.census.country, options:UN_COUNTRIES, placeholder:"Start typing to search all 193 UN member states&hellip;", errMsg:"Please select a country.", hint:"Searchable &mdash; all 193 United Nations member states."})+
+      fieldHTML({id:"c_state", bind:"stateProv", label:"State / Province", required:true, value:state.census.stateProv, placeholder:"e.g. Gulu District"})+
+      fieldHTML({id:"c_city", bind:"city", label:"City / Town", required:true, value:state.census.city, placeholder:"e.g. Gulu"})+
+    '</div>'+
+    fieldHTML({id:"c_email", bind:"email", label:"Email address", type:"email", value:state.census.email, placeholder:"you@example.com", restricted:true, hint:"Used for account recovery &amp; notifications."})+
+    fieldHTML({id:"c_phone", bind:"phone", label:"Phone number", type:"tel", value:state.census.phone, placeholder:"+256 7xx xxx xxx", restricted:true})+
+  '</div>'+ wizardNav(0);
+}
+function stepIdentity(){
+  return '<h3>Personal identification</h3><p class="lede" style="margin:6px 0 18px;">Section 4.1.2.</p>'+
+  '<div class="grid-2">'+
+    fieldHTML({id:"c_first", bind:"firstName", label:"First name", required:true, value:state.census.firstName})+
+    fieldHTML({id:"c_second", bind:"secondName", label:"Second name", value:state.census.secondName})+
+    fieldHTML({id:"c_third", bind:"thirdName", label:"Third name", value:state.census.thirdName})+
+    fieldHTML({id:"c_surname", bind:"surname", label:"Surname", required:true, value:state.census.surname})+
+  '</div>'+ wizardNav(1);
+}
+
+function relationLabel(scope){
+  return scope==="spouses" ? {title:"Spouses", who:"you", min:"Add every current and past spouse."} : null;
+}
+function stepRelations(scope){
+  var list = state.census.spouses;
+  var items = list.map(function(sp,i){ return spouseItemHTML(scope, sp, i); }).join("") || emptyRepeater("No spouses added yet.");
+  return '<h3>Spouses &amp; children</h3><p class="lede" style="margin:6px 0 18px;">Section 4.1.3. Children&rsquo;s names are restricted and hidden from other members until you approve a request.</p>'+
+    '<div class="rep-list" id="repList">'+items+'</div>'+
+    '<button class="btn btn-ghost btn-sm" style="margin-top:12px;" data-add-spouse="root">+ Add spouse</button>'+
+    wizardNav(2);
+}
+function emptyRepeater(msg){ return '<div class="rep-item" style="text-align:center;color:var(--muted);">'+msg+'</div>'; }
+
+function spouseItemHTML(scope, sp, i){
+  var children = sp.children.map(function(c,ci){
+    return '<div class="child-chip"><span style="flex:1;">Child '+(ci+1)+'</span>'+
+      '<button type="button" class="lock-btn" style="height:auto;">🔒 Restricted</button>'+
+      '<button type="button" class="icon-x" data-rm-child="'+scope+':'+i+':'+ci+'">&times;</button></div>';
+  }).join("");
+  return '<div class="rep-item">'+
+    '<div class="rep-item-head"><span class="tag">Spouse '+(i+1)+'</span>'+
+      '<button type="button" class="icon-x" data-rm-spouse="'+scope+':'+i+'" title="Remove">&times;</button></div>'+
+    '<div class="grid-3">'+
+      selectHTML({id:scope+"_st_"+i, label:"Status", required:true, value:sp.status, options:["Current","Past"]})+
+      fieldHTML({id:scope+"_fn_"+i, label:"First name", required:true, value:sp.firstName})+
+      fieldHTML({id:scope+"_sn_"+i, label:"Surname", required:true, value:sp.surname})+
+    '</div>'+
+    '<div class="grid-2">'+
+      fieldHTML({id:scope+"_mn_"+i, label:"Second name", value:sp.secondName})+
+      fieldHTML({id:scope+"_tn_"+i, label:"Third name", value:sp.thirdName})+
+    '</div>'+
+    '<div class="grid-2">'+
+      fieldHTML({id:scope+"_nc_"+i, label:"Number of children", type:"number", value:sp.numChildren})+
+      fieldHTML({id:scope+"_md_"+i, label:"Marriage start date", type:"date", value:sp.startDate})+
+    '</div>'+
+    (children ? '<div class="rep-list">'+children+'</div>' : '')+
+    '<button type="button" class="btn btn-ghost btn-sm" data-add-child="'+scope+':'+i+'" style="align-self:flex-start;">+ Add child (restricted)</button>'+
+  '</div>';
+}
+
+function wireRelationHandlers(scope, stateArr){
+  document.querySelectorAll('[data-add-spouse="root"]').forEach(function(b){
+    b.onclick = function(){ stateArr.push({status:"Current",firstName:"",secondName:"",thirdName:"",surname:"",numChildren:"0",startDate:"",children:[]}); save(); renderCensusStep(); };
+  });
+  document.querySelectorAll('[data-rm-spouse]').forEach(function(b){
+    b.onclick = function(){ var i=+b.getAttribute("data-rm-spouse").split(":")[1]; stateArr.splice(i,1); save(); renderCensusStep(); };
+  });
+  document.querySelectorAll('[data-add-child]').forEach(function(b){
+    b.onclick = function(){ var i=+b.getAttribute("data-add-child").split(":")[1]; stateArr[i].children.push({}); save(); renderCensusStep(); };
+  });
+  document.querySelectorAll('[data-rm-child]').forEach(function(b){
+    b.onclick = function(){
+      var p=b.getAttribute("data-rm-child").split(":"); var i=+p[1], ci=+p[2];
+      stateArr[i].children.splice(ci,1); save(); renderCensusStep();
+    };
+  });
+  document.querySelectorAll('[data-bind]').forEach(function(el){
+    el.addEventListener("input", function(){
+      var parts = el.id.split("_"); // scope_field_index
+      var idx = +parts[parts.length-1];
+      var key = parts[1];
+      var map = {st:"status",fn:"firstName",mn:"secondName",tn:"thirdName",sn:"surname",nc:"numChildren",md:"startDate"};
+      if(stateArr[idx] && map[key]) stateArr[idx][map[key]] = el.value;
+      save();
+    });
+  });
+}
+
+function parentBlockHTML(role, data){
+  var items = data.spouses.map(function(sp,i){ return spouseItemHTML(role, sp, i); }).join("");
+  return '<div class="card stack" style="background:var(--surface-2);">'+
+    '<h4 style="font-size:14.5px;">'+role.charAt(0).toUpperCase()+role.slice(1)+'</h4>'+
+    '<div class="grid-2">'+
+      fieldHTML({id:role+"_firstName", label:"First name", required:true, value:data.firstName})+
+      fieldHTML({id:role+"_surname", label:"Surname", required:true, value:data.surname})+
+    '</div>'+
+    '<div class="grid-2">'+
+      fieldHTML({id:role+"_secondName", label:"Second name", value:data.secondName})+
+      fieldHTML({id:role+"_thirdName", label:"Third name", value:data.thirdName})+
+    '</div>'+
+    '<details><summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--navy);">Record additional spouse(s) &amp; children for '+role+'</summary>'+
+      '<div class="rep-list" style="margin-top:10px;">'+(items||emptyRepeater("None added."))+'</div>'+
+      '<button type="button" class="btn btn-ghost btn-sm" data-add-spouse="'+role+'" style="margin-top:10px;">+ Add spouse record</button>'+
+    '</details>'+
+  '</div>';
+}
+function stepParents(){
+  return '<h3>Parents</h3><p class="lede" style="margin:6px 0 18px;">Section 4.1.4&ndash;4.1.5. Father and Mother, each supporting their own spouse/children sub-records.</p>'+
+    '<div class="stack">'+ parentBlockHTML("father", state.census.father) + parentBlockHTML("mother", state.census.mother) + '</div>'+
+    wizardNav(3);
+}
+function stepGrandparents(){
+  return '<h3>Grandparents</h3><p class="lede" style="margin:6px 0 18px;">Section 4.1.6. Grandfather and Grandmother, with the same reusable spouse/children pattern (Figure 2).</p>'+
+    '<div class="stack">'+ parentBlockHTML("grandfather", state.census.grandfather) + parentBlockHTML("grandmother", state.census.grandmother) + '</div>'+
+    wizardNav(4);
+}
+function wireParentHandlers(){
+  ["father","mother","grandfather","grandmother"].forEach(function(role){
+    var data = state.census[role];
+    document.querySelectorAll('[data-add-spouse="'+role+'"]').forEach(function(b){
+      b.onclick = function(){ data.spouses.push({status:"Current",firstName:"",secondName:"",thirdName:"",surname:"",numChildren:"0",startDate:"",children:[]}); save(); renderCensusStep(); };
+    });
+    document.querySelectorAll('input[id^="'+role+'_firstName"], input[id^="'+role+'_secondName"], input[id^="'+role+'_thirdName"], input[id^="'+role+'_surname"]').forEach(function(el){
+      el.addEventListener("input", function(){
+        if(el.id===role+"_firstName") data.firstName = el.value;
+        if(el.id===role+"_secondName") data.secondName = el.value;
+        if(el.id===role+"_thirdName") data.thirdName = el.value;
+        if(el.id===role+"_surname") data.surname = el.value;
+        save();
+      });
+    });
+    document.querySelectorAll('[data-rm-spouse^="'+role+':"]').forEach(function(b){
+      b.onclick = function(){ var i=+b.getAttribute("data-rm-spouse").split(":")[1]; data.spouses.splice(i,1); save(); renderCensusStep(); };
+    });
+    document.querySelectorAll('[data-add-child^="'+role+':"]').forEach(function(b){
+      b.onclick = function(){ var i=+b.getAttribute("data-add-child").split(":")[1]; data.spouses[i].children.push({}); save(); renderCensusStep(); };
+    });
+    document.querySelectorAll('[data-rm-child^="'+role+':"]').forEach(function(b){
+      b.onclick = function(){ var p=b.getAttribute("data-rm-child").split(":"); data.spouses[+p[1]].children.splice(+p[2],1); save(); renderCensusStep(); };
+    });
+    document.querySelectorAll('[id^="'+role+'_st_"],[id^="'+role+'_fn_"],[id^="'+role+'_mn_"],[id^="'+role+'_tn_"],[id^="'+role+'_sn_"],[id^="'+role+'_nc_"],[id^="'+role+'_md_"]').forEach(function(el){
+      el.addEventListener("input", function(){
+        var parts = el.id.split("_"); var idx = +parts[parts.length-1]; var key = parts[1];
+        var map = {st:"status",fn:"firstName",mn:"secondName",tn:"thirdName",sn:"surname",nc:"numChildren",md:"startDate"};
+        if(data.spouses[idx] && map[key]) data.spouses[idx][map[key]] = el.value;
+        save();
+      });
+    });
+  });
+}
+
+var FIXED_LANGS = ["Acholi","English","Luganda","Swahili"];
+function stepAdditional(){
+  var c = state.census;
+  var customLangs = c.languages.filter(function(l){ return FIXED_LANGS.indexOf(l)===-1; });
+  var otherOn = c.otherChecked || customLangs.length>0;
+  var langChips = FIXED_LANGS.map(function(l){
+    var checked = c.languages.indexOf(l)>-1;
+    return '<label style="display:flex;align-items:center;gap:6px;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;">'+
+      '<input type="checkbox" data-lang="'+l+'" '+(checked?"checked":"")+'> '+l+'</label>';
+  }).join("")+
+    '<label style="display:flex;align-items:center;gap:6px;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;">'+
+      '<input type="checkbox" id="langOther" '+(otherOn?"checked":"")+'> Other</label>';
+  var customChips = customLangs.map(function(l,i){
+    return '<span class="pill pill-muted" style="gap:8px;">'+esc(l)+
+      '<button type="button" class="icon-x" data-rm-lang="'+i+'" style="font-size:13px;" title="Remove">&times;</button></span>';
+  }).join("");
+  var addLangBlock = '<div data-lang-add style="margin-top:10px;'+(otherOn?"":"display:none;")+'">'+
+      '<div class="restricted-row" style="align-items:flex-end;">'+
+        '<div class="field" style="flex:1;"><label for="newLangInput">Add language</label>'+
+          '<input type="text" id="newLangInput" placeholder="e.g. Lango, Alur, Madi&hellip;"></div>'+
+        '<button type="button" class="btn btn-ghost btn-sm" id="addLangBtn" style="height:38px;">+ Add</button>'+
+      '</div>'+
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">'+(customChips||'<span class="lede">No additional languages added yet.</span>')+'</div>'+
+      '<p class="hint" style="margin-top:6px;">Add as many additional languages as you speak &mdash; each appears as a removable chip above.</p>'+
+    '</div>';
+  return '<h3>Additional census details</h3><p class="lede" style="margin:6px 0 18px;">Section 4.1.6 &mdash; recommended demographic fields. None overlap the excluded categories.</p>'+
+  '<div class="stack">'+
+    '<div class="grid-2">'+
+      fieldHTML({id:"a_dob", bind:"dob", label:"Date of birth", type:"date", value:c.dob})+
+      selectHTML({id:"a_edu", bind:"education", label:"Highest education level", value:c.education, options:["None","Primary","Secondary","Tertiary","University","Postgraduate"]})+
+    '</div>'+
+    '<div class="grid-2">'+
+      fieldHTML({id:"a_clan", bind:"clan", label:"Clan / sub-clan", value:c.clan})+
+      fieldHTML({id:"a_village", bind:"village", label:"Ancestral village / parish", value:c.village})+
+    '</div>'+
+    '<div class="field"><label>Languages spoken</label><div style="display:flex;flex-wrap:wrap;gap:8px;">'+langChips+'</div>'+addLangBlock+'</div>'+
+    '<div class="grid-2">'+
+      searchableFieldHTML({id:"a_bcountry", bind:"birthCountry", label:"Country of birth", value:c.birthCountry, options:UN_COUNTRIES, placeholder:"Start typing to search&hellip;"})+
+      fieldHTML({id:"a_reloc", bind:"relocYear", label:"Year of relocation (if diaspora)", type:"number", value:c.relocYear})+
+    '</div>'+
+    selectHTML({id:"a_pref", bind:"preferredContact", label:"Preferred contact method", value:c.preferredContact, options:[{value:"email",label:"Email"},{value:"phone",label:"Phone"},{value:"app",label:"In-app only"}]})+
+  '</div>'+ wizardNav(5);
+}
+
+function stepReview(){
+  var c = state.census;
+  var name = [c.firstName,c.secondName,c.thirdName,c.surname].filter(Boolean).join(" ") || "(not yet entered)";
+  return '<h3>Review &amp; submit</h3><p class="lede" style="margin:6px 0 18px;">A summary of what will be stored. This demo does not submit data anywhere.</p>'+
+  '<div class="stack">'+
+    '<div class="profile-meta">'+
+      '<div><dt>Name</dt><dd>'+esc(name)+'</dd></div>'+
+      '<div><dt>Residence</dt><dd>'+esc([c.city,c.stateProv,c.country].filter(Boolean).join(", ")||"&mdash;")+'</dd></div>'+
+      '<div><dt>Email</dt><dd class="locked-val">🔒 '+esc(c.email||"&mdash;")+' <span class="pill pill-muted">restricted</span></dd></div>'+
+      '<div><dt>Phone</dt><dd class="locked-val">🔒 '+esc(c.phone||"&mdash;")+' <span class="pill pill-muted">restricted</span></dd></div>'+
+      '<div><dt>Spouses recorded</dt><dd>'+c.spouses.length+'</dd></div>'+
+      '<div><dt>Preferred contact</dt><dd>'+esc(c.preferredContact)+'</dd></div>'+
+    '</div>'+
+    '<div class="divider"></div>'+
+    '<button class="btn btn-gold" id="submitCensus">Submit registration (demo)</button>'+
+  '</div>'+ wizardNavReview();
+}
+function esc(s){ return (s==null?"":String(s)).replace(/&(?!amp;|mdash;)/g,"&amp;"); }
+
+function wizardNav(stepIdx){
+  var last = stepIdx === CENSUS_STEPS.length - 1;
+  return '<div class="wizard-nav">'+
+    '<button class="btn btn-ghost btn-sm" data-wiz-back '+(stepIdx===0?"disabled":"")+'>&larr; Back</button>'+
+    '<div class="right"><button class="btn btn-primary" data-wiz-next>Continue &rarr;</button></div>'+
+  '</div>';
+}
+function wizardNavReview(){
+  return '<div class="wizard-nav">'+
+    '<button class="btn btn-ghost btn-sm" data-wiz-back>&larr; Back</button>'+
+  '</div>';
+}
+
+function wireStepInteractions(){
+  var card = document.getElementById("censusStepCard");
+  bindInputs(card, state.census);
+  // relation-specific wiring
+  if(state.censusStep===2) wireRelationHandlers("spouses", state.census.spouses);
+  if(state.censusStep===3 || state.censusStep===4) wireParentHandlers();
+
+  card.querySelectorAll('[data-lang]').forEach(function(cb){
+    cb.addEventListener("change", function(){
+      var l = cb.getAttribute("data-lang");
+      var arr = state.census.languages;
+      var idx = arr.indexOf(l);
+      if(cb.checked && idx===-1) arr.push(l);
+      if(!cb.checked && idx>-1) arr.splice(idx,1);
+      save();
+    });
+  });
+  var langOther = card.querySelector("#langOther");
+  if(langOther) langOther.addEventListener("change", function(){
+    state.census.otherChecked = langOther.checked;
+    save();
+    var block = card.querySelector("[data-lang-add]");
+    if(block) block.style.display = langOther.checked ? "" : "none";
+  });
+  var addLangBtn = card.querySelector("#addLangBtn");
+  if(addLangBtn) addLangBtn.addEventListener("click", function(){
+    var input = card.querySelector("#newLangInput");
+    var val = (input.value||"").trim();
+    if(!val){ toast("Type a language name first."); return; }
+    if(state.census.languages.some(function(l){ return l.toLowerCase()===val.toLowerCase(); })){
+      toast("That language has already been added."); return;
+    }
+    state.census.languages.push(val);
+    save();
+    renderCensusStep();
+    toast("Language added: "+val);
+  });
+  card.querySelectorAll('[data-rm-lang]').forEach(function(b){
+    b.addEventListener("click", function(){
+      var i = +b.getAttribute("data-rm-lang");
+      var custom = state.census.languages.filter(function(l){ return FIXED_LANGS.indexOf(l)===-1; });
+      var target = custom[i];
+      var idx = state.census.languages.indexOf(target);
+      if(idx>-1) state.census.languages.splice(idx,1);
+      save();
+      renderCensusStep();
+    });
+  });
+  card.querySelectorAll(".lock-btn").forEach(function(b){
+    b.addEventListener("click", function(){ toast("This is your own data \\u2014 always visible to you. Locks apply when other members view your profile."); });
+  });
+  var next = card.querySelector("[data-wiz-next]");
+  if(next) next.addEventListener("click", function(){
+    if(!validateStep(card)){ toast("Please complete the required fields."); return; }
+    state.censusStep = Math.min(state.censusStep+1, CENSUS_STEPS.length-1);
+    renderCensusStep();
+  });
+  var back = card.querySelector("[data-wiz-back]");
+  if(back) back.addEventListener("click", function(){
+    state.censusStep = Math.max(state.censusStep-1, 0);
+    renderCensusStep();
+  });
+  var submit = card.querySelector("#submitCensus");
+  if(submit) submit.addEventListener("click", function(){
+    toast("Registration recorded locally for this demo session.");
+  });
+}
+
+/* ============================================================
+   MEMBER DIRECTORY (consent demo entry point)
+   ============================================================ */
+function renderProfiles(query){
+  var list = document.getElementById("profileList");
+  var q = (query||"").trim().toLowerCase();
+  var matches = !q ? SAMPLE.profiles : SAMPLE.profiles.filter(function(p){
+    return p.surname.toLowerCase().indexOf(q)===0 || p.surname.toLowerCase().indexOf(q)>-1 || p.name.toLowerCase().indexOf(q)>-1;
+  });
+  if(!matches.length){
+    list.innerHTML = '<div class="card" style="text-align:center;color:var(--muted);">No members match &ldquo;'+esc(query)+'&rdquo;.</div>';
+    return;
+  }
+  list.innerHTML = matches.map(function(p){
+    var emailKey = p.name+"::Email address";
+    var phoneKey = p.name+"::Phone number";
+    var childKey = p.name+"::Children's names";
+    function lockedField(label, key){
+      var status = state.requests[key];
+      if(status==="approved"){
+        return '<dd>sample.value@example.org <span class="pill pill-green">approved</span></dd>';
+      }
+      var pillTxt = status==="pending" ? "pending" : status==="denied" ? "denied" : "restricted";
+      var pillCls = status==="pending" ? "pill-muted" : status==="denied" ? "pill-red" : "pill-muted";
+      return '<dd><button type="button" class="locked-val" style="background:none;border:none;padding:0;cursor:pointer;" data-open-consent="'+key+'">🔒 Hidden <span class="pill '+pillCls+'">'+pillTxt+' &middot; request</span></button></dd>';
+    }
+    return '<div class="card">'+
+      '<div class="profile-card">'+
+        '<div class="avatar">'+p.initials+'</div>'+
+        '<div style="flex:1;">'+
+          '<h3 style="font-size:16px;">'+p.name+'</h3>'+
+          '<p class="lede">'+p.city+' &middot; member since '+p.joined+'</p>'+
+          '<div class="profile-meta">'+
+            '<div><dt>Clan</dt><dd>'+p.clan+'</dd></div>'+
+            '<div><dt>Spouse(s) &mdash; '+p.spouses.length+'</dt><dd>'+(p.spouses.length ? p.spouses.map(function(s){ return esc(s.firstName+" "+s.secondName); }).join(", ") : "&mdash;")+'</dd></div>'+
+            '<div><dt>Children (count)</dt><dd>'+p.childCount+'</dd></div>'+
+            '<div><dt>Email</dt>'+lockedField("Email address", emailKey)+'</div>'+
+            '<div><dt>Phone</dt>'+lockedField("Phone number", phoneKey)+'</div>'+
+            '<div><dt>Children&rsquo;s names</dt>'+lockedField("Children's names", childKey)+'</div>'+
+          '</div>'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+  }).join("");
+  list.querySelectorAll("[data-open-consent]").forEach(function(b){
+    b.addEventListener("click", function(){
+      var key = b.getAttribute("data-open-consent");
+      var parts = key.split("::");
+      openConsentModal(parts[0], parts[1], key);
+    });
+  });
+}
+document.getElementById("memberSearch").addEventListener("input", function(e){
+  renderProfiles(e.target.value);
+});
+
+/* ============================================================
+   SKILLS CENSUS
+   ============================================================ */
+document.getElementById("subscribeBtn").addEventListener("click", function(){
+  state.subscribed = true; save();
+  document.getElementById("paywall").hidden = true;
+  document.getElementById("skillsContent").hidden = false;
+  toast("Subscription simulated — Skills Census unlocked for this session.");
+  renderSkills();
+});
+
+function renderSkills(){
+  var unlocked = state.subscribed || state.role!=="member";
+  document.getElementById("paywall").hidden = unlocked;
+  document.getElementById("skillsContent").hidden = !unlocked;
+  if(!unlocked) return;
+
+  var sk = state.skills;
+  var profPanel = document.querySelector('[data-subpanel="skills:profile"]');
+  profPanel.innerHTML = '<div class="card stack"><h3>Profession</h3>'+
+      '<div class="field" data-field="profSearch">'+
+        '<label for="profSearch">Search &amp; select your profession</label>'+
+        '<input type="text" id="profSearch" data-bind="profession" list="professionsList" value="'+esc(sk.profession)+'" placeholder="Start typing to search A–Z profession list&hellip;">'+
+        '<datalist id="professionsList">'+sk.professions.map(function(p){ return '<option value="'+esc(p)+'">'; }).join("")+'</datalist>'+
+      '</div>'+
+      '<div class="restricted-row" style="align-items:flex-end;margin-top:4px;">'+
+        '<div class="field" style="flex:1;"><label for="newProfession">Add a profession</label>'+
+          '<input type="text" id="newProfession" placeholder="e.g. Solar Installation"></div>'+
+        '<button type="button" class="btn btn-gold btn-sm" id="addProfessionBtn" style="height:38px;">Save</button>'+
+      '</div>'+
+      '<p class="hint">New professions are added to the searchable A&ndash;Z list above immediately.</p>'+
+    '</div>'+
+    '<div class="card stack"><h3>Qualifications</h3>'+
+      '<div class="field" data-field="qualLevel">'+
+        '<label for="qualLevel">Academic level</label>'+
+        '<input type="text" id="qualLevel" data-bind="qualLevel" list="academicLevelsList" value="'+esc(sk.qualLevel)+'" placeholder="Type to search&hellip;">'+
+        '<datalist id="academicLevelsList">'+sk.academicLevels.map(function(l){ return '<option value="'+esc(l)+'">'; }).join("")+'</datalist>'+
+        '<span class="hint">Searchable &mdash; start typing to filter the list of academic levels.</span>'+
+      '</div>'+
+      '<div class="restricted-row" style="align-items:flex-end;">'+
+        '<div class="field" style="flex:1;"><label for="newAcademicLevel">Add academic level</label>'+
+          '<input type="text" id="newAcademicLevel" placeholder="e.g. Vocational Certificate"></div>'+
+        '<button type="button" class="btn btn-ghost btn-sm" id="addAcademicLevelBtn" style="height:38px;">+ Add</button>'+
+      '</div>'+
+      fieldHTML({id:"qualCert", label:"Industry-specific certification", value:sk.qualCert, placeholder:"e.g. Certified Quantity Surveyor"})+
+    '</div>'+
+    '<div class="card stack"><h3>Work experience</h3>'+
+      fieldHTML({id:"expRole", label:"Role(s) occupied", value:sk.expRole, placeholder:"e.g. Site Supervisor"})+
+      fieldHTML({id:"expYears", label:"Years of experience in role", type:"number", value:sk.expYears})+
+    '</div>';
+  bindInputs(profPanel, sk);
+
+  var bizPanel = document.querySelector('[data-subpanel="skills:business"]');
+  bizPanel.innerHTML = '<div class="card stack"><h3>Acholi-managed business</h3>'+
+    '<div class="grid-2">'+
+      fieldHTML({id:"bizName", label:"Business name", required:true, value:sk.bizName})+
+      fieldHTML({id:"bizAddress", label:"Address", required:true, value:sk.bizAddress})+
+    '</div>'+
+    '<div class="field" data-field="bizDescription"><label for="bizDescription">Business Description</label>'+
+      '<textarea id="bizDescription" data-bind="bizDescription" maxlength="10000" placeholder="Describe your business activities, specialties and services (max 10,000 characters)&hellip;">'+esc(sk.bizDescription||"")+'</textarea>'+
+      '<span class="hint"><span id="bizDescriptionCount">'+((sk.bizDescription||"").length)+'</span>/10,000 characters</span>'+
+    '</div>'+
+    '<div class="grid-3">'+
+      fieldHTML({id:"bizYears", label:"Years in operation", type:"number", value:sk.bizYears})+
+      fieldHTML({id:"bizStaff", label:"Number of staff", type:"number", value:sk.bizStaff})+
+      fieldHTML({id:"bizProjects", label:"Projects completed", type:"number", value:sk.bizProjects})+
+    '</div>'+
+    '<div class="field"><label>Available to provide services</label>'+
+      '<div style="display:flex;gap:16px;"><label><input type="radio" name="bizAvail" value="yes" '+(sk.bizAvailable==="yes"?"checked":"")+'> Yes</label><label><input type="radio" name="bizAvail" value="no" '+(sk.bizAvailable==="no"?"checked":"")+'> No</label></div>'+
+    '</div>'+
+  '</div>';
+  bindInputs(bizPanel, sk);
+  bizPanel.querySelectorAll('input[name="bizAvail"]').forEach(function(r){
+    r.addEventListener("change", function(){ sk.bizAvailable = r.value; save(); });
+  });
+  var bizDescEl = document.getElementById("bizDescription");
+  var bizDescCount = document.getElementById("bizDescriptionCount");
+  if(bizDescEl && bizDescCount){
+    bizDescEl.addEventListener("input", function(){ bizDescCount.textContent = bizDescEl.value.length; });
+  }
+
+  var boqPanel = document.querySelector('[data-subpanel="skills:boq"]');
+  boqPanel.innerHTML = '<div class="card stack"><h3>Add a BOQ portfolio item</h3>'+
+    '<div class="grid-2">'+ fieldHTML({id:"boqName",label:"Project name"}) + fieldHTML({id:"boqLoc",label:"Location address"}) + '</div>'+
+    fieldHTML({id:"boqDuration", label:"Duration of project", placeholder:"e.g. 6 months"})+
+    '<label class="file-drop"><input type="file" id="boqFile" accept="application/pdf">📎 Click to attach a BOQ PDF (demo &mdash; not uploaded)</label>'+
+    '<div id="boqFileChip"></div>'+
+    '<button class="btn btn-gold btn-sm" id="addBoq" style="align-self:flex-start;">+ Add to portfolio</button>'+
+  '</div>'+
+  '<div class="table-wrap" style="margin-top:16px;"><table><thead><tr><th>Project</th><th>Location</th><th>Duration</th><th>File</th></tr></thead><tbody id="boqTableBody"></tbody></table></div>';
+
+  var projPanel = document.querySelector('[data-subpanel="skills:projects"]');
+  projPanel.innerHTML = '<div class="card stack"><h3>Add a completed project</h3>'+
+    '<div class="grid-2">'+ fieldHTML({id:"projName",label:"Project name"}) + fieldHTML({id:"projLoc",label:"Location address"}) + '</div>'+
+    fieldHTML({id:"projDuration", label:"Duration of project", placeholder:"e.g. 3 months"})+
+    '<label class="file-drop"><input type="file" id="projFile" accept="image/*" multiple>🖼️ Click to attach project images (demo &mdash; not uploaded)</label>'+
+    '<div id="projFileChip"></div>'+
+    '<button class="btn btn-gold btn-sm" id="addProj" style="align-self:flex-start;">+ Add to portfolio</button>'+
+  '</div>'+
+  '<div class="table-wrap" style="margin-top:16px;"><table><thead><tr><th>Project</th><th>Location</th><th>Duration</th><th>Images</th></tr></thead><tbody id="projTableBody"></tbody></table></div>';
+
+  var hrPanel = document.querySelector('[data-subpanel="skills:hr"]');
+  hrPanel.innerHTML = '<div class="filter-bar">'+
+      '<input type="text" id="hrSearch" placeholder="Search business name&hellip;">'+
+      '<input type="text" id="hrProf" list="hrProfList" placeholder="All professions &mdash; search to filter&hellip;">'+
+      '<datalist id="hrProfList">'+sk.professions.map(function(p){return '<option value="'+esc(p)+'">';}).join("")+'</datalist>'+
+      '<select id="hrAvail"><option value="">Any availability</option><option value="yes">Available now</option></select>'+
+    '</div>'+
+    '<div class="stack" id="hrResults"></div>';
+
+  wireSkillsPanels();
+  renderBoqTable();
+  renderProjTable();
+  renderHrResults();
+}
+
+function renderBoqTable(){
+  var tb = document.getElementById("boqTableBody");
+  if(!tb) return;
+  var rows = SAMPLE.boq.concat(state.skills.boqList.map(function(b){return {project:b.name,loc:b.loc,duration:b.duration,file:b.file};}));
+  tb.innerHTML = rows.map(function(r){
+    return '<tr><td>'+r.project+'</td><td>'+r.loc+'</td><td>'+r.duration+'</td><td>'+(r.file?'<span class="file-chip">📎 '+r.file+'</span>':'<span class="lede">&mdash;</span>')+'</td></tr>';
+  }).join("");
+}
+function renderProjTable(){
+  var tb = document.getElementById("projTableBody");
+  if(!tb) return;
+  var rows = state.skills.projectList;
+  tb.innerHTML = rows.length ? rows.map(function(r){
+    return '<tr><td>'+r.name+'</td><td>'+r.loc+'</td><td>'+r.duration+'</td><td>'+(r.files||0)+' image(s)</td></tr>';
+  }).join("") : '<tr><td colspan="4" class="lede" style="text-align:center;padding:18px;">No projects added yet in this demo session.</td></tr>';
+}
+
+function renderHrResults(){
+  var box = document.getElementById("hrResults");
+  if(!box) return;
+  var q = (document.getElementById("hrSearch").value||"").toLowerCase();
+  var prof = document.getElementById("hrProf").value;
+  var avail = document.getElementById("hrAvail").value;
+  var results = SAMPLE.businesses.filter(function(b){
+    if(q && b.name.toLowerCase().indexOf(q)===-1) return false;
+    if(prof && b.profession!==prof) return false;
+    if(avail==="yes" && !b.available) return false;
+    return true;
+  });
+  box.innerHTML = results.map(function(b){
+    return '<div class="biz-card"><div class="biz-top"><h4>'+b.name+'</h4>'+
+      '<span class="pill '+(b.available?"pill-green":"pill-muted")+'">'+(b.available?"Available":"Not available")+'</span></div>'+
+      '<div class="biz-meta"><span>📍 '+b.address+'</span><span>'+b.profession+'</span><span>'+b.years+' yrs in operation</span><span>'+b.staff+' staff</span><span>'+b.projects+' projects completed</span></div>'+
+    '</div>';
+  }).join("") || '<p class="lede">No businesses match these filters.</p>';
+}
+
+/* ============================================================
+   BROWSE SKILLS & BUSINESSES (public member-facing directory)
+   ============================================================ */
+function renderBrowse(){
+  var sk = state.skills;
+  var profSelect = document.getElementById("browseProf");
+  if(profSelect.options.length<=1){
+    profSelect.innerHTML = '<option value="">All professions</option>'+sk.professions.map(function(p){ return '<option>'+p+'</option>'; }).join("");
+  }
+  renderBrowseResults();
+  ["browseSearch","browseProf","browseAvail"].forEach(function(id){
+    var el = document.getElementById(id);
+    if(el && !el._wired){
+      el._wired = true;
+      el.addEventListener("input", renderBrowseResults);
+      el.addEventListener("change", renderBrowseResults);
+    }
+  });
+
+  // Tomorrow's date (ISO yyyy-mm-dd) — start/end must both be strictly after today.
+  var tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate()+1);
+  var minDate = tomorrow.toISOString().slice(0,10);
+  var startEl = document.getElementById("browseStartDate");
+  var endEl = document.getElementById("browseEndDate");
+  if(startEl && !startEl._wired){
+    startEl._wired = true;
+    startEl.min = minDate;
+    endEl.min = minDate;
+    startEl.addEventListener("change", function(){ endEl.min = startEl.value > minDate ? startEl.value : minDate; renderBrowseResults(); });
+    endEl.addEventListener("change", renderBrowseResults);
+  }
+  var availSel = document.getElementById("browseAvail");
+  var rangeCard = document.getElementById("browseDateRange");
+  if(availSel && !availSel._wiredRange){
+    availSel._wiredRange = true;
+    availSel.addEventListener("change", function(){
+      rangeCard.hidden = availSel.value !== "calendar";
+      renderBrowseResults();
+    });
+  }
+}
+function renderBrowseResults(){
+  var box = document.getElementById("browseResults");
+  if(!box) return;
+  var q = (document.getElementById("browseSearch").value||"").toLowerCase();
+  var prof = document.getElementById("browseProf").value;
+  var avail = document.getElementById("browseAvail").value;
+
+  var dateOk = true;
+  if(avail==="calendar"){
+    var startField = document.getElementById("browseStartDate").closest(".field");
+    var endField = document.getElementById("browseEndDate").closest(".field");
+    var startVal = document.getElementById("browseStartDate").value;
+    var endVal = document.getElementById("browseEndDate").value;
+    var tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate()+1); tomorrow.setHours(0,0,0,0);
+    var startDateObj = startVal ? new Date(startVal+"T00:00:00") : null;
+    var endDateObj = endVal ? new Date(endVal+"T00:00:00") : null;
+    var startInvalid = !startVal || startDateObj < tomorrow;
+    var endInvalid = !endVal || endDateObj < tomorrow || (startDateObj && endDateObj < startDateObj);
+    startField.classList.toggle("invalid", startInvalid);
+    endField.classList.toggle("invalid", endInvalid);
+    dateOk = !startInvalid && !endInvalid;
+  }
+
+  var results = !dateOk ? [] : SAMPLE.businesses.filter(function(b){
+    if(q && b.name.toLowerCase().indexOf(q)===-1) return false;
+    if(prof && b.profession!==prof) return false;
+    if((avail==="yes" || avail==="calendar") && !b.available) return false;
+    return true;
+  });
+  if(avail==="calendar" && !dateOk){
+    box.innerHTML = '<p class="lede">Choose a valid start and end date (both after today) to search by availability window.</p>';
+    return;
+  }
+  box.innerHTML = results.map(function(b){
+    return '<div class="biz-card"><div class="biz-top"><h4>'+b.name+'</h4>'+
+      '<span class="pill '+(b.available?"pill-green":"pill-muted")+'">'+(b.available?"Available":"Not available")+'</span></div>'+
+      '<div class="biz-meta"><span>📍 '+b.address+'</span><span>'+b.profession+'</span><span>'+b.years+' yrs in operation</span><span>'+b.staff+' staff</span><span>'+b.projects+' projects completed</span></div>'+
+    '</div>';
+  }).join("") || '<p class="lede">No businesses match these filters.</p>';
+}
+
+function wireSkillsPanels(){
+  var addBoq = document.getElementById("addBoq");
+  if(addBoq) addBoq.addEventListener("click", function(){
+    var name = document.getElementById("boqName").value, loc = document.getElementById("boqLoc").value, dur = document.getElementById("boqDuration").value;
+    if(!name){ toast("Enter a project name first."); return; }
+    var fileInput = document.getElementById("boqFile");
+    var fname = fileInput.files[0] ? fileInput.files[0].name : "";
+    state.skills.boqList.push({name:name, loc:loc||"—", duration:dur||"—", file:fname});
+    save();
+    document.getElementById("boqName").value=""; document.getElementById("boqLoc").value=""; document.getElementById("boqDuration").value="";
+    renderBoqTable(); toast("Added to BOQ portfolio (demo, session-only).");
+  });
+  var boqFile = document.getElementById("boqFile");
+  if(boqFile) boqFile.addEventListener("change", function(){
+    var chip = document.getElementById("boqFileChip");
+    chip.innerHTML = boqFile.files[0] ? '<span class="file-chip">📎 '+boqFile.files[0].name+'</span>' : "";
+  });
+
+  var addProj = document.getElementById("addProj");
+  if(addProj) addProj.addEventListener("click", function(){
+    var name = document.getElementById("projName").value, loc = document.getElementById("projLoc").value, dur = document.getElementById("projDuration").value;
+    if(!name){ toast("Enter a project name first."); return; }
+    var fileInput = document.getElementById("projFile");
+    state.skills.projectList.push({name:name, loc:loc||"—", duration:dur||"—", files:fileInput.files.length});
+    save();
+    document.getElementById("projName").value=""; document.getElementById("projLoc").value=""; document.getElementById("projDuration").value="";
+    renderProjTable(); toast("Added to project portfolio (demo, session-only).");
+  });
+  var projFile = document.getElementById("projFile");
+  if(projFile) projFile.addEventListener("change", function(){
+    var chip = document.getElementById("projFileChip");
+    chip.innerHTML = projFile.files.length ? '<span class="file-chip">🖼️ '+projFile.files.length+' file(s) selected</span>' : "";
+  });
+
+  ["hrSearch","hrProf","hrAvail"].forEach(function(id){
+    var el = document.getElementById(id);
+    if(el) el.addEventListener("input", renderHrResults), el.addEventListener("change", renderHrResults);
+  });
+
+  var sk = state.skills;
+  var addProfBtn = document.getElementById("addProfessionBtn");
+  if(addProfBtn) addProfBtn.addEventListener("click", function(){
+    var input = document.getElementById("newProfession");
+    var val = (input.value||"").trim();
+    if(!val){ toast("Type a profession name first."); return; }
+    if(sk.professions.some(function(p){ return p.toLowerCase()===val.toLowerCase(); })){ toast("That profession is already on the list."); return; }
+    sk.professions.push(val);
+    sk.professions.sort(function(a,b){ return a.localeCompare(b); });
+    sk.profession = val;
+    save();
+    input.value = "";
+    renderSkills();
+    toast("Profession added and saved: "+val);
+  });
+
+  var addLevelBtn = document.getElementById("addAcademicLevelBtn");
+  if(addLevelBtn) addLevelBtn.addEventListener("click", function(){
+    var input = document.getElementById("newAcademicLevel");
+    var val = (input.value||"").trim();
+    if(!val){ toast("Type an academic level first."); return; }
+    if(sk.academicLevels.some(function(l){ return l.toLowerCase()===val.toLowerCase(); })){ toast("That academic level already exists."); return; }
+    sk.academicLevels.push(val);
+    sk.qualLevel = val;
+    save();
+    input.value = "";
+    renderSkills();
+    toast("Academic level added: "+val);
+  });
+}
+document.getElementById("saveSkillsAllBtn").addEventListener("click", function(){
+  save();
+  toast("All Skills & Business data saved for this demo session.");
+});
+
+/* ============================================================
+   CONTACT
+   ============================================================ */
+function renderContact(){
+  var cf = document.getElementById("contactForm");
+  cf.innerHTML = fieldHTML({id:"ct_email", bind:"email", label:"Email", type:"email", value:state.contact.email, restricted:true})+
+    fieldHTML({id:"ct_phone", bind:"phone", label:"Phone", type:"tel", value:state.contact.phone, restricted:true})+
+    fieldHTML({id:"ct_address", bind:"address", label:"Postal / physical address", value:state.contact.address})+
+    '<button class="btn btn-primary btn-sm" id="saveContact" style="align-self:flex-start;">Save</button>';
+  bindInputs(cf, state.contact);
+  cf.querySelectorAll(".lock-btn").forEach(function(b){ b.addEventListener("click", function(){ toast("Restricted \\u2014 hidden from other members unless approved."); }); });
+  document.getElementById("saveContact").addEventListener("click", function(){ save(); toast("Contact details saved for this demo session."); });
+
+  var ef = document.getElementById("enquiryForm");
+  ef.innerHTML = fieldHTML({id:"en_name", label:"Your name", required:true})+
+    fieldHTML({id:"en_email", label:"Your email", type:"email", required:true})+
+    '<div class="field"><label class="req">Message</label><textarea required placeholder="How can the Initiative help?"></textarea><span class="err">Please enter a message.</span></div>'+
+    '<button class="btn btn-gold btn-sm" id="sendEnquiry" style="align-self:flex-start;">Send enquiry</button>';
+  document.getElementById("sendEnquiry").addEventListener("click", function(){
+    if(!validateStep(ef)){ toast("Please complete the required fields."); return; }
+    toast("Enquiry sent (demo) \\u2014 the Initiative will reply by email.");
+    ef.querySelectorAll("input,textarea").forEach(function(i){ i.value=""; });
+  });
+}
+
+/* ============================================================
+   ADMIN
+   ============================================================ */
+function renderAdmin(){
+  var isAdmin = state.role==="admin";
+  document.getElementById("adminGate").hidden = isAdmin;
+  var content = document.getElementById("adminContent");
+  content.hidden = !isAdmin;
+  if(!isAdmin) return;
+  content.innerHTML = '<div class="card stack">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center;">'+
+      '<h3>Staff administration</h3><span class="pill pill-green">RBAC: Super-Administrator</span>'+
+    '</div>'+
+    '<p class="lede">Section 4.1.7. Access restricted to Super-Administrator; every change is written to the audit log.</p>'+
+    '<div class="table-wrap"><table><thead><tr><th>Name</th><th>Role</th><th>Access level</th><th>Status</th><th>Start date</th></tr></thead><tbody>'+
+      SAMPLE.staff.map(function(s){
+        return '<tr><td>'+s.name+'</td><td>'+s.role+'</td><td>'+s.access+'</td><td><span class="pill '+(s.status==="Active"?"pill-green":"pill-muted")+'">'+s.status+'</span></td><td class="tabular">'+s.start+'</td></tr>';
+      }).join("")+
+    '</tbody></table></div>'+
+  '</div>'+
+  '<div class="card stack" style="margin-top:16px;">'+
+    '<h3 style="font-size:15px;">Audit log (this session)</h3>'+
+    (state.consentLog.length ? '<div class="table-wrap"><table><thead><tr><th>When</th><th>Field</th><th>Event</th></tr></thead><tbody>'+
+      state.consentLog.map(function(l){ return '<tr><td class="tabular">'+l.at+'</td><td>'+l.key.split("::")[1]+'</td><td>'+l.event+'</td></tr>'; }).join("")+
+    '</tbody></table></div>' : '<p class="lede">No consent events yet \\u2014 try the Member Directory to generate one.</p>')+
+  '</div>';
+}
+
+/* ============================================================
+   SUPPORT WIDGET
+   ============================================================ */
+var fab = document.getElementById("supportFab"), panel = document.getElementById("supportPanel");
+var supportBody = document.getElementById("supportBody");
+var supportOpened = false;
+function addMsg(text, who){
+  var d = document.createElement("div");
+  d.className = "msg " + (who==="bot" ? "msg-bot" : "msg-user");
+  d.textContent = text;
+  supportBody.appendChild(d);
+  supportBody.scrollTop = supportBody.scrollHeight;
+}
+function openSupport(){
+  panel.hidden = false;
+  if(!supportOpened){
+    supportOpened = true;
+    addMsg("Hello! I'm the Acholiland support assistant (demo). Ask me about registration, the skills census, BOQs, or privacy — or tap the escalation link below for a human.", "bot");
+  }
+}
+fab.addEventListener("click", openSupport);
+document.getElementById("supportClose").addEventListener("click", function(){ panel.hidden = true; });
+
+var CANNED = [
+  {k:["register","sign up","census","account"], a:"To register, open Population Census from the menu and work through the seven-step wizard. Your progress saves automatically in this browser."},
+  {k:["subscri","pay","cost","fee","paywall"], a:"The Skills Census sits behind a subscription to cover hosting costs. In this prototype you can simulate a subscription with one click — no real payment is taken."},
+  {k:["boq","bill of quantities"], a:"BOQ portfolio items live under Skills & Business → BOQ Portfolio. You can attach a PDF per project and keep a history of updates."},
+  {k:["privacy","hidden","restricted","consent"], a:"Email, phone and children's names are hidden from other members by default. Visit Member Directory to try requesting access and see the owner approve or deny it."},
+  {k:["admin","staff"], a:"Staff Administration is restricted to the Super-Administrator role. Switch “View as” in the top bar to see it."},
+];
+function botReply(q){
+  var lower = q.toLowerCase();
+  var hit = CANNED.find(function(c){ return c.k.some(function(k){ return lower.indexOf(k)>-1; }); });
+  return hit ? hit.a : "I don't have a scripted answer for that in this demo. Try asking about registration, subscriptions, BOQs, or privacy — or use the Contact page to reach a human.";
+}
+function sendSupport(){
+  var input = document.getElementById("supportInput");
+  var q = input.value.trim();
+  if(!q) return;
+  addMsg(q, "user");
+  input.value = "";
+  setTimeout(function(){ addMsg(botReply(q), "bot"); }, 420);
+}
+document.getElementById("supportSend").addEventListener("click", sendSupport);
+document.getElementById("supportInput").addEventListener("keydown", function(e){ if(e.key==="Enter") sendSupport(); });
+
+var micBtn = document.getElementById("micBtn");
+micBtn.addEventListener("click", function(){
+  if(micBtn.getAttribute("data-listening")==="true") return;
+  micBtn.setAttribute("data-listening","true");
+  openSupport();
+  addMsg("🎙️ Listening… (simulated — no microphone audio is captured in this prototype)", "bot");
+  setTimeout(function(){
+    micBtn.setAttribute("data-listening","false");
+    var sample = "How do I update my phone number?";
+    document.getElementById("supportInput").value = sample;
+    toast("Voice input simulated — transcript inserted below.");
+  }, 1600);
+});
+
+/* ============================================================
+   INIT
+   ============================================================ */
+function animateCount(el, target){
+  var n = 0, step = Math.max(1, Math.round(target/24));
+  var t = setInterval(function(){ n += step; if(n>=target){ n=target; clearInterval(t);} el.textContent = n; }, 24);
+}
+function init(){
+  renderNav();
+  animateCount(document.getElementById("statMembers"), 1280);
+  animateCount(document.getElementById("statBiz"), SAMPLE.businesses.length*37);
+  animateCount(document.getElementById("statBoq"), SAMPLE.boq.length*12);
+
+  document.querySelectorAll(".subtabs").forEach(function(bar){
+    bar.addEventListener("click", function(e){
+      var btn = e.target.closest("[data-subtab]");
+      if(!btn) return;
+      var group = btn.closest(".subtabs");
+      group.querySelectorAll("[data-subtab]").forEach(function(b){ b.setAttribute("aria-selected", b===btn ? "true":"false"); });
+      var scope = btn.parentElement.parentElement; // view section
+      scope.querySelectorAll("[data-subpanel]").forEach(function(p){ p.hidden = p.getAttribute("data-subpanel") !== btn.getAttribute("data-subtab"); });
+    });
+  });
+
+  var startView = (location.hash||"").replace("#","");
+  var valid = NAV.some(function(i){ return i.key===startView; });
+  goto(valid ? startView : "home");
+}
+init();
+
+})();
+</script>
+
+</body>
+</html>

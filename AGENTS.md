@@ -10,13 +10,7 @@ the documentation below.
 
 ## Project documentation
 
-- Obsidian vault: `E:/ObsidianVaults/Ash's Knowledge Hub V2`
-- Documentation home: `E:/ObsidianVaults/Ash's Knowledge Hub V2/10 Projects/AcholiWeb`
-- Entry note: `AcholiWeb - MOC.md` in that documentation home.
-
-Before design, planning, implementation or review, read the entry note and
-relevant project notes. Keep those notes consistent with accepted decisions
-and implemented behavior; distinguish proposals from completed work.
+Before design, planning, implementation or review, read the [project index](<docs/AcholiWeb - MOC.md>) and the relevant project notes. Maintain project documentation under `docs/`. Keep accepted decisions, implemented behavior and proposals distinct.
 
 ## Existing material
 

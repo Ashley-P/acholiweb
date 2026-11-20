@@ -30,7 +30,7 @@ is a single-file fixture seam, not a selectable production profile.
 Current baseline coverage is documented in docs/scenario-guide.md. ADR0006 owns
 the shared-selection rationale; source types live in src/shared/registry-contracts.ts.
 
-The accepted vault handoff owns scope. Shared response types live in src/shared/contracts.ts.
+The [accepted prototype handoff](<design/Design Handoff - AcholiWeb Local Prototype.md>) owns scope. Shared response types live in src/shared/contracts.ts.
 Consent workflow projections live in src/shared/consent-contracts.ts. ADR 0005
 extends the original cross-controller family rules with proposals.
 New domain terms are recorded in docs/consent-glossary.md, extending the original

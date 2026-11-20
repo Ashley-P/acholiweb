@@ -83,7 +83,7 @@ Follow docs/development-workflow.md: checkpoint, baseline, first complete paths,
 focused tests and typecheck during implementation, complete check at integration,
 independent Standards/Spec review against the baseline, fix/recheck, then local
 commit on the current branch. Update setup/configuration, seed/baseline docs,
-contracts, guide, changelog and vault notes; apply semantic versioning. Distinguish
+contracts, guide, changelog and project notes in `docs/`; apply semantic versioning. Distinguish
 implemented, verified and human-accepted states.
 
 Afterwards conduct the requested retro from primary session evidence and present

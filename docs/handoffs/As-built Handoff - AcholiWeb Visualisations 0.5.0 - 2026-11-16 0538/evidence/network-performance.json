@@ -1,0 +1,38 @@
+{
+  "people": 5000,
+  "bytes": 1832125,
+  "conditions": "Headless Chromium, isolated local Population, default Henry actor, one observation per action. Playwright action through two animation frames; arrangement completion assessed separately.",
+  "renderer": {
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "version": "WebGL 1.0 (OpenGL ES 2.0 Chromium)",
+    "width": 1124,
+    "height": 475,
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.8154.6 Safari/537.36",
+    "devicePixelRatio": 1
+  },
+  "timings": {
+    "loadComparisonsAndSnapshot": 417,
+    "galaxyFirstDraw": 548,
+    "changeArrangementInputToFrame": 101,
+    "cameraInputToFrame": 116,
+    "Community network": 158,
+    "Community networkNextPage": 129,
+    "Constellations": 367,
+    "ConstellationsNextPage": 132,
+    "searchAndInspectLastRecord": 417
+  },
+  "pixels": {
+    "initial": {
+      "bright": 45134,
+      "hash": 3153038060
+    },
+    "arranged": {
+      "bright": 46672,
+      "hash": 3301008328
+    },
+    "rotated": {
+      "bright": 45620,
+      "hash": 2135819672
+    }
+  }
+}

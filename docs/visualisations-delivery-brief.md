@@ -13,13 +13,13 @@ Support the existing Scenario and Population registries, including the 5,000-per
 Existing project:
 
 - Repository: `E:/Projects/acholiweb`
-- Vault documentation: `E:/ObsidianVaults/Ash's Knowledge Hub V2/10 Projects/AcholiWeb`
-- Vault entry: `AcholiWeb - MOC.md`
+- Project documentation: `docs/`
+- Project entry: [project index](<AcholiWeb - MOC.md>)
 - Inspected application version: **0.4.1**
 - Stack: TypeScript, React/Vite, Fastify and Node’s built-in SQLite.
 - Checks: Vitest and headless Playwright, with isolated file-backed databases and two capped workers.
 
-Before changing code, inspect `AGENTS.md`, the vault entry and relevant notes, current implementation, dependencies and these repository documents:
+Before changing code, inspect `AGENTS.md`, the project index and relevant notes, current implementation, dependencies and these repository documents:
 
 - `docs/development-workflow.md`
 laufen - `docs/implementation-contract.md`
@@ -310,7 +310,7 @@ Human visual, usability and cultural acceptance remain pending until actually pe
 
 ## Documentation and exclusions
 
-Update the established repository and vault notes, including navigation, visualisation meanings, data contracts, privacy behaviour, operation, verification and dependency/geography attribution. Apply project semantic versioning and distinguish implemented, verified and human-accepted states.
+Update the established repository documentation, including navigation, visualisation meanings, data contracts, privacy behaviour, operation, verification and dependency/geography attribution. Apply project semantic versioning and distinguish implemented, verified and human-accepted states.
 
 Record that exports and persistent saved views were deferred, without promising a future delivery or building supporting infrastructure.
 

@@ -21,8 +21,8 @@ passes proposed after the registry retrospective, checking each stage.
 3. Guardrail and documentation: add a repository-local pre-commit gate for staged
    whitespace checks and working-tree typechecking, without repeating the full
    suite on commit. Add reproducible isolated registry measurements with explicit
-   storage/cold/warm conditions. Update setup, verification workflow and vault
-   notes. Explain that automatic commits here come from the implement skill and
+   storage/cold/warm conditions. Update setup, verification workflow and project
+   notes in `docs/`. Explain that automatic commits here come from the implement skill and
    linked workflow; do not change another project or global instructions.
 
 Accepted test boundaries are existing subprocess CLI, public HTTP with isolated

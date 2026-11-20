@@ -3,7 +3,7 @@
 Use this sequence for implementation and debugging. The accepted brief owns scope;
 the package scripts own the actual checks. Keep browser execution headless.
 
-1. **Map once.** Inspect instructions and relevant vault notes. Record the accepted
+1. **Map once.** Inspect instructions and the [project index](<AcholiWeb - MOC.md>) and relevant project notes. Record the accepted
    scope, starting commit, affected files and existing test seams in the checkpoint.
    Read further when a dependency or failure requires it. Preserve unrelated work.
 2. **Prove a complete path early.** Connect one representative action through the

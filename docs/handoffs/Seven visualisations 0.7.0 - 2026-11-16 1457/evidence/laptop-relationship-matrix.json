@@ -1,0 +1,21 @@
+{
+  "scene": "Relationship matrix",
+  "size": {
+    "name": "laptop",
+    "width": 1366,
+    "height": 768
+  },
+  "people": 5000,
+  "populatedMs": 837,
+  "journeyMs": 528,
+  "dimensions": {
+    "x": 242,
+    "y": 52,
+    "width": 1124,
+    "height": 716,
+    "overflow": 0,
+    "bottomGap": 0,
+    "rightGap": 0
+  },
+  "issues": []
+}

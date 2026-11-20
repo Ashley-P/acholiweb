@@ -2,7 +2,7 @@
 
 Approved 16 November 2026; implementation mode Delivery. Existing AcholiWeb 0.2.0
 TypeScript/React/Vite/Fastify/node:sqlite stack. Starting commit for this work:
-9b8e22af764daac6caa5ee4e6ef23633245e3be4 on master. Inspect AGENTS, vault MOC,
+9b8e22af764daac6caa5ee4e6ef23633245e3be4 on master. Inspect AGENTS, [project index](<AcholiWeb - MOC.md>),
 glossary and relevant ADRs. Follow docs/development-workflow.md. The complete
 inline design handoff in the originating chat is authoritative; this records its
 executable scope for independent review and recovery.
@@ -68,14 +68,14 @@ browser journeys. Prove representative complete paths early, test fragile first
 click/keyboard/dismissal behaviour immediately, focused checks while iterating,
 typecheck regularly, complete check at end, Standards/Spec review against starting
 commit, resolve findings, local commit on current branch, read-only runtime check.
-Update README/changelog/contracts/domain decisions/vault notes. Human usability,
+Update README/changelog/contracts/domain decisions/project notes in `docs/`. Human usability,
 assistive technology and cultural acceptance remain separate pending judgments.
 After delivery use reverse-brief to create factual report and evidence ZIP.
 
 ## Document later / excluded now
 
 Future onboarding review of inherited grants/pending decisions is already recorded
-in vault Project Direction; no onboarding infrastructure now. Richer relative
+in [Project Direction](<design/Project Direction.md>); no onboarding infrastructure now. Richer relative
 discovery/profile cards, associations for accountless/minor people, anonymous
 staffing counts, public sharing/broader visibility are future exploration only.
 No external notifications, expiry, production auth, identity verification, live

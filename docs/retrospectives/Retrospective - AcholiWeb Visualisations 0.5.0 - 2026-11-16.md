@@ -1,0 +1,18 @@
+# Visualisations 0.5.0 workflow retrospective
+
+The session delivered 061c0bd on master. The existing verification wrapper recorded commands, durations and phase results. Vitest and Playwright retained their two-worker caps, isolated files and headless execution. The checkout's existing pre-commit hook checked staged whitespace and working-tree types before the release commit.
+
+## Improvements in priority order
+
+1. **Give one coordinator ownership of the production bundle during browser checks.** Concurrent Vite builds removed an already-open test page's lazy chunk and caused a misleading WebGL fallback failure. Keep the same built output for the whole group of headless journeys, or give truly independent build-and-test assignments separate output directories. The follow-up on a stable bundle passed. This is the highest-value change for another multi-agent visual release.
+2. **Measure the scene interior for camera continuity.** The before/after screenshot differed only along one bottom row of a 1076 × 391 capture. The rotated globe itself was pixel-identical. The regression now keeps the camera-change sensitivity, crops the two-pixel perimeter and checks the return and reset independently. Color signatures alone still need visible, representative screenshot inspection.
+3. **Use observable semantics for the first vertical browser slice.** One compact comparison test lost a 30-second timeout on an ambiguous implicit label. A role-and-name selector reached the rendered combobox. A different test caught a real semantic issue: a previously inspected cohort could keep its old contributors. Opening a group, changing its eligibility and returning via a profile are cheap, informative inspection cases.
+4. **Keep scale observations separate from routine fixture cases.** In the final follow-up, three HTTP cases including a dedicated 5,000-person projection took 1.271 s. All 16 release-specific headless journeys including dedicated Population scenes took 17.469 s. Routine behaviour was exercised primarily on the 20-person Scenario. The same browser path supplied actual WebGL evidence and sourceable timing data. Runs overlap and machine contention affects latency, so the data do not establish savings from parallel agents.
+
+## Test cost and coverage
+
+The single complete integration run took 77.855 s, with 59.898 s in the browser phase, 12.613 s in HTTP/tooling tests, 3.601 s in typecheck and 1.453 s in the client build. It passed 68 HTTP/tooling tests and 44 of 45 browser journeys. The failing camera assertion passed in a 4.303 s focused run after its screenshot border was diagnosed. The later review build and feature follow-ups took 5.264 s, 1.271 s and 17.469 s. The release evidence distinguishes these checks from a second full-suite run.
+
+The wrapper summaries between 05:13 and 05:34 UTC contain 33 invocations: one full run, 17 browser-only, eight HTTP/tooling-only, four standalone typechecks and three checked builds. Ten browser-only runs exited nonzero, including intentional red checks, sandbox loopback failures and the mutable-bundle failure. These counts exclude direct commands and the commit hook. Summed wrapper durations total about 270 seconds of command runtime across overlapping work. They cannot be read as wall-clock effort, total CPU time or a speedup estimate.
+
+Implementation agents could work independently on the projection, geographical rendering and network rendering once the permitted-data interface was agreed. The immutable candidate let two fresh reviewers inspect the same change. Their overlap on stale membership was actionable evidence. Standards and Spec were reported independently; neither review substitutes for stakeholder feedback.

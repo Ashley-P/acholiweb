@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en" data-variant="A">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AcholiWeb Palette Prototype</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #eef6fc; --surface: #fff; --ink: #15283a; --muted: #485c6c;
+      --shell: #153753; --on-shell: #fff; --selected: #5cb2f4; --on-selected: #15283a;
+      --action: #174c73; --on-action: #fff; --hero: #d7edff; --line: #c5d8e7;
+      --chart-a: #5cb2f4; --chart-b: #ec6e4c; --chart-c: #3edd7c;
+      --pending: #f8eaa6; --pending-ink: #514000;
+      font: 15px/1.5 system-ui, sans-serif;
+    }
+    :root[data-variant="B"] {
+      --paper: #fcf3eb; --surface: #fffdfb; --ink: #35221b; --muted: #685046;
+      --shell: #4a2922; --selected: #ec6e4c; --on-selected: #281916;
+      --action: #923b29; --hero: #f9ded3; --line: #e7cfc5;
+      --chart-a: #ec6e4c; --chart-b: #5cb2f4; --chart-c: #3edd7c;
+    }
+    :root[data-variant="C"] {
+      --paper: #edf6ee; --surface: #fbfdfb; --ink: #162f25; --muted: #455d50;
+      --shell: #173f32; --selected: #3edd7c; --on-selected: #13271e;
+      --action: #185942; --hero: #d5f3dc; --line: #c5ddca;
+      --chart-a: #3edd7c; --chart-b: #5cb2f4; --chart-c: #ec6e4c;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    h1, h2, p { margin: 0; }
+    h1, h2 { font-family: Georgia, serif; line-height: 1.12; }
+    h1 { font-size: clamp(2rem, 4vw, 3.5rem); max-width: 23ch; letter-spacing: -.035em; }
+    h2 { font-size: 1.45rem; }
+    .app { display: grid; grid-template-columns: 225px minmax(0, 1fr); min-height: 100vh; }
+    aside { background: var(--shell); color: var(--on-shell); padding: 28px 17px; }
+    .brand { display: flex; align-items: center; gap: 10px; font: bold 1.35rem Georgia, serif; }
+    .brand img { width: 53px; height: auto; border-radius: 5px; }
+    nav { display: grid; gap: 6px; margin-top: 35px; }
+    nav span { padding: 9px 12px; border-radius: 7px; }
+    [aria-current="page"] { background: var(--selected); color: var(--on-selected); font-weight: 700; }
+    main { width: min(100%, 1150px); margin: 0 auto; padding: 24px clamp(16px, 4vw, 56px) 100px; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .context { color: var(--muted); font-size: .86rem; }
+    .hero { background: var(--hero); padding: clamp(22px, 4vw, 46px); border-radius: 14px; }
+    .hero p { max-width: 52ch; margin: 14px 0 22px; color: var(--muted); }
+    .action, .secondary, .status { display: inline-block; padding: 7px 13px; border-radius: 6px; font-size: .86rem; font-weight: 650; }
+    .action { background: var(--action); color: var(--on-action); }
+    .secondary { border: 1px solid var(--action); color: var(--action); margin-left: 5px; }
+    .status { background: var(--pending); color: var(--pending-ink); padding: 3px 10px; }
+    .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0 22px; }
+    .card { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+    .row { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-top: 12px; }
+    .track { height: 7px; background: var(--paper); margin-top: 5px; border-radius: 20px; }
+    .track span { display: block; height: 100%; border-radius: inherit; }
+    .swatches { display: grid; grid-template-columns: repeat(auto-fit, minmax(93px, 1fr)); gap: 8px; margin-top: 8px; }
+    .swatch { font-size: .8rem; min-width: 0; }
+    .swatch i { display: block; height: 24px; border: 1px solid var(--line); border-radius: 5px; }
+    .swatch code { display: block; color: var(--muted); }
+    .palette h2 + .swatches { margin-bottom: 18px; }
+    .switcher { position: fixed; bottom: 16px; left: 50%; translate: -50% 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 250px; padding: 5px; border: 1px solid #707070; border-radius: 30px; background: #1a1817; color: white; box-shadow: 0 4px 18px #0003; }
+    .switcher button { border: 0; border-radius: 50%; width: 38px; height: 38px; background: #fafafa; color: #1a1817; font-size: 1.1rem; cursor: pointer; }
+    button:focus-visible { outline: 3px solid #f0d239; outline-offset: 3px; }
+    @media (max-width: 690px) {
+      .app { grid-template-columns: minmax(0, 1fr); }
+      aside { padding: 12px 16px; }
+      nav { display: flex; overflow-x: auto; margin-top: 8px; white-space: nowrap; }
+      nav span { padding: 5px 8px; }
+      main { padding-top: 14px; }
+      .cards { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Palette comparison on a fixed Overview layout. Open this file directly or through Vite. -->
+  <div class="app">
+    <aside>
+      <div class="brand"><img src="../../ug-ach.gif" alt="">AcholiWeb</div>
+      <nav aria-label="Example navigation">
+        <span aria-current="page">Overview</span>
+        <span>People &amp; families</span>
+        <span>Skills &amp; businesses</span>
+        <span>Visualisations</span>
+        <span>Requests</span>
+      </nav>
+    </aside>
+    <main>
+      <header><strong>Palette prototype</strong><span class="context">Overview sample</span></header>
+      <section class="hero">
+        <h1>One digital home for Acholiland Development Resources.</h1>
+        <p>A lineage census, a skills &amp; business directory, and a support desk for the Acholi community in Uganda and across the diaspora — built by Acholi-managed private sector businesses.</p>
+        <span class="action">Add person</span><span class="secondary">Explore my family</span>
+      </section>
+      <div class="cards">
+        <section class="card">
+          <h2>Recorded skills</h2>
+          <div class="row"><span>Teaching</span><strong>24</strong></div>
+          <div class="track"><span style="width:80%;background:var(--chart-a)"></span></div>
+          <div class="row"><span>Construction</span><strong>17</strong></div>
+          <div class="track"><span style="width:57%;background:var(--chart-b)"></span></div>
+          <div class="row"><span>Tailoring</span><strong>11</strong></div>
+          <div class="track"><span style="width:37%;background:var(--chart-c)"></span></div>
+        </section>
+        <section class="card">
+          <h2>Access requests</h2>
+          <div class="row"><strong>Email address</strong><span class="status">Pending</span></div>
+          <p class="context">Example request for a restricted field</p>
+        </section>
+      </div>
+      <section class="palette" aria-label="Colour swatches">
+        <h2>Colours sampled from the GIF</h2>
+        <div class="swatches" id="source-colours"></div>
+        <h2>Applied palette</h2>
+        <div class="swatches" id="applied-colours"></div>
+      </section>
+    </main>
+  </div>
+  <div class="switcher" role="group" aria-label="Palette variants">
+    <button id="previous" type="button" aria-label="Previous palette">←</button>
+    <strong id="variant-label" aria-live="polite"></strong>
+    <button id="next" type="button" aria-label="Next palette">→</button>
+  </div>
+  <script>
+    const variants = [
+      { key: 'A', name: 'Sky blue' },
+      { key: 'B', name: 'Coral' },
+      { key: 'C', name: 'Green' },
+    ];
+    const sourceColours = [
+      ['Coral', '#EC6E4C'], ['Sky blue', '#5CB2F4'], ['Green', '#3EDD7C'],
+      ['Yellow', '#F0D239'], ['Off-white', '#FBFDFB'], ['Ink', '#1A1817'],
+    ];
+    const roles = [
+      ['Background', '--paper'], ['Surface', '--surface'], ['Text', '--ink'],
+      ['Navigation', '--shell'], ['Selected', '--selected'], ['Primary action', '--action'],
+      ['Hero', '--hero'], ['Pending', '--pending'],
+    ];
+    const root = document.documentElement;
+    const params = new URLSearchParams(location.search);
+    let index = Math.max(0, variants.findIndex(variant => variant.key === params.get('variant')));
+
+    function showSwatches(target, colours) {
+      document.getElementById(target).innerHTML = colours.map(([label, hex]) =>
+        `<div class="swatch"><i style="background:${hex}"></i><strong>${label}</strong><code>${hex.toUpperCase()}</code></div>`
+      ).join('');
+    }
+
+    function showVariant() {
+      const { key, name } = variants[index];
+      root.dataset.variant = key;
+      document.getElementById('variant-label').textContent = `${key} · ${name}`;
+      const style = getComputedStyle(root);
+      showSwatches('applied-colours', roles.map(([label, token]) =>
+        [label, style.getPropertyValue(token).trim()]
+      ));
+    }
+
+    function cycle(step) {
+      index = (index + step + variants.length) % variants.length;
+      params.set('variant', variants[index].key);
+      history.replaceState(null, '', `?${params}`);
+      showVariant();
+    }
+
+    document.getElementById('previous').onclick = () => cycle(-1);
+    document.getElementById('next').onclick = () => cycle(1);
+    document.addEventListener('keydown', event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+          event.target.closest('input, textarea, select, [contenteditable]')) return;
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        cycle(event.key === 'ArrowLeft' ? -1 : 1);
+      }
+    });
+    showSwatches('source-colours', sourceColours);
+    showVariant();
+  </script>
+</body>
+</html>

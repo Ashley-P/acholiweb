@@ -1,0 +1,38 @@
+[
+  {
+    "script": "typecheck",
+    "status": "passed",
+    "startedAt": "2026-11-16T13:28:42.942Z",
+    "signal": null,
+    "exitCode": 0,
+    "durationMs": 4817,
+    "finishedAt": "2026-11-16T13:28:47.759Z"
+  },
+  {
+    "script": "test",
+    "status": "passed",
+    "startedAt": "2026-11-16T13:28:47.761Z",
+    "signal": null,
+    "exitCode": 0,
+    "durationMs": 38696,
+    "finishedAt": "2026-11-16T13:29:26.457Z"
+  },
+  {
+    "script": "build:client",
+    "status": "passed",
+    "startedAt": "2026-11-16T13:29:26.458Z",
+    "signal": null,
+    "exitCode": 0,
+    "durationMs": 114213,
+    "finishedAt": "2026-11-16T13:31:20.671Z"
+  },
+  {
+    "script": "test:e2e",
+    "status": "passed",
+    "startedAt": "2026-11-16T13:31:20.672Z",
+    "signal": null,
+    "exitCode": 0,
+    "durationMs": 242038,
+    "finishedAt": "2026-11-16T13:35:22.710Z"
+  }
+]

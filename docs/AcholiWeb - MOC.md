@@ -1,0 +1,77 @@
+---
+status:
+  - active
+type:
+  - MOC
+  - project
+---
+# AcholiWeb
+
+Website project, provisionally called **AcholiWeb**.
+
+- Project root: `E:/Projects/acholiweb`
+- Documentation home: `docs/` (AcholiWeb Obsidian vault)
+- Selected stack: TypeScript, React/Vite, Fastify and SQLite through Node's
+  built-in module, with SQL migrations, Vitest and headless Playwright.
+- Local prototype **0.5.0** adds nine read-only Visualisations to the independent Scenario (20 people) and Population (5,000 people) registries. The release uses actor-permitted data and offline geographic references. Human visual, usability and cultural acceptance remain pending. Population baseline 1.1.0 remains available by explicit reset only.
+
+## Existing material
+
+The project folder contains:
+
+- `Acholiland_Development_Resources_v0.8.html`, titled **Acholiland Development Resources**, with inline CSS and JavaScript.
+- `Acholiland_Digital_Resource_Platform_SRS_v0.3.docx`, the supplied requirements document.
+
+These files are references for an experimental project undertaken on someone
+else's behalf. The user permits broad experimentation and documented shortcuts;
+this experiment is unlikely to become the final product. Its scope and behavior
+are being established through the design interview.
+
+The agreed direction is a locally runnable interactive demonstration with a
+working backend and synthetic people. The approved registry update supplies a
+compact 20-person Scenario and a 5,000-person Population. Explain departures from
+the references and record selected shortcuts and their restoration work.
+
+## Project documentation
+
+- [Roadmap](Roadmap.md)
+
+- [Approved design handoff — seven remaining visualisations](<design/Design Handoff - Seven Visualisations.md>)
+- [Current release — Visualisations](<releases/Implementation - AcholiWeb 0.5.0.md>)
+- [Population update — varied Population names and worldwide residences](<releases/Implementation - AcholiWeb 0.4.1.md>)
+- [Scenario and Population registries](<releases/Implementation - AcholiWeb 0.4.0.md>)
+- [Requests, sharing and relationship consent](<releases/Implementation - AcholiWeb 0.3.0.md>)
+
+- [Faster checks, phase timings and the local commit gate](<workflow/Development workflow tooling.md>)
+
+- [Relationship popup update](<releases/Implementation - AcholiWeb 0.2.0.md>)
+- [My profile navigation](<releases/Implementation - AcholiWeb 0.1.1.md>)
+- [Original prototype and verification](<releases/Implementation - AcholiWeb 0.1.0.md>)
+
+- [Start here — self-contained implementation handoff](<design/Design Handoff - AcholiWeb Local Prototype.md>)
+- [Confirmed context, reference status, shortcuts and design interview](<design/Project Direction.md>)
+- [Approved implementation scope and delegation](<design/Scope Review.md>)
+- [Domain glossary](<../GLOSSARY.md>) ([open local file](file:///E:/Projects/acholiweb/GLOSSARY.md))
+- [Shared person identities decision](<adr/0001-shared-person-identities.md>)
+- [Accepted local stack](<adr/0002-local-typescript-and-sqlite-stack.md>)
+- [Stewardship and restricted information](<adr/0003-record-control-and-restricted-information.md>)
+- [Acholi context and naming research with limits](<research/Research - Acholi Context for Synthetic Data.md>)
+- [Stack evidence and remaining recommendations](<research/Research - Local Prototype Stack.md>)
+
+## Working in the repository
+
+- [Development and verification workflow](<development-workflow.md>)
+- [Implementation contract](<implementation-contract.md>)
+- [Acceptance record](<verification/acceptance.md>)
+
+## Retrospectives
+
+- [Retrospective - AcholiWeb 0.1.0 - 2026-11-15](<retrospectives/Retrospective - AcholiWeb 0.1.0 - 2026-11-15.md>)
+- [Retrospective - AcholiWeb Visualisations 0.5.0 - 2026-11-16](<retrospectives/Retrospective - AcholiWeb Visualisations 0.5.0 - 2026-11-16.md>)
+
+## As-built handoffs
+
+- [As-built Handoff - AcholiWeb 0.1.0 - 2026-11-15 2129](<handoffs/As-built Handoff - AcholiWeb 0.1.0 - 2026-11-15 2129/report.md>) · [Download ZIP](<handoffs/As-built Handoff - AcholiWeb 0.1.0 - 2026-11-15 2129.zip>)
+- [As-built Handoff - AcholiWeb 0.3.0 - 2026-11-16 0215](<handoffs/As-built Handoff - AcholiWeb 0.3.0 - 2026-11-16 0215/report.md>) · [Download ZIP](<handoffs/As-built Handoff - AcholiWeb 0.3.0 - 2026-11-16 0215.zip>)
+- [As-built Handoff - AcholiWeb Visualisations 0.5.0 - 2026-11-16 0538](<handoffs/As-built Handoff - AcholiWeb Visualisations 0.5.0 - 2026-11-16 0538/report.md>) · [Download ZIP](<handoffs/As-built Handoff - AcholiWeb Visualisations 0.5.0 - 2026-11-16 0538.zip>)
+- [Seven visualisations 0.7.0 — Population trial, timings and retrospective](<handoffs/Seven visualisations 0.7.0 - 2026-11-16 1457/report.md>) · [Download motion and evidence](<handoffs/Seven visualisations 0.7.0 - 2026-11-16 1457.zip>)
