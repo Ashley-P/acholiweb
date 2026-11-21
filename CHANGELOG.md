@@ -2,6 +2,10 @@
 
 Versions follow semantic versioning. During 0.x, minor versions introduce prototype capabilities and may change local interfaces/schema; patches fix behavior within that minor version. Schema migrations have their own integer version; the reset baseline has an independent semantic version.
 
+## 0.10.0 — 2026-11-21
+
+The Training banner identifies the demo in every view. Contextual Help opens a short guide for common tasks. Credits gathers the map and data sources, and Send feedback opens a practice dialog with sending disabled. [Delivery notes](<docs/releases/Implementation - AcholiWeb 0.10.0.md>)
+
 ## 0.7.0 — 2026-11-16
 
 All nine visualisations now use the desktop workspace. The seven analytical views

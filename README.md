@@ -1,6 +1,6 @@
 # AcholiWeb
 
-A locally runnable community-registry prototype for stakeholder feedback. All people, businesses and contacts are synthetic. Application version **0.9.0**, Scenario baseline **1.0.0**, Population baseline **1.1.0**, Extended family baseline **1.0.0**, SQLite schema **2**.
+A locally runnable community-registry prototype for stakeholder feedback. All people, businesses and contacts are synthetic. Application version **0.10.0**, Scenario baseline **1.0.0**, Population baseline **1.1.0**, Extended family baseline **1.0.0**, SQLite schema **2**.
 
 ## Requirements and setup
 
@@ -20,6 +20,8 @@ The app stores three independent registries under `data/registries/`: `scenario.
 Only one backend can own these files at a time. Stop it before opening a registry in another database tool or making a file backup. File-backed storage uses exclusive WAL with full synchronization; network shares are unsupported. `PORT` can select another backend port; the Vite development proxy expects port 3001. The default listener is loopback. Keep the prototype on the local computer.
 
 ## Trying the prototype
+
+Choose **Help** in the Training banner to open the matching section of the user guide. The navigation rail links to **Credits** and **Send feedback**. The feedback dialog is available for practice and displays its delivery status.
 
 Population baseline 1.1.0 gives all 5,000 seeded people distinct full names and
 spreads its generated background across Uganda plus 59 overseas cities in 42

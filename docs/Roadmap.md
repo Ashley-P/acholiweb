@@ -1,6 +1,6 @@
 # AcholiWeb Roadmap
 
-AcholiWeb 0.9.0 is a local stakeholder prototype with synthetic records, persistent registries, family and business consent workflows, and nine visualisations. The work below has no assigned release or schedule. [Current prototype](../README.md)
+AcholiWeb 0.10.0 is a local stakeholder prototype with synthetic records, persistent registries, family and business consent workflows, and nine visualisations. The work below has no assigned release or schedule. [Current prototype](../README.md)
 
 ## v0.9.0 review items
 
@@ -10,9 +10,6 @@ AcholiWeb 0.9.0 is a local stakeholder prototype with synthetic records, persist
 - Automatically propagate information access.
 - Make information access time-limited.
 - Update the family tree.
-- Add a user manual.
-- Add per-page help.
-- Add a prominent banner that says “Training”.
 - Add more detailed business profiles.
 - Support proof of skills.
 - Add a calendar.
@@ -20,15 +17,15 @@ AcholiWeb 0.9.0 is a local stakeholder prototype with synthetic records, persist
 - Label individuals in Community Network.
 - Update Constellations controls and legend.
 - Show residence by country in Connections Flow.
-- Credits/accreditation
-- copyright
-- suggestion box for the team
+- Confirm project credits, any accreditation and copyright wording for the Credits page.
+- Connect the suggestion box to a team-monitored feedback destination.
 - redesign overview page
 
 ## Record control and discovery
 
 - **Multiple stewards for an accountless person record.** Added to the roadmap on 20 November 2026. Decide who can appoint or remove a steward, which profile edits and consent decisions each steward can make, how disagreements are resolved, and how pending requests and existing grants are handled when stewardship changes or the person takes control. The current single-steward decision remains the baseline for that design. [Record control](adr/0003-record-control-and-restricted-information.md) · [Consent workflows](adr/0005-controller-consent-and-named-grants.md)
 - **Account takeover onboarding.** Show a new account holder the existing information-sharing grants and pending decisions when they take control of an existing person record. [Project direction](<design/Project Direction.md#future-onboarding-review-after-taking-control>)
+- **First-account onboarding.** Provide a guide or tour when someone first creates an account, so they can find their way around and try their first tasks.
 - **Relative discovery.** Explore richer search and profile cards to help people distinguish similar names. [Project direction](<design/Project Direction.md#future-relative-discovery>)
 - **Business associations and visibility.** Explore associations involving accountless people or minors, anonymous staffing counts and broader sharing. [Consent delivery brief](consent-delivery-brief.md#document-later--excluded-now)
 
