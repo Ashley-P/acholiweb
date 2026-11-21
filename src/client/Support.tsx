@@ -68,27 +68,34 @@ const ccBy = 'https://creativecommons.org/licenses/by/4.0/';
 export function Credits() {
   return <div className="page-content credits-page">
     <div className="page-heading"><h1>{sectionLabels.credits}</h1></div>
-    <div className="credits-sources">
-      <section className="panel">
-        <h2>Earth imagery</h2>
-        <p><a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/">Blue Marble: Next Generation</a> by Reto Stöckli for NASA Earth Observatory supplies the August 2004 terrain imagery. AcholiWeb resampled it into map tiles.</p>
-        <p><a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/">Credits and source limitations</a> · <a href="https://www.nasa.gov/nasa-brand-center/images-and-media/">NASA media guidelines</a></p>
-      </section>
-      <section className="panel">
-        <h2>World geography</h2>
-        <p><a href="https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2/geojson">Natural Earth Vector 5.1.2</a> supplies Admin 0 Countries at 1:50m and 1:110m, plus Lakes, <a href="https://github.com/nvkelso/natural-earth-vector/blob/v5.1.2/geojson/ne_10m_rivers_lake_centerlines.geojson">Rivers and Lake Centerlines</a>, and Populated Places at 1:10m. AcholiWeb selected and simplified the included data.</p>
-        <p><a href="https://www.naturalearthdata.com/about/disputed-boundaries-policy/">Boundary conventions</a> · <a href="https://www.naturalearthdata.com/about/terms-of-use/">Public domain terms</a></p>
-      </section>
-      <section className="panel">
-        <h2>Uganda place references</h2>
-        <p><a href="https://www.geonames.org/">GeoNames</a> supplies place records from its <a href="https://download.geonames.org/export/dump/UG.zip">Uganda extract</a>. AcholiWeb selected entries and adjusted labels and coordinate precision.</p>
-        <p><a href="https://download.geonames.org/export/dump/readme.txt">Data fields and licence</a> · <a href={ccBy}>CC BY 4.0</a></p>
-      </section>
-      <section className="panel">
-        <h2>Northern Uganda boundaries</h2>
-        <p><a href="https://github.com/kakandemanwell/uganda">uganda-locale</a> processed data from the Uganda Bureau of Statistics (NPHC 2024) and Electoral Commission (2025). <a href="https://opendata.ssmusoke.dev/public/datasets/administrative-boundaries">Uganda Open Data</a> distributes the boundaries. AcholiWeb selected and simplified the included outlines.</p>
-        <p><a href="https://opendata.ssmusoke.dev/download/administrative-boundaries/districts.geojson">Districts download</a> · <a href={ccBy}>CC BY 4.0</a></p>
-      </section>
-    </div>
+    <section className="credits-section" aria-labelledby="credits-team-title">
+      <h2 id="credits-team-title">Our team</h2>
+      <p>Team credits will be added here.</p>
+    </section>
+    <section className="credits-section" aria-labelledby="credits-sources-title">
+      <h2 id="credits-sources-title">Sources</h2>
+      <div className="credits-sources">
+        <section className="panel">
+          <h3>Earth imagery</h3>
+          <p><a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/">Blue Marble: Next Generation</a> by Reto Stöckli for NASA Earth Observatory supplies the August 2004 terrain imagery. AcholiWeb resampled it into map tiles.</p>
+          <p><a href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/">Credits and source limitations</a> · <a href="https://www.nasa.gov/nasa-brand-center/images-and-media/">NASA media guidelines</a></p>
+        </section>
+        <section className="panel">
+          <h3>World geography</h3>
+          <p><a href="https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2/geojson">Natural Earth Vector 5.1.2</a> supplies Admin 0 Countries at 1:50m and 1:110m, plus Lakes, <a href="https://github.com/nvkelso/natural-earth-vector/blob/v5.1.2/geojson/ne_10m_rivers_lake_centerlines.geojson">Rivers and Lake Centerlines</a>, and Populated Places at 1:10m. AcholiWeb selected and simplified the included data.</p>
+          <p><a href="https://www.naturalearthdata.com/about/disputed-boundaries-policy/">Boundary conventions</a> · <a href="https://www.naturalearthdata.com/about/terms-of-use/">Public domain terms</a></p>
+        </section>
+        <section className="panel">
+          <h3>Uganda place references</h3>
+          <p><a href="https://www.geonames.org/">GeoNames</a> supplies place records from its <a href="https://download.geonames.org/export/dump/UG.zip">Uganda extract</a>. AcholiWeb selected entries and adjusted labels and coordinate precision.</p>
+          <p><a href="https://download.geonames.org/export/dump/readme.txt">Data fields and licence</a> · <a href={ccBy}>CC BY 4.0</a></p>
+        </section>
+        <section className="panel">
+          <h3>Northern Uganda boundaries</h3>
+          <p><a href="https://github.com/kakandemanwell/uganda">uganda-locale</a> processed data from the Uganda Bureau of Statistics (NPHC 2024) and Electoral Commission (2025). <a href="https://opendata.ssmusoke.dev/public/datasets/administrative-boundaries">Uganda Open Data</a> distributes the boundaries. AcholiWeb selected and simplified the included outlines.</p>
+          <p><a href="https://opendata.ssmusoke.dev/download/administrative-boundaries/districts.geojson">Districts download</a> · <a href={ccBy}>CC BY 4.0</a></p>
+        </section>
+      </div>
+    </section>
   </div>;
 }

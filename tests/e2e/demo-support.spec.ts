@@ -36,10 +36,14 @@ test('mobile navigation reaches credits, feedback and help for supported views',
   const support = page.getByRole('navigation', { name: 'Support' });
   await support.getByRole('button', { name: 'Credits', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Credits', level: 1 })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'GeoNames', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Blue Marble: Next Generation' })).toHaveAttribute('href', 'https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/');
-  await expect(page.getByRole('link', { name: 'Credits and source limitations' })).toHaveAttribute('href', 'https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/');
-  await expect(page.getByRole('link', { name: 'CC BY 4.0', exact: true })).toHaveCount(2);
+  const team = page.getByRole('region', { name: 'Our team' });
+  const sources = page.getByRole('region', { name: 'Sources' });
+  await expect(team.getByRole('heading', { name: 'Our team', level: 2 })).toBeVisible();
+  await expect(sources.getByRole('heading', { name: 'Sources', level: 2 })).toBeVisible();
+  await expect(sources.getByRole('link', { name: 'GeoNames', exact: true })).toBeVisible();
+  await expect(sources.getByRole('link', { name: 'Blue Marble: Next Generation' })).toHaveAttribute('href', 'https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/');
+  await expect(sources.getByRole('link', { name: 'Credits and source limitations' })).toHaveAttribute('href', 'https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/');
+  await expect(sources.getByRole('link', { name: 'CC BY 4.0', exact: true })).toHaveCount(2);
   await expect(page.getByText('Invented people. Real connections', { exact: false })).toHaveCount(0);
 
   const feedback = support.getByRole('button', { name: 'Send feedback', exact: true });

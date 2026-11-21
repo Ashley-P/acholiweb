@@ -21,7 +21,7 @@ Only one backend can own these files at a time. Stop it before opening a registr
 
 ## Trying the prototype
 
-Choose **Help** in the Training banner to open the matching section of the user guide. The navigation rail links to **Credits** and **Send feedback**. The feedback dialog is available for practice and displays its delivery status.
+Choose **Help** in the Training banner to open the matching section of the user guide. In the navigation rail, **Credits** opens the **Our team** and **Sources** sections. **Send feedback** opens a practice dialog and shows its delivery status.
 
 Population baseline 1.1.0 gives all 5,000 seeded people distinct full names and
 spreads its generated background across Uganda plus 59 overseas cities in 42
