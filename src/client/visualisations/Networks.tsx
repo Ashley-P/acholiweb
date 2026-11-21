@@ -72,6 +72,7 @@ function NetworkGraph(props: ViewProps & { portal: HTMLElement | null }) {
         {graph.islands.length.toLocaleString()} family islands
         <span className="network-keyline" />
         {graph.isolated.toLocaleString()} without visible family links
+        {!!people.length && <span className="network-name-hint">Hover a person’s dot for their name</span>}
       </div>
       <div className="network-tools">
         <button aria-expanded={controls} onClick={() => setControls(!controls)}>

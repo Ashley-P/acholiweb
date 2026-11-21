@@ -14,7 +14,6 @@ AcholiWeb 0.10.0 is a local stakeholder prototype with synthetic records, persis
 - Support proof of skills.
 - Add a calendar.
 - Reorganise Family Explorer.
-- Label individuals in Community Network.
 - Confirm project credits, any accreditation and copyright wording for the Credits page.
 - Connect the suggestion box to a team-monitored feedback destination.
 - redesign overview page

@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, type PointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { type Layer, type NetEdge, type NetNode } from './arrangements';
 import type { NetworkLayout } from './network-layout';
 
+type ScreenNode = { n: NetNode; x: number; y: number };
 type Camera = { x: number; y: number; zoom: number };
 const home: Camera = { x: 0, y: 0, zoom: 1 };
 const colours = ['#a4d4bf', '#8bc2ac', '#b6caa0', '#8fc3cb', '#c1c79c', '#91bfc1'];
@@ -46,9 +47,15 @@ export function NetworkCanvas(props: Props) {
   const selection = useRef('');
   const previousSelection = useRef('');
   const arrival = useRef(1);
-  const hits = useRef<{ n: NetNode; x: number; y: number }[]>([]);
+  const hits = useRef<ScreenNode[]>([]);
+  const [hovered, setHovered] = useState<ScreenNode>();
   const lines = useRef<{ e: NetEdge; x: number; y: number; ex: number; ey: number }[]>([]);
   const press = useRef<{ x: number; y: number; start: Camera; drag: boolean } | null>(null);
+  function cameraSettled() {
+    const view = camera.current;
+    const destination = goal.current;
+    return view.x === destination.x && view.y === destination.y && view.zoom === destination.zoom;
+  }
   function draw() {
     const el = canvas.current,
       { width, height } = size.current;
@@ -216,10 +223,11 @@ export function NetworkCanvas(props: Props) {
     el.dataset.personCount = String(personMarks);
     el.dataset.highlightedCount = String(highlighted?.size ?? 0);
     el.dataset.zoom = view.zoom.toFixed(3);
-    el.dataset.cameraSettled = String(view.x === goal.current.x && view.y === goal.current.y && view.zoom === goal.current.zoom);
+    el.dataset.cameraSettled = String(cameraSettled());
     el.dataset.selectedInFrame = String(Boolean(selectedNode && points.at(-1)?.n === selectedNode));
   }
   function travel(to: Camera, duration = 640, changingPerson = false) {
+    setHovered(undefined);
     cancelAnimationFrame(task.current);
     goal.current = to;
     const from = { ...camera.current };
@@ -277,6 +285,7 @@ export function NetworkCanvas(props: Props) {
   useLayoutEffect(() => {
     const el = canvas.current!;
     function resize() {
+      setHovered(undefined);
       const box = el.getBoundingClientRect();
       const dpr = Math.min(1.6, devicePixelRatio);
       el.width = Math.max(1, Math.round(box.width * dpr));
@@ -326,27 +335,55 @@ export function NetworkCanvas(props: Props) {
     const rect = ev.currentTarget.getBoundingClientRect();
     return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
   }
+  useEffect(() => {
+    if (!hovered) return;
+    function dismiss(event: KeyboardEvent) {
+      if (event.key === 'Escape') setHovered(undefined);
+    }
+    window.addEventListener('keydown', dismiss);
+    return () => window.removeEventListener('keydown', dismiss);
+  }, [hovered]);
+  function nearestNode(x: number, y: number, radius: number) {
+    let nearest: ScreenNode | undefined;
+    let closestDistanceSquared = radius * radius;
+    for (const hit of hits.current) {
+      const distanceSquared = (x - hit.x) ** 2 + (y - hit.y) ** 2;
+      if (distanceSquared < closestDistanceSquared) {
+        closestDistanceSquared = distanceSquared;
+        nearest = hit;
+      }
+    }
+    return nearest;
+  }
+  function move(ev: PointerEvent<HTMLCanvasElement>) {
+    const p = point(ev);
+    const op = press.current;
+    if (!op) {
+      if (ev.pointerType === 'touch' || !cameraSettled()) return;
+      const hit = nearestNode(p.x, p.y, 8);
+      setHovered(hit?.n.person ? hit : undefined);
+      return;
+    }
+    const dx = p.x - op.x;
+    const dy = p.y - op.y;
+    if (!op.drag && Math.hypot(dx, dy) < 4) return;
+    op.drag = true;
+    const { sx, sy } = transform(op.start, size.current.width, size.current.height, props.carrying);
+    travel({ x: op.start.x - dx / sx, y: op.start.y - dy / sy, zoom: op.start.zoom }, 0);
+  }
   function up(ev: PointerEvent<HTMLCanvasElement>) {
     if (!press.current) return;
     const drag = press.current.drag;
     press.current = null;
     if (drag) return;
     const { x, y } = point(ev);
-    let hit: NetNode | undefined,
-      distance = 13;
-    for (const h of hits.current) {
-      const d = Math.hypot(x - h.x, y - h.y);
-      if (d < distance) {
-        distance = d;
-        hit = h.n;
-      }
-    }
+    const hit = nearestNode(x, y, 13);
     if (hit) {
-      props.onNode(hit);
+      props.onNode(hit.n);
       return;
     }
     let edge: NetEdge | undefined;
-    distance = 5;
+    let distance = 5;
     for (const line of lines.current) {
       const dx = line.ex - line.x,
         dy = line.ey - line.y;
@@ -359,52 +396,58 @@ export function NetworkCanvas(props: Props) {
     }
     if (edge) props.onEdge(edge);
   }
+  const hover = hovered && props.graph.nodes.get(hovered.n.id) === hovered.n ? hovered : undefined;
   return (
     <>
-      <canvas
-        ref={canvas}
-        aria-label="Layered community network"
-        role="img"
-        tabIndex={0}
-        onPointerDown={(e) => {
-          const p = point(e);
-          press.current = { ...p, start: { ...camera.current }, drag: false };
-          e.currentTarget.setPointerCapture(e.pointerId);
-        }}
-        onPointerMove={(e) => {
-          const op = press.current;
-          if (!op) return;
-          const p = point(e),
-            dx = p.x - op.x,
-            dy = p.y - op.y;
-          if (!op.drag && Math.hypot(dx, dy) < 4) return;
-          op.drag = true;
-          const { sx, sy } = transform(op.start, size.current.width, size.current.height, props.carrying);
-          travel({ x: op.start.x - dx / sx, y: op.start.y - dy / sy, zoom: op.start.zoom }, 0);
-        }}
-        onPointerUp={up}
-        onPointerCancel={() => {
-          press.current = null;
-        }}
-        onKeyDown={(e) => {
-          const c = camera.current;
-          const step = 0.12 / c.zoom;
-          if (e.key === '+' || e.key === '=') zoomBy(1.5);
-          else if (e.key === '-') zoomBy(1 / 1.5);
-          else if (e.key === 'Home') travel({ ...home });
-          else if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key))
-            travel(
-              {
-                ...c,
-                x: c.x + (e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0),
-                y: c.y + (e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0),
-              },
-              0,
-            );
-          else return;
-          e.preventDefault();
-        }}
-      />
+      <div className="network-drawing" onPointerLeave={() => setHovered(undefined)}>
+        <canvas
+          ref={canvas}
+          aria-label="Layered community network"
+          role="img"
+          tabIndex={0}
+          onPointerDown={(e) => {
+            setHovered(undefined);
+            const p = point(e);
+            press.current = { ...p, start: { ...camera.current }, drag: false };
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={move}
+          onPointerUp={up}
+          onPointerCancel={() => {
+            press.current = null;
+            setHovered(undefined);
+          }}
+          onKeyDown={(e) => {
+            const c = camera.current;
+            const step = 0.12 / c.zoom;
+            if (e.key === '+' || e.key === '=') zoomBy(1.5);
+            else if (e.key === '-') zoomBy(1 / 1.5);
+            else if (e.key === 'Home') travel({ ...home });
+            else if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key))
+              travel(
+                {
+                  ...c,
+                  x: c.x + (e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0),
+                  y: c.y + (e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0),
+                },
+                0,
+              );
+            else return;
+            e.preventDefault();
+          }}
+        />
+        {hover && (
+          <div className="network-hover-mark" aria-hidden="true" style={{ left: hover.x, top: hover.y }}>
+            <div
+              className="network-hover-name"
+              data-side={hover.x > size.current.width / 2 ? 'left' : 'right'}
+              style={{ top: Math.max(28, Math.min(size.current.height - 28, hover.y)) - hover.y }}
+            >
+              <span>{hover.n.label}</span>
+            </div>
+          </div>
+        )}
+      </div>
       <div className="network-zoom">
         <button aria-label="Zoom out" onClick={() => zoomBy(1 / 1.65)}>
           −

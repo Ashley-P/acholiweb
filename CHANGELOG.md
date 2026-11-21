@@ -4,6 +4,7 @@ Versions follow semantic versioning. During 0.x, minor versions introduce protot
 
 ## Unreleased
 
+- Community network reveals an individual’s name on hover while keeping the overview readable.
 - Connections Flow can group residences by country. Unmapped residences stay visible separately from unavailable endpoints.
 - Constellations has a legend for people, groups, memberships and highlights, plus a **Clear groups** action.
 

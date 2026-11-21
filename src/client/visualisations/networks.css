@@ -21,6 +21,47 @@
 .scene-constellations .scene-bay {
   background: #14172c;
 }
+.network-drawing {
+  position: absolute;
+  inset: 0;
+}
+.network-hover-mark {
+  position: absolute;
+  pointer-events: none;
+}
+.network-hover-mark::before {
+  content: '';
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  transform: translate(-50%, -50%);
+  border: 1px solid #d9ebd5;
+  border-radius: 50%;
+}
+.network-hover-name {
+  pointer-events: auto;
+  position: absolute;
+  transform: translate(2px, -50%);
+  width: max-content;
+  max-width: min(240px, calc(50cqw - 12px));
+  padding-inline-start: 9px;
+  box-sizing: border-box;
+}
+.network-hover-name[data-side='left'] {
+  transform: translate(calc(-100% - 2px), -50%);
+  padding-inline: 0 9px;
+}
+.network-hover-name span {
+  display: block;
+  padding: 4px 8px;
+  border: 1px solid #8aa695;
+  border-radius: 5px;
+  background: #132a23;
+  color: #f4f8ee;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  box-shadow: 0 2px 6px #0a191580;
+}
 .network-plane canvas {
   position: absolute;
   width: 100%;
@@ -414,6 +455,17 @@
   stroke-width: 0.7;
 }
 
+.network-name-hint {
+  display: none;
+}
+@media (hover: hover) {
+  .network-name-hint {
+    display: inline;
+    margin-inline-start: 4px;
+    padding-inline-start: 10px;
+    border-inline-start: 1px solid #759385;
+  }
+}
 .network-meta { flex-wrap: wrap; right: 18px; row-gap: 1px; }
 .scene-bay:has(.carried-status) .network-meta { top: 126px; }
 .network-zoom button:nth-child(2) { border-color: #8aa695; }

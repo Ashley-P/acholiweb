@@ -1,3 +1,5 @@
+import type { VisualisationSnapshot } from '../../src/shared/visualisation-contracts';
+import { networkLayout } from '../../src/client/visualisations/network-layout';
 import { test, expect } from './fixtures';
 
 test.beforeEach(async ({ request }) => {
@@ -51,6 +53,90 @@ test('network layers identify actual recorded connections and their endpoints', 
   await expect(members).toContainText('p008');
   await expect(members.getByRole('button', { name: /^Inspect / })).toHaveCount(2);
 });
+
+for (const { registry, count, target } of [
+  { registry: 'scenario', count: 20, target: 'p001' },
+  { registry: 'population', count: 5000, target: 'p5000' },
+]) {
+  test(`${registry} reveals one network name on demand and keeps the overview readable`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/');
+    if (registry === 'population') {
+      await page.getByRole('combobox', { name: 'Registry', exact: true }).selectOption(registry);
+      await expect(page.locator('.stat-card').filter({ hasText: 'PEOPLE IN THE REGISTRY' })).toContainText('5,000');
+    }
+    const snapshotResponse = page.waitForResponse((response) =>
+      response.url().endsWith('/api/visualisations') && response.ok());
+    await page.getByRole('button', { name: 'Visualisations', exact: true }).click();
+    await page.getByRole('button', { name: 'More views' }).click();
+    await page.getByRole('button', { name: 'Community network', exact: true }).click();
+
+    const scene = page.getByRole('region', { name: 'Community network exploration' });
+    const canvas = page.getByLabel('Layered community network');
+    const label = scene.locator('.network-hover-name');
+    const snapshot: VisualisationSnapshot = await (await snapshotResponse).json();
+    const person = snapshot.people.find(({ id }) => id === target)!;
+    expect(snapshot.people).toHaveLength(count);
+    await expect(canvas).toHaveAttribute('data-person-count', String(count));
+    await expect(canvas).toHaveAttribute('data-zoom', '1.000');
+    await expect(canvas).toHaveAttribute('data-camera-settled', 'true');
+    await expect(scene.getByText('Hover a person’s dot for their name')).toBeVisible();
+    await expect(label).toHaveCount(0);
+    await scene.screenshot({ path: testInfo.outputPath('overview.png') });
+
+    // Project the known person's position through the default overview camera.
+    const mark = networkLayout(snapshot, snapshot.people).nodes.get(person.id)!;
+    const { x, y, width, height } = (await canvas.boundingBox())!;
+    const top = Math.min(height * 0.4, 115);
+    const bottom = Math.min(height * 0.24, width < 540 ? 80 : 58);
+    const visibleHeight = height - top - bottom;
+    const markX = x + width * (0.5 + mark.x * 0.445);
+    const markY = y + top + visibleHeight * (0.5 + mark.y * 0.48);
+    await page.mouse.move(markX, markY);
+    await expect(label).toHaveText(person.displayName);
+    await expect(label).toBeVisible();
+    await expect(canvas).toHaveAttribute('data-zoom', '1.000');
+    const inspector = page.getByLabel('Selected person');
+    await expect(inspector).toHaveCount(0);
+    await scene.screenshot({ path: testInfo.outputPath('revealed-name.png') });
+
+    await label.locator('span').hover();
+    await expect(label).toHaveText(person.displayName);
+    await page.keyboard.press('Escape');
+    await expect(label).toHaveCount(0);
+    await page.mouse.move(1, 1);
+    await page.mouse.move(markX, markY);
+    await expect(label).toHaveText(person.displayName);
+    await page.mouse.move(1, 1);
+    await expect(label).toHaveCount(0);
+    await page.mouse.move(markX, markY);
+    await page.mouse.click(markX, markY);
+    const heading = inspector.getByRole('heading', { name: person.displayName, exact: true });
+    await expect(heading).toBeVisible();
+    await expect(canvas).not.toHaveAttribute('data-zoom', '1.000');
+    await inspector.getByRole('button', { name: 'Close person details' }).click();
+
+    const finder = page.getByLabel('Find a person');
+    await finder.focus();
+    await page.keyboard.type(person.id);
+    const match = page.getByRole('button', { name: `Inspect ${person.displayName} ${person.id}`, exact: true });
+    await expect(match).toBeVisible();
+    await match.focus();
+    await page.keyboard.press('Enter');
+    await expect(heading).toBeVisible();
+    await expect(canvas).not.toHaveAttribute('data-zoom', '1.000');
+    await expect(canvas).toHaveAttribute('data-camera-settled', 'true');
+    await page.getByRole('button', { name: 'Return to overview' }).click();
+    await expect(canvas).toHaveAttribute('data-zoom', '1.000');
+    await expect(canvas).toHaveAttribute('data-camera-settled', 'true');
+    await expect(canvas).toHaveAttribute('data-person-count', String(count));
+    await expect(label).toHaveCount(0);
+    await expect(heading).toBeVisible();
+    await scene.screenshot({ path: testInfo.outputPath('returned-overview.png') });
+  });
+}
 
 test('constellations intersect overlapping memberships while retaining one star per person', async ({
   page,
