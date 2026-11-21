@@ -1,0 +1,165 @@
+.training-banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  flex: 0 0 auto;
+  gap: 8px 12px;
+  min-height: 42px;
+  padding: 4px 36px;
+  background: #f5edd6;
+  color: #553c17;
+  border-bottom: 1px solid #d9c698;
+}
+
+.training-banner > strong {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.training-banner > .badge {
+  background: #fffaf0;
+  border: 1px solid #ddcba3;
+}
+
+.training-banner > button {
+  min-height: 32px;
+  margin-left: auto;
+  padding-inline: 10px;
+}
+
+.rail .rail-bottom {
+  padding-top: 12px;
+}
+
+.rail .rail-support {
+  display: grid;
+  gap: 4px;
+}
+
+.rail-support button {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: #e5eeea;
+  font-size: 12px;
+  text-align: left;
+}
+
+.rail-support button:hover,
+.rail-support button[aria-current] {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.rail-support button:focus-visible {
+  outline: 2px solid #d7b26e;
+  outline-offset: 3px;
+}
+
+.rail-demo-meta {
+  margin-top: 8px;
+}
+
+.support-dialog-body {
+  display: grid;
+  gap: 18px;
+  padding: 20px 26px 24px;
+}
+
+.support-dialog-body label {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.support-dialog-body select,
+.support-dialog-body textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #9faea5;
+  border-radius: 7px;
+  background: var(--surface);
+  font-weight: 400;
+}
+
+.support-dialog-body textarea {
+  resize: vertical;
+}
+
+.guide-topic {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+
+.guide-topic ol {
+  margin: 8px 0 0;
+  padding-left: 22px;
+}
+
+.guide-topic li + li {
+  margin-top: 8px;
+}
+
+.feedback-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.credits-sources {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+}
+
+.credits-sources p {
+  margin-top: 6px;
+}
+
+.credits-sources a {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (min-width: 701px) {
+  .rail {
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+
+@media (max-width: 980px) {
+  .training-banner {
+    padding-inline: 20px;
+  }
+}
+
+@media (max-width: 700px) {
+  .rail .rail-bottom {
+    display: block;
+    padding: 0;
+  }
+
+  .rail .rail-support {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0;
+    gap: 16px;
+    padding: 2px 0;
+  }
+
+  .rail-support button {
+    min-height: 32px;
+  }
+
+  .rail-demo-meta {
+    display: none;
+  }
+
+  .support-dialog-body {
+    padding-inline: 19px;
+  }
+}

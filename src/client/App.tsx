@@ -12,6 +12,7 @@ import { Work } from './Work';
 import { Requests } from './Requests';
 import { Editors } from './Editors';
 import { RegistryControls } from './RegistryControls';
+import { Credits, FeedbackDialog, HelpGuide, type HelpTopic } from './Support';
 import type { Editor, PageProps, PlaceFacet, Section, WorkFacet } from './types';
 
 const navigation: { id: Section; label: string; symbol: string; subtitle: string }[] = [
@@ -33,6 +34,7 @@ export function App() {
   const [revision, setRevision] = useState(0);
   const registryChanges = useRef<BroadcastChannel>(null);
   const [section, setSection] = useState<Section>('overview');
+  const [supportDialog, setSupportDialog] = useState<HelpTopic | 'feedback'>();
   const [exploration, setExploration] = useState(freshExploration);
   const [fromVisuals, setFromVisuals] = useState(false);
   const [revalidate, setRevalidate] = useState(false);
@@ -158,7 +160,8 @@ export function App() {
     setPersonId(ownProfile ? undefined : id);
     setSection(ownProfile ? 'profile' : 'people');
   }
-  const active = navigation.find(item => item.id === section)!;
+  const activeLabel = section === 'credits' ? 'Credits' : navigation.find(item => item.id === section)!.label;
+  const helpTopic = section === 'admin' || section === 'credits' ? undefined : section;
   const inlinePerson = editor?.kind === 'person' ? editor.person : undefined;
   const pageProps: PageProps | undefined = bootstrap ? {
     actor, revision, bootstrap, openPerson, changed,
@@ -186,16 +189,27 @@ export function App() {
       <a className="brand" href="#" onClick={event => { event.preventDefault(); navigate('overview'); }}><span className="brand-mark" aria-hidden="true">a<span>·</span></span><span>AcholiWeb<small>PEOPLE · FAMILY · OPPORTUNITY</small></span></a>
       <div className="rail-caption">EXPLORE YOUR COMMUNITY</div>
       <nav aria-label="Main navigation">{navigation.filter(item => item.id !== 'admin' || bootstrap?.actor.admin).map(item => <button key={item.id} className={`nav-link${item.id === 'requests' && pendingCount ? ' has-requests' : ''}`} aria-label={item.label} aria-describedby={item.id === 'requests' && pendingCount ? 'pending-requests-count' : undefined} aria-current={section === item.id ? 'page' : undefined} onClick={() => navigate(item.id)}><span aria-hidden="true">{item.symbol}</span>{item.label}{item.id === 'requests' && pendingCount > 0 && <b id="pending-requests-count" className="request-count" aria-label={`${pendingCount} items awaiting your action`}>{pendingCount}</b>}{section === item.id && <i aria-hidden="true" />}</button>)}</nav>
-      <div className="rail-bottom"><span className="local-dot" /> Local demonstration<p>Invented people. Real connections<br />between shared records.</p><small>PROTOTYPE {bootstrap?.version || APP_VERSION}</small></div>
+      <div className="rail-bottom">
+        <nav className="rail-support" aria-label="Support">
+          <button type="button" aria-current={section === 'credits' ? 'page' : undefined} onClick={() => navigate('credits')}>Credits</button>
+          <button type="button" aria-haspopup="dialog" onClick={() => setSupportDialog('feedback')}>Send feedback</button>
+        </nav>
+        <div className="rail-demo-meta"><span className="local-dot" /> Local demonstration<br /><small>PROTOTYPE {bootstrap?.version || APP_VERSION}</small></div>
+      </div>
     </aside>
     <div className="workspace">
-      <header className="topbar"><div className="breadcrumb">Community registry <span>/</span> <strong>{active.label}</strong></div><Badge tone="gold">SYNTHETIC DATA</Badge></header>
+      <div className="training-banner">
+        <strong>Training</strong>
+        <Badge tone="gold">Synthetic data</Badge>
+        {helpTopic && <button type="button" className="text-button" aria-haspopup="dialog" onClick={() => setSupportDialog(helpTopic)}>Help</button>}
+      </div>
+      <header className="topbar"><div className="breadcrumb">Community registry <span>/</span> <strong>{activeLabel}</strong></div></header>
       <div className="identity-bar">{section === 'visualisations' && <div id="scene-navigation" hidden={!immersive} />}<RegistryControls selection={registrySelection} accounts={bootstrap?.accounts} busy={busy} switching={switchingRegistry} onSelect={id => { void switchRegistry(id); }} /><span className="identity-caption">REVIEWING AS</span>{bootstrap && <Avatar name={bootstrap.actor.label} small />}<label className="actor-label"><span className="sr-only">Demo identity</span><select aria-label="Demo identity" value={actor} disabled={busy || switchingRegistry} onChange={event => switchActor(event.target.value)}>{bootstrap ? <>{bootstrap.accounts.filter(account => account.scenario).length > 0 && <optgroup label="Curated review scenarios">{bootstrap.accounts.filter(account => account.scenario).map(account => <option key={account.id} value={account.id}>{account.label} — {account.scenario}</option>)}</optgroup>}<optgroup label="Other member accounts">{bootstrap.accounts.filter(account => !account.scenario).map(account => <option key={account.id} value={account.id}>{account.label}</option>)}</optgroup></> : <option value={actor}>Loading demo identity…</option>}</select></label>{bootstrap && <><button className={`subscription-switch ${bootstrap.actor.subscriber ? 'on' : ''}`} disabled={busy || switchingRegistry} onClick={toggleSubscription} aria-label={bootstrap.actor.subscriber ? 'Turn demo subscription off' : 'Turn demo subscription on'}><span aria-hidden="true">●</span> {bootstrap.actor.subscriber ? 'Subscriber' : 'Free member'} <small>demo</small></button><button className="text-button" disabled={switchingRegistry} onClick={() => pageProps?.edit({ kind: 'account' })}>Create account <span aria-hidden="true">↗</span></button></>}</div>
       <main id="main" tabIndex={-1}>
         {actionError && <p className="error" role="alert">{actionError}</p>}
         {registrySelection && registryError && <p className="error" role="alert">{registryError}</p>}
         {resource.error && <p className="help-text">If a reset removed this demo account, <button className="text-button" onClick={() => switchActor('a-review')}>return to the original review identity</button>.</p>}
-        <State loading={registrySelection ? resource.loading : !registryError} error={registrySelection ? resource.error : registryError}>
+        {section === 'credits' ? <Credits /> : <State loading={registrySelection ? resource.loading : !registryError} error={registrySelection ? resource.error : registryError}>
           {bootstrap && pageProps && <div key={`${renderEpoch}:${actor}`} className="page-content" inert={switchingRegistry ? true : undefined}>
             {section === 'overview' && <Overview {...pageProps} switchActor={switchActor} browsePlace={(field, value) => { navigate('people'); setQuery(''); setPlaceFacet({ field, value }); }} browseWork={(field, value) => { navigate('work'); setWorkQuery(''); setWorkFacet({ field, value }); }} />}
             {section === 'visualisations' && <Visualisations {...pageProps} exploration={exploration} update={setExploration} revalidate={revalidate} validated={()=>setRevalidate(false)} />}
@@ -205,11 +219,13 @@ export function App() {
             {section === 'requests' && <Requests {...pageProps} />}
             {section === 'admin' && <><div className="page-heading"><div><span className="eyebrow">DEMO TOOLS</span><h1>Demo administration</h1><p>Review records, reassign stewardship, or restore the original baseline.</p></div></div><div className="two-columns"><section className="panel"><h2>Record stewardship</h2><p>Open a person without an account from the directory to assign their record steward. Account holders control their own records.</p><button className="button secondary" onClick={() => navigate('people')}>Browse people</button></section><section className="panel danger-panel"><h2>Restore {activeRegistry?.label || 'the active registry'}</h2><p>Reset removes all experimental changes, new accounts, requests and grants. The complete baseline for {activeRegistry?.label || 'the active registry'} is restored. The other registry is unchanged.</p><p className="help-text">Baseline version {activeRegistry?.baselineVersion ?? bootstrap.baselineVersion} · {activeRegistry?.baselinePeople.toLocaleString()} people</p><button className="button danger" onClick={() => pageProps.edit({ kind: 'reset' })}>Reset demo</button></section></div></>}
           </div>}
-        </State>
+        </State>}
         <footer className="page-footer"><span>AcholiWeb · Local prototype</span><span>Synthetic demonstration data · No population estimates</span></footer>
       </main>
     </div>
     <div className="toast" role="status" aria-live="polite">{notice && <span><span aria-hidden="true">✓</span> {notice}</span>}</div>
+    {supportDialog === 'feedback' && <FeedbackDialog onClose={() => setSupportDialog(undefined)} />}
+    {supportDialog && supportDialog !== 'feedback' && <HelpGuide initialTopic={supportDialog} onClose={() => setSupportDialog(undefined)} />}
     {editor && !inlinePerson && bootstrap && pageProps && <Editors resetBaselineVersion={activeRegistry?.baselineVersion} key={`${renderEpoch}:${actor}-${editor.kind}-${'person' in editor ? editor.person?.id || 'new' : 'business' in editor ? editor.business?.id || 'new' : ''}`} {...pageProps} editor={editor} dirty={dirty} busy={busy} onDirty={() => { if (currentContext()) setDirty(true); }} onBusy={value => { if (currentContext()) setBusy(value); }} close={() => { if (currentContext()) { setEditor(undefined); setDirty(false); } }} saved={() => { if (currentContext()) { setEditor(undefined); setDirty(false); changed(); } }} switchActor={accountCreated} />}
   </div>;
 }

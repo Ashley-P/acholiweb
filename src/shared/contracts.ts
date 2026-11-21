@@ -1,6 +1,6 @@
 import type { RegistryId } from './registry-contracts';
 
-export const APP_VERSION = '0.9.0';
+export const APP_VERSION = '0.10.0';
 export const BASELINE_VERSION = '1.0.0';
 export const REGISTRY_BASELINE_VERSIONS: Record<RegistryId, string> = {
   scenario: BASELINE_VERSION, population: '1.1.0', 'extended-family': '1.0.0',

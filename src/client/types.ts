@@ -1,7 +1,7 @@
 import type { Bootstrap, Business, Person, RestrictedField } from '../shared/contracts';
 import type { Association } from '../shared/consent-contracts';
 
-export type Section = 'overview' | 'profile' | 'people' | 'work' | 'visualisations' | 'requests' | 'admin';
+export type Section = 'overview' | 'profile' | 'people' | 'work' | 'visualisations' | 'requests' | 'admin' | 'credits';
 export interface PlaceFacet { field: 'residence' | 'homeArea'; value: string }
 export interface WorkFacet { field: 'skill' | 'category'; value: string }
 export type Editor =

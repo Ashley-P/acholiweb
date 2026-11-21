@@ -1,0 +1,57 @@
+import { expect, test } from './fixtures';
+
+test('training labels and contextual help stay available across the demo', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.rail-demo-meta')).toContainText('0.10.0');
+  const banner = page.locator('.training-banner');
+  const help = banner.getByRole('button', { name: 'Help', exact: true });
+  const guide = page.getByRole('dialog', { name: 'User guide' });
+  const navigation = page.getByRole('navigation', { name: 'Main navigation' });
+  for (const topic of ['Overview', 'My profile', 'People & families', 'Skills & businesses', 'Requests', 'Visualisations']) {
+    await navigation.getByRole('button', { name: topic, exact: true }).click();
+    await expect(banner.getByText('Training', { exact: true })).toBeInViewport();
+    await expect(banner.getByText('Synthetic data', { exact: true })).toBeInViewport();
+    await help.click();
+    await expect(guide.getByRole('heading', { name: topic, exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(guide).toBeHidden();
+    await expect(help).toBeFocused();
+  }
+
+  await help.click();
+  await guide.getByLabel('Guide topic').selectOption({ label: 'Requests' });
+  await expect(guide.getByRole('heading', { name: 'Requests', exact: true })).toBeVisible();
+  await guide.getByRole('button', { name: 'Close dialog' }).click();
+  await navigation.getByRole('button', { name: 'Overview', exact: true }).click();
+  await page.getByRole('button', { name: 'Scenario guide', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: /Scenario guide/ })).toBeVisible();
+});
+
+test('mobile navigation reaches credits and opens a keyboard-accessible feedback preview', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const support = page.getByRole('navigation', { name: 'Support' });
+  await support.getByRole('button', { name: 'Credits', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Credits', level: 1 })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'GeoNames', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'CC BY 4.0', exact: true })).toHaveCount(2);
+  await expect(page.getByText('Invented people. Real connections', { exact: false })).toHaveCount(0);
+
+  const feedback = support.getByRole('button', { name: 'Send feedback', exact: true });
+  await feedback.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Send feedback' });
+  await expect(dialog).toBeInViewport();
+  await expect(dialog.getByText('Feedback sending isn’t set up yet.')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Send', exact: true })).toBeDisabled();
+  await page.keyboard.press('Tab');
+  const textbox = dialog.getByRole('textbox', { name: 'Your feedback' });
+  await expect(textbox).toBeFocused();
+  await page.keyboard.type('A draft suggestion');
+  await expect(textbox).toHaveValue('A draft suggestion');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(feedback).toBeFocused();
+  await feedback.click();
+  await expect(textbox).toHaveValue('');
+});
