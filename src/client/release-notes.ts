@@ -1,0 +1,17 @@
+export const releaseNotes = [
+  {
+    version: '0.10.0',
+    date: '2026-11-21',
+    summary: 'Look for the Training banner to identify the demo and use Help to open the guide for your current page. Credits lists the map and data sources. Send feedback opens a practice form with sending disabled.',
+  },
+  {
+    version: '0.9.0',
+    date: '2026-11-19',
+    summary: 'Choose Extended family demo in the registry selector to explore deeper family trees and larger branches while keeping your Scenario and Population work separate.',
+  },
+  {
+    version: '0.8.0',
+    date: '2026-11-19',
+    summary: 'Carry a group of people between visualisations to keep tracking the same records. In Community network, select a person to focus on their recorded connections.',
+  },
+];

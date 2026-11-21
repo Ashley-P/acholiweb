@@ -21,7 +21,9 @@ Only one backend can own these files at a time. Stop it before opening a registr
 
 ## Trying the prototype
 
-Choose **Help** in the Training banner to open the matching section of the user guide. In the navigation rail, **Credits** opens the **Our team** and **Sources** sections. **Send feedback** opens a practice dialog and shows its delivery status.
+Choose **Help** in the Training banner to open the matching section of the user guide. In the navigation rail, **What’s New** shows recent releases, **Credits** opens the **Our team** and **Sources** sections, and **Send feedback** opens a practice dialog and shows its delivery status.
+
+Add the user-facing summary, release date and version to [in-app release notes](src/client/release-notes.ts) when delivering a new release. Keep the newest entry first.
 
 Population baseline 1.1.0 gives all 5,000 seeded people distinct full names and
 spreads its generated background across Uganda plus 59 overseas cities in 42

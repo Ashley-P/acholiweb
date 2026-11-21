@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { releaseNotes } from './release-notes';
 import { sectionLabels, type Section } from './types';
 import { Modal } from './ui';
 
-export type HelpTopic = Exclude<Section, 'admin' | 'credits'>;
+export type HelpTopic = Exclude<Section, 'admin' | 'credits' | 'whatsNew'>;
 
 const guide: Record<HelpTopic, string[]> = {
   overview: [
@@ -61,6 +62,20 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
       </div>
     </div>
   </Modal>;
+}
+
+const releaseDate = new Intl.DateTimeFormat('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
+
+export function WhatsNew() {
+  return <div className="page-content">
+    <div className="page-heading"><h1>{sectionLabels.whatsNew}</h1></div>
+    <div className="release-notes">
+      {releaseNotes.map(({ version, date, summary }) => <article key={version} className="panel release-note">
+        <header><h2>{version}</h2><time dateTime={date}>{releaseDate.format(new Date(date))}</time></header>
+        <p>{summary}</p>
+      </article>)}
+    </div>
+  </div>;
 }
 
 const ccBy = 'https://creativecommons.org/licenses/by/4.0/';

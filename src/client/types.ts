@@ -9,6 +9,7 @@ export const sectionLabels = {
   visualisations: 'Visualisations',
   requests: 'Requests',
   admin: 'Demo administration',
+  whatsNew: 'What’s New',
   credits: 'Credits',
 } as const;
 

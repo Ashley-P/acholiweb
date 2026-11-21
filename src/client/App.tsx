@@ -12,10 +12,10 @@ import { Work } from './Work';
 import { Requests } from './Requests';
 import { Editors } from './Editors';
 import { RegistryControls } from './RegistryControls';
-import { Credits, FeedbackDialog, HelpGuide, type HelpTopic } from './Support';
+import { Credits, FeedbackDialog, HelpGuide, WhatsNew, type HelpTopic } from './Support';
 import { sectionLabels, type Editor, type PageProps, type PlaceFacet, type Section, type WorkFacet } from './types';
 
-const navigation: { id: Exclude<Section, 'credits'>; symbol: string }[] = [
+const navigation: { id: Exclude<Section, 'credits' | 'whatsNew'>; symbol: string }[] = [
   { id: 'overview', symbol: '◈' },
   { id: 'profile', symbol: '◉' },
   { id: 'people', symbol: '♧' },
@@ -160,7 +160,8 @@ export function App() {
     setPersonId(ownProfile ? undefined : id);
     setSection(ownProfile ? 'profile' : 'people');
   }
-  const helpTopic = section === 'admin' || section === 'credits' ? undefined : section;
+  const helpTopic = section === 'admin' || section === 'credits' || section === 'whatsNew' ? undefined : section;
+  const supportPage = section === 'whatsNew' ? <WhatsNew /> : section === 'credits' ? <Credits /> : undefined;
   const inlinePerson = editor?.kind === 'person' ? editor.person : undefined;
   const pageProps: PageProps | undefined = bootstrap ? {
     actor, revision, bootstrap, openPerson, changed,
@@ -201,8 +202,11 @@ export function App() {
       </nav>
       <div className="rail-bottom">
         <nav className="rail-support" aria-label="Support">
-          <button type="button" aria-current={section === 'credits' ? 'page' : undefined} onClick={() => navigate('credits')}>{sectionLabels.credits}</button>
-          <button type="button" aria-haspopup="dialog" onClick={() => setSupportDialog('feedback')}>Send feedback</button>
+          <button type="button" aria-current={section === 'whatsNew' ? 'page' : undefined} onClick={() => navigate('whatsNew')}>{sectionLabels.whatsNew}</button>
+          <div className="rail-support-links">
+            <button type="button" aria-current={section === 'credits' ? 'page' : undefined} onClick={() => navigate('credits')}>{sectionLabels.credits}</button>
+            <button type="button" aria-haspopup="dialog" onClick={() => setSupportDialog('feedback')}>Send feedback</button>
+          </div>
         </nav>
         <div className="rail-demo-meta"><span className="local-dot" /> Local demonstration<br /><small>PROTOTYPE {bootstrap?.version || APP_VERSION}</small></div>
       </div>
@@ -219,7 +223,7 @@ export function App() {
         {actionError && <p className="error" role="alert">{actionError}</p>}
         {registrySelection && registryError && <p className="error" role="alert">{registryError}</p>}
         {resource.error && <p className="help-text">If a reset removed this demo account, <button className="text-button" onClick={() => switchActor('a-review')}>return to the original review identity</button>.</p>}
-        {section === 'credits' ? <Credits /> : <State loading={registrySelection ? resource.loading : !registryError} error={registrySelection ? resource.error : registryError}>
+        {supportPage ?? <State loading={registrySelection ? resource.loading : !registryError} error={registrySelection ? resource.error : registryError}>
           {bootstrap && pageProps && <div key={`${renderEpoch}:${actor}`} className="page-content" inert={switchingRegistry ? true : undefined}>
             {section === 'overview' && <Overview {...pageProps} switchActor={switchActor} browsePlace={(field, value) => { navigate('people'); setQuery(''); setPlaceFacet({ field, value }); }} browseWork={(field, value) => { navigate('work'); setWorkQuery(''); setWorkFacet({ field, value }); }} />}
             {section === 'visualisations' && <Visualisations {...pageProps} exploration={exploration} update={setExploration} revalidate={revalidate} validated={()=>setRevalidate(false)} />}

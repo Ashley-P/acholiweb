@@ -1,5 +1,24 @@
 import { expect, test } from './fixtures';
 
+test('What’s New lists dated release summaries above the Credits navigation group', async ({ page }) => {
+  await page.goto('/');
+  const support = page.getByRole('navigation', { name: 'Support' });
+  await expect(support.getByRole('button')).toHaveText(['What’s New', 'Credits', 'Send feedback']);
+  const whatsNew = support.getByRole('button', { name: 'What’s New' });
+  await whatsNew.focus();
+  await page.keyboard.press('Enter');
+  const main = page.getByRole('main');
+  await expect(main.getByRole('heading', { name: 'What’s New', level: 1 })).toBeVisible();
+  await expect(whatsNew).toHaveAttribute('aria-current', 'page');
+  const releases = main.getByRole('article');
+  await expect(releases.getByRole('heading')).toHaveText(['0.10.0', '0.9.0', '0.8.0']);
+  await expect(releases.first().locator('time')).toHaveAttribute('datetime', '2026-11-21');
+  await expect(releases.first()).toContainText('21 November 2026');
+  await expect(releases.first()).toContainText('Training banner');
+  await support.getByRole('button', { name: 'Credits', exact: true }).click();
+  await expect(main.getByRole('heading', { name: 'Credits', level: 1 })).toBeVisible();
+});
+
 test('training labels and contextual help stay available across the demo', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.rail-demo-meta')).toContainText('0.10.0');
