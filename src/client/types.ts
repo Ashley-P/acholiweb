@@ -1,7 +1,18 @@
 import type { Bootstrap, Business, Person, RestrictedField } from '../shared/contracts';
 import type { Association } from '../shared/consent-contracts';
 
-export type Section = 'overview' | 'profile' | 'people' | 'work' | 'visualisations' | 'requests' | 'admin' | 'credits';
+export const sectionLabels = {
+  overview: 'Overview',
+  profile: 'My profile',
+  people: 'People & families',
+  work: 'Skills & businesses',
+  visualisations: 'Visualisations',
+  requests: 'Requests',
+  admin: 'Demo administration',
+  credits: 'Credits',
+} as const;
+
+export type Section = keyof typeof sectionLabels;
 export interface PlaceFacet { field: 'residence' | 'homeArea'; value: string }
 export interface WorkFacet { field: 'skill' | 'category'; value: string }
 export type Editor =

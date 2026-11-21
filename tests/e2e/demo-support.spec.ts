@@ -19,7 +19,10 @@ test('training labels and contextual help stay available across the demo', async
   }
 
   await help.click();
-  await guide.getByLabel('Guide topic').selectOption({ label: 'Requests' });
+  await page.keyboard.press('Tab');
+  const topics = guide.getByLabel('Guide topic');
+  await expect(topics).toBeFocused();
+  await topics.press('ArrowUp');
   await expect(guide.getByRole('heading', { name: 'Requests', exact: true })).toBeVisible();
   await guide.getByRole('button', { name: 'Close dialog' }).click();
   await navigation.getByRole('button', { name: 'Overview', exact: true }).click();
@@ -27,13 +30,15 @@ test('training labels and contextual help stay available across the demo', async
   await expect(page.getByRole('dialog', { name: /Scenario guide/ })).toBeVisible();
 });
 
-test('mobile navigation reaches credits and opens a keyboard-accessible feedback preview', async ({ page }) => {
+test('mobile navigation reaches credits, feedback and help for supported views', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   const support = page.getByRole('navigation', { name: 'Support' });
   await support.getByRole('button', { name: 'Credits', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Credits', level: 1 })).toBeVisible();
   await expect(page.getByRole('link', { name: 'GeoNames', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Blue Marble: Next Generation' })).toHaveAttribute('href', 'https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography/');
+  await expect(page.getByRole('link', { name: 'Credits and source limitations' })).toHaveAttribute('href', 'https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/');
   await expect(page.getByRole('link', { name: 'CC BY 4.0', exact: true })).toHaveCount(2);
   await expect(page.getByText('Invented people. Real connections', { exact: false })).toHaveCount(0);
 
@@ -54,4 +59,12 @@ test('mobile navigation reaches credits and opens a keyboard-accessible feedback
   await expect(feedback).toBeFocused();
   await feedback.click();
   await expect(textbox).toHaveValue('');
+  await dialog.getByRole('button', { name: 'Close dialog' }).click();
+
+  const navigation = page.getByRole('navigation', { name: 'Main navigation' });
+  await navigation.getByRole('button', { name: 'Visualisations', exact: true }).click();
+  await page.getByRole('button', { name: 'Help', exact: true }).click();
+  const guide = page.getByRole('dialog', { name: 'User guide' });
+  await expect(guide.getByRole('heading', { name: 'Visualisations', exact: true })).toBeVisible();
+  await expect(guide.getByText(/On a narrow screen, choose Comparisons, World map or Family explorer/)).toBeVisible();
 });

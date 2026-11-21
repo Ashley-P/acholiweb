@@ -13,16 +13,16 @@ import { Requests } from './Requests';
 import { Editors } from './Editors';
 import { RegistryControls } from './RegistryControls';
 import { Credits, FeedbackDialog, HelpGuide, type HelpTopic } from './Support';
-import type { Editor, PageProps, PlaceFacet, Section, WorkFacet } from './types';
+import { sectionLabels, type Editor, type PageProps, type PlaceFacet, type Section, type WorkFacet } from './types';
 
-const navigation: { id: Section; label: string; symbol: string; subtitle: string }[] = [
-  { id: 'overview', label: 'Overview', symbol: '◈', subtitle: 'Your community at a glance' },
-  { id: 'profile', label: 'My profile', symbol: '◉', subtitle: 'Your details and family connections' },
-  { id: 'people', label: 'People & families', symbol: '♧', subtitle: 'Find people. Explore shared connections.' },
-  { id: 'work', label: 'Skills & businesses', symbol: '▦', subtitle: 'Discover skills and local enterprise' },
-  { id: 'visualisations', label: 'Visualisations', symbol: '✧', subtitle: 'Explore recorded connections' },
-  { id: 'requests', label: 'Requests', symbol: '◇', subtitle: 'Decisions, sharing and connection updates' },
-  { id: 'admin', label: 'Demo administration', symbol: '⚙', subtitle: 'Review the local demonstration' },
+const navigation: { id: Exclude<Section, 'credits'>; symbol: string }[] = [
+  { id: 'overview', symbol: '◈' },
+  { id: 'profile', symbol: '◉' },
+  { id: 'people', symbol: '♧' },
+  { id: 'work', symbol: '▦' },
+  { id: 'visualisations', symbol: '✧' },
+  { id: 'requests', symbol: '◇' },
+  { id: 'admin', symbol: '⚙' },
 ];
 
 function initialActor() {
@@ -160,7 +160,6 @@ export function App() {
     setPersonId(ownProfile ? undefined : id);
     setSection(ownProfile ? 'profile' : 'people');
   }
-  const activeLabel = section === 'credits' ? 'Credits' : navigation.find(item => item.id === section)!.label;
   const helpTopic = section === 'admin' || section === 'credits' ? undefined : section;
   const inlinePerson = editor?.kind === 'person' ? editor.person : undefined;
   const pageProps: PageProps | undefined = bootstrap ? {
@@ -188,10 +187,21 @@ export function App() {
     <aside className="rail">
       <a className="brand" href="#" onClick={event => { event.preventDefault(); navigate('overview'); }}><span className="brand-mark" aria-hidden="true">a<span>·</span></span><span>AcholiWeb<small>PEOPLE · FAMILY · OPPORTUNITY</small></span></a>
       <div className="rail-caption">EXPLORE YOUR COMMUNITY</div>
-      <nav aria-label="Main navigation">{navigation.filter(item => item.id !== 'admin' || bootstrap?.actor.admin).map(item => <button key={item.id} className={`nav-link${item.id === 'requests' && pendingCount ? ' has-requests' : ''}`} aria-label={item.label} aria-describedby={item.id === 'requests' && pendingCount ? 'pending-requests-count' : undefined} aria-current={section === item.id ? 'page' : undefined} onClick={() => navigate(item.id)}><span aria-hidden="true">{item.symbol}</span>{item.label}{item.id === 'requests' && pendingCount > 0 && <b id="pending-requests-count" className="request-count" aria-label={`${pendingCount} items awaiting your action`}>{pendingCount}</b>}{section === item.id && <i aria-hidden="true" />}</button>)}</nav>
+      <nav aria-label="Main navigation">
+        {navigation.filter(item => item.id !== 'admin' || bootstrap?.actor.admin).map(({ id, symbol }) => {
+          const pending = id === 'requests' && pendingCount > 0;
+          return <button key={id} className={`nav-link${pending ? ' has-requests' : ''}`}
+            aria-label={sectionLabels[id]} aria-describedby={pending ? 'pending-requests-count' : undefined}
+            aria-current={section === id ? 'page' : undefined} onClick={() => navigate(id)}>
+            <span aria-hidden="true">{symbol}</span>{sectionLabels[id]}
+            {pending && <b id="pending-requests-count" className="request-count" aria-label={`${pendingCount} items awaiting your action`}>{pendingCount}</b>}
+            {section === id && <i aria-hidden="true" />}
+          </button>;
+        })}
+      </nav>
       <div className="rail-bottom">
         <nav className="rail-support" aria-label="Support">
-          <button type="button" aria-current={section === 'credits' ? 'page' : undefined} onClick={() => navigate('credits')}>Credits</button>
+          <button type="button" aria-current={section === 'credits' ? 'page' : undefined} onClick={() => navigate('credits')}>{sectionLabels.credits}</button>
           <button type="button" aria-haspopup="dialog" onClick={() => setSupportDialog('feedback')}>Send feedback</button>
         </nav>
         <div className="rail-demo-meta"><span className="local-dot" /> Local demonstration<br /><small>PROTOTYPE {bootstrap?.version || APP_VERSION}</small></div>
@@ -203,7 +213,7 @@ export function App() {
         <Badge tone="gold">Synthetic data</Badge>
         {helpTopic && <button type="button" className="text-button" aria-haspopup="dialog" onClick={() => setSupportDialog(helpTopic)}>Help</button>}
       </div>
-      <header className="topbar"><div className="breadcrumb">Community registry <span>/</span> <strong>{activeLabel}</strong></div></header>
+      <header className="topbar"><div className="breadcrumb">Community registry <span>/</span> <strong>{sectionLabels[section]}</strong></div></header>
       <div className="identity-bar">{section === 'visualisations' && <div id="scene-navigation" hidden={!immersive} />}<RegistryControls selection={registrySelection} accounts={bootstrap?.accounts} busy={busy} switching={switchingRegistry} onSelect={id => { void switchRegistry(id); }} /><span className="identity-caption">REVIEWING AS</span>{bootstrap && <Avatar name={bootstrap.actor.label} small />}<label className="actor-label"><span className="sr-only">Demo identity</span><select aria-label="Demo identity" value={actor} disabled={busy || switchingRegistry} onChange={event => switchActor(event.target.value)}>{bootstrap ? <>{bootstrap.accounts.filter(account => account.scenario).length > 0 && <optgroup label="Curated review scenarios">{bootstrap.accounts.filter(account => account.scenario).map(account => <option key={account.id} value={account.id}>{account.label} — {account.scenario}</option>)}</optgroup>}<optgroup label="Other member accounts">{bootstrap.accounts.filter(account => !account.scenario).map(account => <option key={account.id} value={account.id}>{account.label}</option>)}</optgroup></> : <option value={actor}>Loading demo identity…</option>}</select></label>{bootstrap && <><button className={`subscription-switch ${bootstrap.actor.subscriber ? 'on' : ''}`} disabled={busy || switchingRegistry} onClick={toggleSubscription} aria-label={bootstrap.actor.subscriber ? 'Turn demo subscription off' : 'Turn demo subscription on'}><span aria-hidden="true">●</span> {bootstrap.actor.subscriber ? 'Subscriber' : 'Free member'} <small>demo</small></button><button className="text-button" disabled={switchingRegistry} onClick={() => pageProps?.edit({ kind: 'account' })}>Create account <span aria-hidden="true">↗</span></button></>}</div>
       <main id="main" tabIndex={-1}>
         {actionError && <p className="error" role="alert">{actionError}</p>}
