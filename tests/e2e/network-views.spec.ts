@@ -69,10 +69,15 @@ test('constellations intersect overlapping memberships while retaining one star 
   const chart = page.getByLabel('Constellation of people and group anchors');
   await page.getByLabel('Arrange by').selectOption('Recorded skills');
   const add = page.getByLabel('Add a group');
+  const legend = page.getByRole('list', { name: 'Constellations legend' });
+  const clear = page.getByRole('button', { name: 'Clear groups', exact: true });
+  await expect(legend).toContainText('Group membership');
+  await expect(clear).toBeDisabled();
   await expect(add.locator('option[value="empty-skills"]')).toContainText('No skills recorded');
   await expect(add.locator('option[value="unavailable"]')).toContainText('Skills unavailable');
   await add.selectOption('value:Nursing');
   await add.selectOption('value:Tailoring');
+  await expect(legend).toContainText('In every selected group');
   const only = page.getByLabel('Only shared members');
   await only.check();
   const henry = chart.locator('[data-person="p001"]');
@@ -92,6 +97,13 @@ test('constellations intersect overlapping memberships while retaining one star 
   await page
     .locator('.constellation-plane')
     .screenshot({ path: testInfo.outputPath('constellations-scenario.png') });
+  await only.check();
+  await clear.focus();
+  await page.keyboard.press('Enter');
+  await expect(only).not.toBeChecked();
+  await expect(only).toBeDisabled();
+  await expect(legend).not.toContainText('In every selected group');
+  await expect(chart).toHaveAttribute('data-person-count', '20');
 });
 
 test('galaxy without WebGL gives a reachable network alternative', async ({ page }) => {

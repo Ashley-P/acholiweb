@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { lookup } from './geography-model';
 import { highlightedCount, highlightedLabel, type ViewProps } from './workspace';
 import './analytical-scenes.css';
 
@@ -33,6 +34,7 @@ function bands(pairs: Pair[], side: 'from' | 'to', scale: number, height: number
   });
 }
 const endpointKey = (side: string, name: string) => JSON.stringify([side, name]);
+const unmappedResidence = 'Unmapped residences';
 
 export function ConnectionsFlow({
   data,
@@ -44,12 +46,13 @@ export function ConnectionsFlow({
   clearInspection,
 }: ViewProps) {
   const origin = settings.endpoint === 'birthplace' ? 'birthplace' : 'homeArea';
+  const byCountry = settings.residenceGrouping === 'country';
   const pairs = useMemo(() => {
     const map = new Map<string, Pair>();
     for (const person of people) {
-      const from = person[origin],
-        to = person.residence;
-      if (!from || !to) continue;
+      const from = person[origin], residence = person.residence;
+      if (!from || !residence) continue;
+      const to = byCountry ? lookup(residence)?.country ?? unmappedResidence : residence;
       const key = JSON.stringify([from, to]);
       const pair = map.get(key) ?? { from, to, key, ids: [] };
       pair.ids.push(person.id);
@@ -58,8 +61,9 @@ export function ConnectionsFlow({
     return [...map.values()].sort(
       (a, b) => b.ids.length - a.ids.length || a.from.localeCompare(b.from) || a.to.localeCompare(b.to),
     );
-  }, [people, origin]);
+  }, [people, origin, byCountry]);
   const total = pairs.reduce((n, p) => n + p.ids.length, 0);
+  const unmapped = byCountry ? pairs.reduce((n, p) => n + (p.to === unmappedResidence ? p.ids.length : 0), 0) : 0;
   const wrap = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 900, height: 440 });
   useEffect(() => {
@@ -113,6 +117,11 @@ export function ConnectionsFlow({
   ].includes(trace)
     ? trace
     : '';
+  function clearTrace() {
+    clearInspection();
+    setting('trace', '');
+    setting('ribbon', '');
+  }
   function traceEndpoint(side: 'from' | 'to', name: string) {
     const key = endpointKey(side, name);
     clearInspection();
@@ -194,7 +203,9 @@ export function ConnectionsFlow({
           role="button"
           tabIndex={0}
           aria-pressed={activeTrace === key}
-          aria-label={'Trace ' + (isLeft ? 'origin ' : 'residence ') + node.name}
+          aria-label={!isLeft && byCountry && node.name === unmappedResidence
+            ? 'Trace unmapped residences'
+            : 'Trace ' + (isLeft ? 'origin ' : byCountry ? 'residence country ' : 'residence ') + node.name}
           onClick={() => traceEndpoint(side, node.name)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
@@ -244,9 +255,7 @@ export function ConnectionsFlow({
           <select
             value={origin}
             onChange={(e) => {
-              clearInspection();
-              setting('trace', '');
-              setting('ribbon', '');
+              clearTrace();
               setting('endpoint', e.target.value);
             }}
           >
@@ -255,7 +264,17 @@ export function ConnectionsFlow({
           </select>
         </label>
         <label>
-          Trace place
+          Residence grouping
+          <select value={byCountry ? 'country' : 'place'} onChange={(e) => {
+            clearTrace();
+            setting('residenceGrouping', e.target.value);
+          }}>
+            <option value="place">Recorded place</option>
+            <option value="country">Country</option>
+          </select>
+        </label>
+        <label>
+          {byCountry ? 'Trace endpoint' : 'Trace place'}
           <select
             value={activeTrace}
             onChange={(e) => {
@@ -264,7 +283,7 @@ export function ConnectionsFlow({
               setting('trace', e.target.value);
             }}
           >
-            <option value="">All places</option>
+            <option value="">{byCountry ? 'All endpoints' : 'All places'}</option>
             <optgroup label={origin === 'homeArea' ? 'Home areas' : 'Birthplaces'}>
               {left.map((n) => (
                 <option key={n.name} value={endpointKey('from', n.name)}>
@@ -272,7 +291,7 @@ export function ConnectionsFlow({
                 </option>
               ))}
             </optgroup>
-            <optgroup label="Residences">
+            <optgroup label={byCountry ? 'Residence groups' : 'Residences'}>
               {right.map((n) => (
                 <option key={n.name} value={endpointKey('to', n.name)}>
                   {n.name}
@@ -305,11 +324,7 @@ export function ConnectionsFlow({
         </label>
         <button
           disabled={!chosen && !activeTrace}
-          onClick={() => {
-            clearInspection();
-            setting('trace', '');
-            setting('ribbon', '');
-          }}
+          onClick={clearTrace}
         >
           Clear trace
         </button>
@@ -317,7 +332,7 @@ export function ConnectionsFlow({
       <div className="river-sheet">
         <div className="river-columns">
           <h2>{origin === 'homeArea' ? 'Home area' : 'Birthplace'}</h2>
-          <h2>Residence</h2>
+          <h2>{byCountry ? 'Residence country' : 'Residence'}</h2>
         </div>
         <div className="river-scroll" ref={wrap}>
           {pairs.length ? (
@@ -341,6 +356,7 @@ export function ConnectionsFlow({
         <footer>
           {total.toLocaleString()} people with both endpoints <span>·</span>{' '}
           {(people.length - total).toLocaleString()} unavailable
+          {unmapped > 0 && <><span>·</span>{unmapped.toLocaleString()} with an unmapped residence</>}
         </footer>
       </div>
     </section>

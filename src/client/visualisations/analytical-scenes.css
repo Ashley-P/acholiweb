@@ -501,8 +501,13 @@
 
 .river-scene .analytic-tools {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.45fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 1.45fr) auto;
   align-items: end;
+}
+@media (max-width: 1100px) {
+  .river-scene .analytic-tools {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 .river-scene .analytic-tools label {
   display: grid;

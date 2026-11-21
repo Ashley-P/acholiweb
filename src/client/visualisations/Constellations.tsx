@@ -81,6 +81,10 @@ export function Constellations(props: ViewProps & { portal: HTMLElement | null }
     setting('onlyShared', only ? 'off' : 'on');
     if (!only && chosen && !sharedIds.has(chosen.person.id)) props.clearInspection();
   }
+  function clearGroups() {
+    setting('chartGroups', '[]');
+    setting('onlyShared', 'off');
+  }
   const allLines = useMemo(() => {
     const paths = new Map<string, string>();
     for (const star of shown) {
@@ -129,8 +133,7 @@ export function Constellations(props: ViewProps & { portal: HTMLElement | null }
             value={basis}
             onChange={(e) => {
               setting('basis', e.target.value);
-              setting('chartGroups', '[]');
-              setting('onlyShared', 'off');
+              clearGroups();
             }}
           >
             {bases.map((b) => (
@@ -161,6 +164,7 @@ export function Constellations(props: ViewProps & { portal: HTMLElement | null }
           <input type="checkbox" disabled={!active.length} checked={only} onChange={toggleOnly} />
           Only shared members
         </label>
+        <button className="constellation-inspect" type="button" disabled={!active.length} onClick={clearGroups}>Clear groups</button>
       </div>
       <div className="constellation-chart">
         <svg
@@ -279,6 +283,13 @@ export function Constellations(props: ViewProps & { portal: HTMLElement | null }
           </p>
         )}
       </div>
+      <ul className="constellation-legend" aria-label="Constellations legend">
+        <li><i className="legend-person" aria-hidden="true" />Person</li>
+        <li><i className="legend-group" aria-hidden="true" />Group</li>
+        <li><i className="legend-membership" aria-hidden="true" />Group membership</li>
+        {active.length > 0 && <li><i className="legend-shared" aria-hidden="true" />In every selected group</li>}
+        {!!props.highlighted?.size && <li><i className="legend-highlight" aria-hidden="true" />Highlighted from another view</li>}
+      </ul>
       <div className="constellation-footer">
         <div className="constellation-chips">
           {active.map((id) => (

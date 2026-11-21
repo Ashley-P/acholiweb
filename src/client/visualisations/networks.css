@@ -317,6 +317,50 @@
     600 12px system-ui,
     sans-serif;
 }
+.constellation-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 4px clamp(15px, 2.3vw, 38px) 6px;
+  list-style: none;
+  color: #c4c7dc;
+  font-size: 11px;
+}
+.constellation-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.constellation-legend i {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e1dfef;
+}
+.constellation-legend .legend-group {
+  border: 1px solid #c4c7dc;
+  border-radius: 0;
+  background: transparent;
+  transform: rotate(45deg);
+}
+.constellation-legend .legend-membership {
+  width: 12px;
+  height: 1px;
+  border-radius: 0;
+  background: #aab3d4;
+}
+.constellation-legend .legend-shared {
+  width: 9px;
+  height: 9px;
+  background: #fff0bb;
+}
+.constellation-legend .legend-highlight {
+  width: 9px;
+  height: 9px;
+  background: #75eeff;
+}
 .constellation-footer {
   justify-content: space-between;
   min-height: 54px;

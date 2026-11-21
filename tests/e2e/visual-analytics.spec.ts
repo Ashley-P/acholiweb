@@ -110,6 +110,50 @@ test('flow inspects actual endpoint pairs and responsive views stay reachable', 
     .toBeTruthy();
 });
 
+test('country flows group known residences and distinguish unmapped from unavailable', async ({ page, request }, info) => {
+  for (const [id, residence] of [['p016', 'Edinburgh, United Kingdom'], ['p019', 'Custom residence, United Kingdom'], ['p020', '']] as const) {
+    const update = await request.patch(`/api/people/${id}`, {
+      headers: { 'x-actor-id': 'a-admin' },
+      data: { birthplace: 'Manchester, United Kingdom', residence },
+    });
+    expect(update.ok()).toBeTruthy();
+  }
+  await page.reload();
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.getByRole('button', { name: 'Visualisations', exact: true }).click();
+  await page.getByRole('button', { name: 'More views' }).click();
+  await page.getByRole('button', { name: 'Connections flow', exact: true }).click();
+  const origin = page.getByLabel('Recorded endpoints');
+  await origin.selectOption('birthplace');
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  await page.getByLabel('Search people in visualisations').fill('Manchester, United Kingdom');
+  await page.keyboard.press('Escape');
+  const flow = page.getByRole('region', { name: 'Recorded endpoint flows' });
+  const grouping = flow.getByLabel('Residence grouping');
+  await expect(grouping).toHaveValue('place');
+  const london = flow.getByRole('button', { name: 'Manchester, United Kingdom → London, United Kingdom 1 person' });
+  await london.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Selected group')).toContainText('Morgan Ellis');
+
+  await grouping.focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(grouping).toHaveValue('country');
+  await expect(page.getByLabel('Selected group')).toBeHidden();
+  await expect(origin).toHaveValue('birthplace');
+  await expect(flow.getByRole('heading', { name: 'Residence country' })).toBeVisible();
+  await expect(flow.locator('footer')).toContainText('1 unavailable');
+  await expect(flow.locator('footer')).toContainText('1 with an unmapped residence');
+  await expect(flow.getByRole('button', { name: 'Manchester, United Kingdom → Unmapped residences 1 person' })).toBeVisible();
+  await flow.getByRole('button', { name: 'Manchester, United Kingdom → United Kingdom 2 people' }).click();
+  await expect(page.getByLabel('Selected group').getByRole('button', { name: /^Inspect / })).toHaveCount(2);
+  await expect(page.getByLabel('Selected group')).toContainText('Morgan Ellis');
+  await page.screenshot({ path: info.outputPath('flow-by-country.png') });
+  await grouping.selectOption('place');
+  await expect(london).toBeVisible();
+  await expect(page.getByLabel('Selected group')).toBeHidden();
+});
+
 test('switching identities purges private searches and rendered details before the new projection arrives', async ({
   page,
 }) => {
