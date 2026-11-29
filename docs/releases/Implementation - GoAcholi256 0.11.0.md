@@ -1,6 +1,6 @@
 # GoAcholi256 0.11.0 — Overview and editorial pages
 
-29 November 2026. Delivery started at `22993a0a631cbe05e0d02d4cb6b11bbf14857e6c` on `master`.
+29 November 2026. Delivery started at `22993a0a631cbe05e0d02d4cb6b11bbf14857e6c` on `master`. The implementation commit is `234a7ce71c96ca48afd1ae6b2e588700f421089d`.
 
 - **Overview** uses the approved sidebar layout with a blue hero, live registry totals, and separate Registry tools and Discover Acholiland sections. Existing insights, review scenarios, training indicators and tools remain available.
 - **Appearance** follows the system theme on first use and remembers an explicit light or dark choice. The shared shell and controls use the v5.0 palette. Visualisation canvases retain their map, paper and night-scene treatments.
