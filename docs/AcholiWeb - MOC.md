@@ -56,6 +56,9 @@ the references and record selected shortcuts and their restoration work.
 - [Shared person identities decision](<adr/0001-shared-person-identities.md>)
 - [Accepted local stack](<adr/0002-local-typescript-and-sqlite-stack.md>)
 - [Stewardship and restricted information](<adr/0003-record-control-and-restricted-information.md>)
+- [Hosted registry permissions and audit](<adr/0007-hosted-registry-permissions-and-audit.md>)
+- [Hosted beta deployment and operations guide](<workflow/Hosted beta deployment and operations guide.md>)
+- [Hosted beta deployment research](<research/Research - Hosted Beta Deployment.md>)
 - [Acholi context and naming research with limits](<research/Research - Acholi Context for Synthetic Data.md>)
 - [Stack evidence and remaining recommendations](<research/Research - Local Prototype Stack.md>)
 

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-variant="A">
+<html lang="en" data-variant="A" data-mode="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -24,6 +24,26 @@
       --shell: #fffaf5; --on-shell: #302926; --selected: #f1dfd6; --on-selected: #612e25;
       --action: #843e30; --hero: #f4e6de; --line: #e6dcd4; --accent: #5cb2f4; --chart-a: #995541;
     }
+    :root[data-mode="dark"] {
+      color-scheme: dark;
+      --paper: #121a22; --surface: #1b2732; --ink: #eef3f7; --muted: #bac8d4;
+      --shell: #101922; --on-shell: #eef3f7; --selected: #284763; --on-selected: #e8f4ff;
+      --action: #9bc9ed; --on-action: #12283b; --hero: #203344; --line: #405566;
+      --accent: #ec6e4c; --chart-a: #79acd2;
+      --pending: #4b3e21; --pending-ink: #f8dfa0;
+    }
+    :root[data-mode="dark"][data-variant="B"] {
+      --paper: #141c18; --surface: #1d2a23; --ink: #edf5ed; --muted: #bdcfc0;
+      --shell: #101a15; --on-shell: #edf5ed; --selected: #2b4a3a; --on-selected: #e4f5e9;
+      --action: #a3d6b4; --on-action: #142c1f; --hero: #253a2e; --line: #475f50;
+      --chart-a: #89c6a0;
+    }
+    :root[data-mode="dark"][data-variant="C"] {
+      --paper: #211916; --surface: #30241f; --ink: #fff1e8; --muted: #ddc4b9;
+      --shell: #1a1513; --on-shell: #fff1e8; --selected: #54372f; --on-selected: #ffe1d1;
+      --action: #f4af98; --on-action: #382018; --hero: #412c25; --line: #674e43;
+      --accent: #5cb2f4; --chart-a: #e8947b;
+    }
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--paper); color: var(--ink); }
     h1, h2, p { margin: 0; }
@@ -39,6 +59,9 @@
     [aria-current="page"] { background: var(--selected); color: var(--on-selected); font-weight: 700; }
     main { width: min(100%, 1150px); margin: 0 auto; padding: 24px clamp(16px, 4vw, 56px) 100px; }
     header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .mode-toggle { flex-shrink: 0; min-height: 36px; padding: 4px 11px; border: 1px solid var(--muted); border-radius: 7px; background: var(--surface); color: var(--ink); font: inherit; font-size: .86rem; font-weight: 650; cursor: pointer; }
+    .mode-toggle[aria-pressed="true"] { border-color: var(--action); background: var(--action); color: var(--on-action); }
+    .mode-toggle:focus-visible { outline-color: var(--action); }
     .context { color: var(--muted); font-size: .86rem; }
     .hero { background: var(--hero); padding: clamp(22px, 4vw, 46px); border-radius: 12px; border-top: 3px solid var(--accent); }
     .hero p { max-width: 52ch; margin: 14px 0 22px; color: var(--muted); }
@@ -83,7 +106,7 @@
       </nav>
     </aside>
     <main>
-      <header><strong>Palette refinement prototype</strong><span class="context">Overview</span></header>
+      <header><strong>Palette refinement prototype</strong><button type="button" class="mode-toggle" id="mode-toggle" aria-pressed="false">Dark mode</button></header>
       <section class="hero">
         <h1>One digital home for Acholiland Development Resources.</h1>
         <p>A lineage census, a skills &amp; business directory, and a support desk for the Acholi community in Uganda and across the diaspora — built by Acholi-managed private sector businesses.</p>
@@ -135,6 +158,8 @@
     ];
     const root = document.documentElement;
     const params = new URLSearchParams(location.search);
+    const modeToggle = document.getElementById('mode-toggle');
+    let dark = params.get('mode') === 'dark';
     let index = Math.max(0, variants.findIndex(variant => variant.key === params.get('variant')));
 
     function showSwatches(target, colours) {
@@ -146,6 +171,8 @@
     function showVariant() {
       const { key, name } = variants[index];
       root.dataset.variant = key;
+      root.dataset.mode = dark ? 'dark' : 'light';
+      modeToggle.setAttribute('aria-pressed', String(dark));
       document.getElementById('variant-label').textContent = `${key} · ${name}`;
       const style = getComputedStyle(root);
       showSwatches('applied-colours', roles.map(([label, token]) =>
@@ -162,6 +189,13 @@
 
     document.getElementById('previous').onclick = () => cycle(-1);
     document.getElementById('next').onclick = () => cycle(1);
+    modeToggle.onclick = () => {
+      dark = !dark;
+      if (dark) params.set('mode', 'dark');
+      else params.delete('mode');
+      history.replaceState(null, '', params.size ? `?${params}` : location.pathname);
+      showVariant();
+    };
     document.addEventListener('keydown', event => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
           event.target.closest('input, textarea, select, [contenteditable]')) return;
