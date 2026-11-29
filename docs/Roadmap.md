@@ -1,6 +1,6 @@
-# AcholiWeb Roadmap
+# GoAcholi256 Roadmap
 
-AcholiWeb 0.10.0 is a local stakeholder prototype with synthetic records, persistent registries, family and business consent workflows, and nine visualisations. The work below has no assigned release or schedule. [Current prototype](../README.md)
+GoAcholi256 0.11.0 is a local stakeholder prototype with synthetic records, persistent registries, family and business consent workflows, and nine visualisations. The work below has no assigned release or schedule. [Current prototype](../README.md)
 
 ## v0.9.0 review items
 
@@ -18,10 +18,11 @@ AcholiWeb 0.10.0 is a local stakeholder prototype with synthetic records, persis
 - Reorganise Family Explorer.
 - Confirm project credits, any accreditation and copyright wording for the Credits page.
 - Connect the suggestion box to a team-monitored feedback destination.
-- redesign overview page
-- Add all six named palette options to the main prototype: **Ink blue (light)**, **Ink blue (dark)**, **Forest green (light)**, **Forest green (dark)**, **Warm terracotta (light)** and **Warm terracotta (dark)**. Use the flag in `ug-ach.gif` as the app logo. [Palette prototype](../src/client/palette-refinement-prototype.html)
+- **Delivered in 0.11.0.** Overview uses layout A with the v5.0 blue-and-gold light and dark themes and the elephant flag. The earlier six palettes and crest are retained in the comparison prototype. [Palette prototype](../src/client/palette-refinement-prototype.html)
 
 ## Hosted demo beta
+
+Prepare a production privacy notice for the actual hosted operator, data flows and retention. Arrange local cultural review of the v5.0 editorial copy and establish ceremony media permissions before publishing the material.
 
 The stakeholder responded positively to the demo and wants to test it with real participants. Polish the demo first and agree which v0.9.0 review items should be addressed before testing.
 

@@ -30,7 +30,7 @@ export function Modal({ title, children, onClose, dirty, busy = false }: { title
     return () => { dialog.current?.close(); previousFocus.current?.focus(); };
   }, []);
   return <dialog ref={dialog} className="dialog" onCancel={event => { event.preventDefault(); close(); }} aria-labelledby="dialog-title">
-    <div className="dialog-heading"><div><span className="eyebrow">ACHOLIWEB</span><h2 id="dialog-title">{title}</h2></div><button className="icon-button" aria-label="Close dialog" onClick={close} disabled={busy}>×</button></div>
+    <div className="dialog-heading"><div><span className="eyebrow">GOACHOLI256</span><h2 id="dialog-title">{title}</h2></div><button className="icon-button" aria-label="Close dialog" onClick={close} disabled={busy}>×</button></div>
     {children}
   </dialog>;
 }

@@ -16,8 +16,8 @@
 }
 .fm-heading select {
   display: block;
-  background: white;
-  border: 1px solid var(--line);
+  background: var(--surface);
+  border: 1px solid var(--control-line);
   padding: 0.45rem 0.65rem;
   margin-top: 0.2rem;
 }

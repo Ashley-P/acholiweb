@@ -19,7 +19,7 @@ test('Population draws five thousand galaxy points and permits inspection of the
   const measure = measureFrames(page, timings);
   await page.goto('/');
   await page.getByRole('combobox', { name: 'Registry', exact: true }).selectOption('population');
-  await expect(page.locator('.stat-card').filter({ hasText: 'PEOPLE IN THE REGISTRY' })).toContainText(
+  await expect(page.locator('.overview-stats > div').filter({ hasText: 'People in the registry' })).toContainText(
     '5,000',
   );
   const snapshotResponse = page.waitForResponse((r) => r.url().endsWith('/api/visualisations') && r.ok());
@@ -111,7 +111,7 @@ test('Population network and constellations show all eligible people on a laptop
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/');
   await page.getByRole('combobox', { name: 'Registry', exact: true }).selectOption('population');
-  await expect(page.locator('.stat-card').filter({ hasText: 'PEOPLE IN THE REGISTRY' })).toContainText(
+  await expect(page.locator('.overview-stats > div').filter({ hasText: 'People in the registry' })).toContainText(
     '5,000',
   );
   await page.getByRole('button', { name: 'Visualisations', exact: true }).click();

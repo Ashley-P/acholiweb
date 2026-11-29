@@ -1,6 +1,6 @@
-# AcholiWeb
+# GoAcholi256
 
-A locally runnable community-registry prototype for stakeholder feedback. All people, businesses and contacts are synthetic. Application version **0.10.0**, Scenario baseline **1.0.0**, Population baseline **1.1.0**, Extended family baseline **1.0.0**, SQLite schema **2**.
+A locally runnable community-registry prototype for stakeholder feedback. People, businesses and contacts in the training registries are synthetic. Application version **0.11.0**, Scenario baseline **1.0.0**, Population baseline **1.1.0**, Extended family baseline **1.0.0**, SQLite schema **2**.
 
 ## Requirements and setup
 
@@ -20,6 +20,8 @@ The app stores three independent registries under `data/registries/`: `scenario.
 Only one backend can own these files at a time. Stop it before opening a registry in another database tool or making a file backup. File-backed storage uses exclusive WAL with full synchronization; network shares are unsupported. `PORT` can select another backend port; the Vite development proxy expects port 3001. The default listener is loopback. Keep the prototype on the local computer.
 
 ## Trying the prototype
+
+Overview combines the selected registry’s counts, tools and insights with **Discover Acholiland**, which links to the history and timeline, cultural traditions and the office-holder directory from the v5.0 reference. Use the appearance control in the Training banner to choose light or dark mode. The footer’s **About this demo** page explains synthetic data and sharing.
 
 Choose **Help** in the Training banner to open the matching section of the user guide. In the navigation rail, **What’s New** shows recent releases, **Credits** opens the **Our team** and **Sources** sections, and **Send feedback** opens a practice dialog and shows its delivery status.
 

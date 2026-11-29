@@ -1,5 +1,10 @@
 export const releaseNotes = [
   {
+    version: '0.11.0',
+    date: '2026-11-29',
+    summary: 'GoAcholi256 brings a redesigned Overview, the elephant flag, light and dark modes, and new pages on Acholi history, traditions and public leadership.',
+  },
+  {
     version: '0.10.0',
     date: '2026-11-21',
     summary: 'Look for the Training banner to identify the demo and use Help to open the guide for your current page. Credits lists the map and data sources. Send feedback opens a practice form with sending disabled.',

@@ -245,7 +245,7 @@
   text-align: left;
   padding: 8px 1px;
   border-bottom: 1px solid #3b5057;
-  color: #ebefe6;
+  color: var(--ink);
 }
 .scene-inspector .network-follow small {
   font-size: 10px;

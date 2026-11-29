@@ -45,7 +45,7 @@ test('linking an existing accountless person creates an account without duplicat
   await dialog.getByRole('button', { name: 'Create account & switch' }).click();
   await expect(dialog).not.toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Demo identity' }).locator('option:checked')).toContainText('Daniel Owor');
-  await expect(page.locator('.stat-card').filter({ hasText: 'PEOPLE IN THE REGISTRY' }).locator('strong')).toHaveText('20');
+  await expect(page.locator('.overview-stats > div').filter({ hasText: 'People in the registry' }).locator('dd')).toHaveText('20');
   await page.getByRole('button', { name: /^Explore my family/ }).click();
   await expect(page.getByRole('heading', { name: 'Daniel Owor', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Edit person', exact: true })).toBeVisible();
@@ -174,7 +174,7 @@ test('subscription toggling gates edits while retaining saved skills and multipl
 
 test('family links reference shared people and cross-account additions await the other controller', async ({ page, request }, testInfo) => {
   await page.goto('/');
-  await page.locator('.page-heading').getByRole('button', { name: /Add person/ }).click();
+  await page.getByRole('region', { name: 'Registry tools' }).getByRole('button', { name: 'Add person', exact: true }).click();
   const personDialog = page.getByRole('dialog', { name: 'Add a person' });
   await personDialog.getByLabel('Display name').fill('E2E Family Child');
   await personDialog.getByLabel(/^Birth year/).fill('2005');
@@ -225,7 +225,7 @@ test('the administrator confirms complete reset and removes a newly created acco
   await accountDialog.getByRole('button', { name: 'Create account & switch' }).click();
   const account = await (await accountResponse).json() as { id: string };
   await expect(page.getByRole('combobox', { name: 'Demo identity' })).toHaveValue(account.id);
-  await expect(page.locator('.stat-card').filter({ hasText: 'PEOPLE IN THE REGISTRY' }).locator('strong')).toHaveText('21');
+  await expect(page.locator('.overview-stats > div').filter({ hasText: 'People in the registry' }).locator('dd')).toHaveText('21');
   await switchIdentity(page, 'a-admin');
   await navigate(page, 'Demo administration');
   await page.getByRole('button', { name: 'Reset demo', exact: true }).click();
@@ -240,7 +240,7 @@ test('the administrator confirms complete reset and removes a newly created acco
   await expect(resetDialog).not.toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Demo identity' }).locator(`option[value="${account.id}"]`)).toHaveCount(0);
   await navigate(page, 'Overview');
-  await expect(page.locator('.stat-card').filter({ hasText: 'PEOPLE IN THE REGISTRY' }).locator('strong')).toHaveText('20');
+  await expect(page.locator('.overview-stats > div').filter({ hasText: 'People in the registry' }).locator('dd')).toHaveText('20');
   await navigate(page, 'People & families');
   await page.getByRole('searchbox', { name: 'Search people' }).fill('E2E Reset Member');
   await expect(page.locator('.person-card')).toHaveCount(0);

@@ -14,12 +14,12 @@
     display: none;
   }
   .immersive-app .identity-bar {
-    background: #101e28;
-    color: #d8e9e8;
+    background: var(--surface);
+    color: var(--ink);
     min-height: 52px;
     flex: 0 0 auto;
     padding: 6px 14px;
-    border-color: #30414b;
+    border-color: var(--line);
     flex-wrap: nowrap;
     gap: 10px;
     z-index: 8;
@@ -37,9 +37,9 @@
   }
   .immersive-app .actor-label select,
   .immersive-app .registry-controls select {
-    color: #e5efec;
-    background: #172b35;
-    border: 1px solid #34454b;
+    color: var(--ink);
+    background: var(--soft);
+    border: 1px solid var(--control-line);
     border-radius: 5px;
     padding: 6px 7px;
     font-size: 12px;
@@ -52,7 +52,7 @@
     flex-shrink: 1;
   }
   .immersive-app .registry-controls > label {
-    color: #a7b9ba;
+    color: var(--muted);
     gap: 6px;
   }
   .immersive-app .registry-controls select {
@@ -224,7 +224,7 @@
 }
 .scene-heading button {
   pointer-events: auto;
-  background: #1a333c;
+  background: #142c56;
   color: #e3f0ec;
   margin-left: 6px;
 }
@@ -233,9 +233,9 @@
 }
 .scene-actions button,
 .scene-profile {
-  background: #10222ce8;
+  background: #142c56f5;
   color: #e1efea;
-  border: 1px solid #48616a;
+  border: 1px solid #859acd;
   padding: 7px 10px;
   border-radius: 6px;
 }
@@ -247,14 +247,14 @@
   overflow-y: auto;
   margin: 0;
   border: 0;
-  border-left: 1px solid #374950;
+  border-left: 1px solid var(--line);
   border-radius: 0;
-  background: #10232c;
-  color: #e2efeb;
+  background: var(--surface);
+  color: var(--ink);
   padding: 22px;
 }
 .scene-inspector h2 {
-  color: #fff7e9;
+  color: var(--ink);
   font:
     normal 27px/1.14 Georgia,
     serif;
@@ -262,28 +262,28 @@
 }
 .scene-inspector p,
 .scene-inspector small {
-  color: #bdd1cd;
+  color: var(--muted);
 }
 .scene-inspector-top {
   font: 600 10px system-ui;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #adc7c4;
+  color: var(--muted);
 }
 .scene-inspector-top button {
   font-size: 18px;
-  border: 1px solid #42616a;
+  border: 1px solid var(--control-line);
 }
 .scene-inspector dl {
   margin: 16px 0;
 }
 .scene-inspector dl div {
   padding: 9px 0;
-  border-bottom: 1px solid #304650;
+  border-bottom: 1px solid var(--line);
 }
 .scene-inspector dt {
   font-size: 11px;
-  color: #a9c4bc;
+  color: var(--muted);
 }
 .scene-inspector dd {
   margin: 3px 0;
@@ -343,17 +343,17 @@
   background: transparent;
   border: 0;
   border-radius: 0;
-  color: #e3eeeb;
+  color: var(--ink);
 }
 .scene-inspector.vis-group .scene-records > button {
   padding: 10px 3px;
-  border-bottom: 1px solid #2d4651;
+  border-bottom: 1px solid var(--line);
 }
 .scene-inspector.vis-group button:hover {
-  background: #263e47;
+  background: var(--accent-soft);
 }
 .scene-inspector.vis-group .scene-inspector-top button {
-  border: 1px solid #42616a;
+  border: 1px solid var(--control-line);
   border-radius: 6px;
   font-size: 18px;
 }
@@ -378,4 +378,4 @@
   --stage-ink: #eef6ee;
   --stage-secondary: #b0c5cb;
 }
-.scene-menu button[aria-current="page"] { background: #27443c; }
+.scene-menu button[aria-current="page"] { background: var(--blue); color: var(--on-blue); }

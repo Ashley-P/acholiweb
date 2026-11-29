@@ -6,9 +6,9 @@
   gap: 8px 12px;
   min-height: 42px;
   padding: 4px 36px;
-  background: #f5edd6;
-  color: #553c17;
-  border-bottom: 1px solid #d9c698;
+  background: var(--gold-soft);
+  color: var(--gold-text);
+  border-bottom: 1px solid var(--line);
 }
 
 .training-banner > strong {
@@ -17,8 +17,8 @@
 }
 
 .training-banner > .badge {
-  background: #fffaf0;
-  border: 1px solid #ddcba3;
+  background: var(--gold-soft);
+  border: 1px solid var(--control-line);
 }
 
 .training-banner > button {
@@ -48,7 +48,7 @@
   padding: 4px 0;
   border: 0;
   background: none;
-  color: #e5eeea;
+  color: var(--rail-ink);
   font-size: 12px;
   text-align: left;
 }
@@ -60,7 +60,7 @@
 }
 
 .rail-support button:focus-visible {
-  outline: 2px solid #d7b26e;
+  outline: 2px solid var(--rail-accent);
   outline-offset: 3px;
 }
 
@@ -84,7 +84,7 @@
 .support-dialog-body textarea {
   width: 100%;
   padding: 8px 10px;
-  border: 1px solid #9faea5;
+  border: 1px solid var(--control-line);
   border-radius: 7px;
   background: var(--surface);
   font-weight: 400;

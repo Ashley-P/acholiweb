@@ -2,7 +2,9 @@
 
 Versions follow semantic versioning. During 0.x, minor versions introduce prototype capabilities and may change local interfaces/schema; patches fix behavior within that minor version. Schema migrations have their own integer version; the reset baseline has an independent semantic version.
 
-## Unreleased
+## 0.11.0 — 2026-11-29
+
+GoAcholi256 uses a redesigned Overview with live registry counts, the elephant flag, and light and dark themes. Discover Acholiland links to the census rationale, history, cultural traditions and the filterable directory. The About this demo page describes the synthetic training data and current sharing controls. [Delivery notes](<docs/releases/Implementation - GoAcholi256 0.11.0.md>)
 
 - Community network reveals an individual’s name on hover while keeping the overview readable.
 - Connections Flow can group residences by country. Unmapped residences stay visible separately from unavailable endpoints.

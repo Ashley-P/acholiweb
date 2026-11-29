@@ -1,8 +1,8 @@
 .visualisations {
-  --viz-ink: #234a40;
-  --viz-line: #d1d9cf;
+  --viz-ink: var(--ink);
+  --viz-line: var(--line);
   min-width: 0;
-  color: #253f37;
+  color: var(--ink);
 }
 .visualisations .page-heading {
   align-items: center;
@@ -50,7 +50,7 @@
 .vis-group button,
 .vis-members button,
 .vis-chip {
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--viz-line);
   border-radius: 6px;
   color: var(--viz-ink);
@@ -63,8 +63,8 @@
   border-color: transparent;
 }
 .vis-tabs button[aria-pressed='true'] {
-  color: white;
-  background: #254d40;
+  color: var(--on-blue);
+  background: var(--blue);
 }
 .vis-filters {
   display: grid;
@@ -74,16 +74,16 @@
 .visualisations :is(.vis-filters, .vis-pair, .vis-tools) label {
   display: grid;
   gap: 4px;
-  color: #41584f;
+  color: var(--muted);
   font-weight: 600;
   font-size: 12px;
 }
 .visualisations :is(.vis-filters, .vis-pair, .vis-tools) :is(input, select) {
   min-width: 0;
   max-width: 100%;
-  background: #fff;
-  color: #223d32;
-  border: 1px solid #bccbbe;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--control-line);
   border-radius: 6px;
   padding: 7px;
   font: inherit;
@@ -116,15 +116,15 @@
 .vis-members small,
 .vis-detail small {
   display: inline-block;
-  color: #4c6458;
+  color: var(--muted);
 }
 .vis-detail,
 .vis-group {
   padding: 12px 15px;
-  border: 1px solid #adc2ac;
-  border-left: 4px solid #587c5b;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--blue);
   border-radius: 7px;
-  background: #edf3e8;
+  background: var(--accent-soft);
   margin: 10px 0;
 }
 .vis-detail div {

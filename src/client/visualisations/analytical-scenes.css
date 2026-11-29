@@ -33,8 +33,9 @@
   border-bottom: 1px solid #c9cbbc;
   padding: 8px 0;
 }
-.comparison-controls label,
-.analytic-tools label {
+.visualisations .comparison-controls label,
+.visualisations .comparison-spread .vis-tools label,
+.visualisations .analytic-tools label {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -44,14 +45,15 @@
 .comparison-controls select,
 .analytic-tools select,
 .comparison-controls input {
-  color: #1e3e3b;
-  background: #fcfbf5;
-  border: 1px solid #b6c2b6;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--control-line);
   padding: 5px 8px;
   border-radius: 4px;
   font: 500 12px system-ui;
   max-width: 100%;
 }
+.comparison-controls .vis-cohorts summary { color: #294943; }
 .comparison-controls .vis-cohorts {
   position: static;
   border: 0;
@@ -69,14 +71,15 @@
   width: min(620px, 100%);
   box-sizing: border-box;
   padding: 14px;
-  border: 1px solid #b8c4b7;
+  border: 1px solid var(--control-line);
   border-radius: 6px;
-  background: #fcfbf5;
+  background: var(--surface);
   box-shadow: 0 12px 35px #304a3d38;
 }
-.comparison-controls .vis-pair label {
+.visualisations .comparison-controls .vis-pair label {
   display: grid;
   gap: 3px;
+  color: var(--muted);
 }
 .comparison-chart {
   flex: 1;
@@ -199,9 +202,9 @@
 .comparison-more,
 .analytic-tools button,
 .matrix-pager button {
-  color: #214e46;
-  border: 1px solid #b8c6b8;
-  background: #fcfbf5;
+  color: var(--link);
+  border: 1px solid var(--control-line);
+  background: var(--surface);
   padding: 6px 10px;
   font: 600 12px system-ui;
 }
@@ -218,11 +221,11 @@
 .comparison-previews button {
   padding: 9px 12px;
   text-align: left;
-  background: #f5f3e9;
-  color: #2c463e;
+  background: var(--surface);
+  color: var(--ink);
   border: 0;
   border-radius: 0;
-  border-right: 1px solid #c8cdbf;
+  border-right: 1px solid var(--control-line);
   min-width: 0;
   font: 600 clamp(11px, 1vw, 15px) system-ui;
 }
@@ -230,8 +233,8 @@
   border: 0;
 }
 .comparison-previews button[aria-pressed='true'] {
-  background: #e0e9dd;
-  box-shadow: inset 0 3px #1e675d;
+  background: var(--accent-soft);
+  box-shadow: inset 0 3px var(--blue);
 }
 .mini-chart {
   display: grid;

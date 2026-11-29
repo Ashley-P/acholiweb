@@ -35,7 +35,7 @@ test('registry selection is visible and its guide explains the reset scenarios',
   await selector.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(selector).toHaveValue('population');
-  await expect(page.locator('.stat-card').filter({ hasText: 'PEOPLE IN THE REGISTRY' }).locator('strong')).toHaveText('5,000');
+  await expect(page.locator('.overview-stats > div').filter({ hasText: 'People in the registry' }).locator('dd')).toHaveText('5,000');
   await expect(selector).toBeEnabled();
   await selector.focus();
   await selector.press('Home');
@@ -86,7 +86,7 @@ test('a global switch discards drafts in other tabs and preserves separate saved
   for (const tab of [page, other]) {
     await expect(tab.getByRole('navigation').getByRole('button', { name: 'Overview', exact: true })).toHaveAttribute('aria-current', 'page');
     await expect(tab.getByRole('combobox', { name: 'Demo identity', exact: true })).toHaveValue('a-review');
-    await expect(tab.locator('.stat-card').filter({ hasText: 'PEOPLE IN THE REGISTRY' }).locator('strong')).toHaveText('5,000');
+    await expect(tab.locator('.overview-stats > div').filter({ hasText: 'People in the registry' }).locator('dd')).toHaveText('5,000');
     await expect(tab.getByText('Scenario saved marker', { exact: true })).toHaveCount(0);
   }
   await expect(editor).toHaveCount(0);
@@ -135,7 +135,7 @@ test('identities stay tab-local and a missing Population actor falls back to Hen
   await page.goto('/');
   await page.getByRole('combobox', { name: 'Registry', exact: true }).selectOption('population');
   await expect(page.getByRole('combobox', { name: 'Registry', exact: true })).toHaveValue('population');
-  await expect(page.locator('.stat-card').filter({ hasText: 'PEOPLE IN THE REGISTRY' }).locator('strong')).toHaveText('5,000');
+  await expect(page.locator('.overview-stats > div').filter({ hasText: 'People in the registry' }).locator('dd')).toHaveText('5,000');
   const actors = (await (await request.get('/api/bootstrap')).json()).accounts as { id: string; scenario: string | null }[];
   const generated = actors.find(actor => !actor.scenario);
   expect(generated).toBeTruthy();

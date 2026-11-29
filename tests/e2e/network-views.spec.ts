@@ -65,7 +65,7 @@ for (const { registry, count, target } of [
     await page.goto('/');
     if (registry === 'population') {
       await page.getByRole('combobox', { name: 'Registry', exact: true }).selectOption(registry);
-      await expect(page.locator('.stat-card').filter({ hasText: 'PEOPLE IN THE REGISTRY' })).toContainText('5,000');
+      await expect(page.locator('.overview-stats > div').filter({ hasText: 'People in the registry' })).toContainText('5,000');
     }
     const snapshotResponse = page.waitForResponse((response) =>
       response.url().endsWith('/api/visualisations') && response.ok());
