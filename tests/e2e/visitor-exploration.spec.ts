@@ -25,6 +25,23 @@ test.describe('Visitor phone exploration', () => {
     const selected = page.locator('.kin-record.active .kin-person');
     await expect(selected).toBeFocused();
     await expect(selected).toBeInViewport();
+    const tree = page.getByRole('group', { name: 'Recorded family branches' });
+    const surface = (await tree.boundingBox())!;
+    const beforeSwipe = await tree.evaluate(el => el.scrollTop);
+    const cdp = await page.context().newCDPSession(page);
+    const x = surface.x + 18, y = surface.y + surface.height - 22;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (const distance of [18, 36, 54, 72]) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - distance }] });
+      await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
+    }
+    // Hold at the end before lifting so the swipe scrolls without a fling.
+    await page.evaluate(() => new Promise<void>(resolve => setTimeout(resolve, 150)));
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await cdp.detach();
+    await expect.poll(() => tree.evaluate(el => el.scrollTop)).toBeGreaterThan(beforeSwipe + 15);
+    await expect(selected).toHaveAccessibleName(/David Ogena/);
+    await expect(tree).not.toHaveClass(/is-panning/);
     await page.getByRole('button', { name: 'Centre on this person' }).tap();
     await expect(page.getByRole('heading', { name: 'Family of David Ogena' })).toBeVisible();
     await expect(connection.getByRole('listitem').first()).toHaveText('Henry Otim');
@@ -77,6 +94,44 @@ test.describe('Visitor phone exploration', () => {
   });
 });
 
+test('one Alex card connects both recorded parents in the Scenario family', async ({ page }, info) => {
+  await page.setViewportSize({ width: 1720, height: 1000 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Skip for now' }).click();
+  await page.getByRole('button', { name: 'Visualisations', exact: true }).click();
+  await page.getByRole('button', { name: 'More views' }).click();
+  await page.getByRole('button', { name: 'Family explorer', exact: true }).click();
+  const tree = page.getByRole('group', { name: 'Recorded family branches' });
+  await expect(page.getByRole('heading', { name: 'Family of Henry Otim' })).toBeVisible();
+  await expect(tree.locator('.kin-wires g[data-link="parent-child"][data-to="p016"]')).toHaveCount(2);
+  await tree.getByRole('button', { name: 'Expand Peter Ojok p010' }).click();
+  await tree.getByRole('button', { name: 'Expand Alex Otyeno p016' }).click();
+  const alex = tree.getByRole('button', { name: 'Inspect relative Alex Otyeno p016' });
+  await expect(alex).toHaveCount(1);
+  await expect(tree.getByRole('button', { name: 'Inspect relative Peter Ojok p010' })).toHaveCount(1);
+  await expect(tree.getByRole('button', { name: 'Collapse Alex Otyeno p016' })).toHaveAttribute('aria-expanded', 'true');
+  await expect(tree.getByRole('button', { name: 'Collapse Peter Ojok p010' })).toHaveAttribute('aria-expanded', 'true');
+  const wire = (from: string, to: string, type: string) =>
+    tree.locator(`.kin-wires g[data-from="${from}"][data-to="${to}"][data-link="${type}"]`);
+  await expect(tree.locator('.kin-wires g[data-link="parent-child"][data-to="p016"]')).toHaveCount(2);
+  await expect(wire('p001', 'p016', 'parent-child')).toHaveCount(1);
+  await expect(wire('p010', 'p016', 'parent-child')).toHaveCount(1);
+  await expect(wire('p001', 'p012', 'parent-child')).toHaveCount(1);
+  await expect(wire('p001', 'p013', 'parent-child')).toHaveCount(1);
+  await expect(wire('p001', 'p009', 'current-spouse')).toHaveCount(1);
+  await expect(wire('p001', 'p011', 'current-spouse')).toHaveCount(1);
+  await expect(wire('p001', 'p010', 'past-spouse').locator('path').last()).toHaveCSS('stroke-dasharray', '6px, 4px');
+  await alex.click();
+  await expect(alex).toHaveAttribute('aria-pressed', 'true');
+  const connection = page.getByRole('region', { name: 'How you’re related' });
+  await expect(connection.getByRole('listitem')).toHaveText(['Henry Otim', 'ChildAlex Otyeno']);
+  const paper = page.getByRole('region', { name: 'Family explorer diagram' });
+  await page.getByRole('button', { name: 'Fit tree' }).click();
+  await paper.screenshot({ path: info.outputPath('scenario-generations-light.png'), animations: 'disabled' });
+  await page.getByRole('button', { name: 'Switch to dark mode' }).click();
+  await paper.screenshot({ path: info.outputPath('scenario-generations-dark.png'), animations: 'disabled' });
+});
+
 test('keyboard exploration follows the deep family and preserves Henry after recentering', async ({ page }, info) => {
   await page.setViewportSize({ width: 1366, height: 900 });
   await page.goto('/');
@@ -108,7 +163,43 @@ test('keyboard exploration follows the deep family and preserves Henry after rec
   await expect(panel.getByRole('heading', { name: 'How you’re related' })).toBeVisible();
   await expect(connection.getByRole('listitem').first()).toHaveText('Henry Otim');
   await expect(page.locator('.kin-wires path.traced').first()).toBeVisible();
+  const repeat = page.locator('.kin-record.reference').first();
+  await expect(repeat).toContainText('Repeat');
+  const original = (await repeat.getAttribute('data-reference-to'))!;
+  const originalCard = page.locator(`.kin-record[data-branch="${original}"]`);
+  await expect(originalCard.locator('strong')).toHaveText((await repeat.locator('strong').textContent())!);
+  const inspectorName = await panel.locator('h2').first().textContent();
+  const active = page.locator('.kin-record.active');
+  const branch = active.locator('.kin-branch-action');
+  await branch.scrollIntoViewIfNeeded();
+  const measureCard = () => active.boundingBox().then(box => box!);
+  const openPosition = await measureCard();
+  await branch.press('Enter');
+  await expect(branch).toHaveAttribute('aria-expanded', 'false');
+  await expect(repeat).toHaveCount(0);
+  const closedPosition = await measureCard();
+  expect(Math.abs(closedPosition.x - openPosition.x)).toBeLessThan(4);
+  expect(Math.abs(closedPosition.y - openPosition.y)).toBeLessThan(4);
+  await branch.press('Enter');
+  await expect(branch).toHaveAttribute('aria-expanded', 'true');
+  await expect(repeat).toContainText('Repeat');
+  const zoomIn = page.getByRole('button', { name: 'Zoom in family tree' });
+  const zoomOut = page.getByRole('button', { name: 'Zoom out family tree' });
+  await zoomIn.press('Enter');
+  expect((await measureCard()).width).toBeGreaterThan(openPosition.width);
+  await zoomOut.press('Enter');
+  expect((await measureCard()).width).toBeCloseTo(openPosition.width, 0);
   await page.screenshot({ path: info.outputPath('desktop-dark-extended-branch.png'), animations: 'disabled' });
+  await page.getByRole('button', { name: 'Switch to light mode' }).press('Enter');
+  await page.screenshot({ path: info.outputPath('desktop-light-extended-branch.png'), animations: 'disabled' });
+  await page.getByRole('button', { name: 'Fit tree' }).press('Enter');
+  expect((await measureCard()).width).toBeLessThan(openPosition.width);
+  await page.screenshot({ path: info.outputPath('desktop-extended-fit.png'), animations: 'disabled' });
+  await panel.getByRole('button', { name: 'Open profile', exact: true }).press('Enter');
+  await expect(page.getByRole('region', { name: 'How you’re related' })).toContainText('Henry Otim');
+  await page.getByRole('button', { name: 'Back to Visualisations' }).press('Enter');
+  await expect(panel.locator('h2').first()).toHaveText(inspectorName!);
+  await expect(connection.getByRole('listitem').first()).toHaveText('Henry Otim');
   await page.getByRole('button', { name: 'Centre on this person' }).press('Enter');
   await expect(connection.getByRole('listitem').first()).toHaveText('Henry Otim');
   await search.fill('p4900');

@@ -1,6 +1,6 @@
 # GoAcholi256
 
-A locally runnable community-registry prototype for stakeholder feedback. People, businesses and contacts in the training registries are synthetic. Application **0.12.0**. Visitor baselines are **1.1.0** for Scenario, **1.2.0** for Population and **1.1.0** for Extended family. Registry schema **2** and the original operator baselines are independent of this release.
+A locally runnable community-registry prototype for stakeholder feedback. People, businesses and contacts in the training registries are synthetic. Application **0.12.1**. Visitor baselines are **1.1.0** for Scenario, **1.2.0** for Population and **1.1.0** for Extended family. Registry schema **2** and the original operator baselines are independent of this release.
 
 ## Requirements and setup
 

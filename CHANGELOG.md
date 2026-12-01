@@ -2,6 +2,10 @@
 
 Versions follow semantic versioning. During 0.x, minor versions introduce prototype capabilities and may change local interfaces/schema; patches fix behavior within that minor version. Schema migrations have their own integer version; the reset baseline has an independent semantic version.
 
+## 0.12.1 — 2026-12-01
+
+Drag with a desktop mouse to pan either Family Explorer arrangement. Generations shows Alex once in Henry’s immediate family, with a separate line from each recorded parent and distinct current and past spouse connectors. A site-wide notice explains that this is a demonstration with illustrative member data. [Delivery and verification](<docs/releases/Implementation - GoAcholi256 0.12.1.md>)
+
 ## 0.12.0 — 2026-12-01
 
 Local delivery commit `fa573fe`.

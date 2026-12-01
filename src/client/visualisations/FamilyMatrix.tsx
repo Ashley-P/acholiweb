@@ -1,86 +1,20 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { cardHeight, cardWidth, familyDiagram } from './family-layout';
 import { familyBranches, familyIndex, type Branch } from './family-tree';
 import type { ViewProps } from './workspace';
 import { RelationshipMatrix } from './RelationshipMatrix';
 import './family-matrix.css';
 import './family-paper.css';
 
-const cardWidth = 168,
-  cardHeight = 74,
-  stepX = 198,
-  stepY = 146;
-type Node = { branch: Branch; x: number; y: number; parent?: Node };
-function diagram(tree: Branch, radial: boolean) {
-  const nodes: Node[] = [{ branch: tree, x: 0, y: 0 }];
-  if (radial) {
-    function place(parent: Node, from: number, to: number) {
-      const children = parent.branch.children;
-      children.forEach((branch, i) => {
-        const slice = (to - from) / children.length,
-          angle = from + (i + 0.5) * slice;
-        const r = branch.depth * Math.max(190, children.length * 35);
-        const child = { branch, x: Math.cos(angle) * r * 1.3, y: Math.sin(angle) * r, parent };
-        nodes.push(child);
-        place(child, from + i * slice, from + (i + 1) * slice);
-      });
-    }
-    place(nodes[0], -Math.PI / 2, Math.PI * 1.5);
-  } else {
-    const occupied = new Map<number, Set<number>>([[0, new Set([0])]]);
-    for (let index = 0; index < nodes.length; index++) {
-      const parent = nodes[index];
-      const byRow = new Map<number, Branch[]>();
-      for (const child of parent.branch.children) {
-        const row = byRow.get(child.generation) ?? [];
-        row.push(child);
-        byRow.set(child.generation, row);
-      }
-      for (const [generation, children] of byRow) {
-        const used = occupied.get(generation) ?? new Set<number>();
-        occupied.set(generation, used);
-        children.forEach((branch, i) => {
-          const near = Math.round(parent.x / stepX) + i - Math.floor(children.length / 2);
-          let lane = near,
-            d = 0;
-          while (used.has(lane)) {
-            d++;
-            lane = near + (d % 2 ? 1 : -1) * Math.ceil(d / 2);
-          }
-          used.add(lane);
-          nodes.push({ branch, x: lane * stepX, y: generation * stepY, parent });
-        });
-      }
-    }
-  }
-  const minX = Math.min(...nodes.map((n) => n.x)) - cardWidth / 2 - 28;
-  const minY = Math.min(...nodes.map((n) => n.y)) - cardHeight / 2 - 32;
-  nodes.forEach((n) => {
-    n.x -= minX;
-    n.y -= minY;
-  });
-  return {
-    nodes,
-    width: Math.max(...nodes.map((n) => n.x)) + cardWidth / 2 + 28,
-    height: Math.max(...nodes.map((n) => n.y)) + cardHeight / 2 + 32,
-  };
-}
-function connection(node: Node) {
-  const a = node.parent!,
-    x = node.x,
-    y = node.y;
-  if (a.y === y) {
-    const direction = x > a.x ? 1 : -1,
-      ax = a.x + (direction * cardWidth) / 2,
-      bx = x - (direction * cardWidth) / 2;
-    if (Math.abs(x - a.x) <= stepX) return 'M' + ax + ' ' + y + 'H' + bx;
-    const top = y - cardHeight / 2 - 18;
-    return 'M' + a.x + ' ' + (y - cardHeight / 2) + 'V' + top + 'H' + x + 'V' + (y - cardHeight / 2);
-  }
-  const sign = y > a.y ? 1 : -1,
-    from = a.y + (sign * cardHeight) / 2,
-    to = y - (sign * cardHeight) / 2,
-    middle = (from + to) / 2;
-  return 'M' + a.x + ' ' + from + 'C' + a.x + ' ' + middle + ' ' + x + ' ' + middle + ' ' + x + ' ' + to;
+const mouseDragThreshold = 5;
+
+interface PanGesture {
+  pointer: number;
+  x: number;
+  y: number;
+  left: number;
+  top: number;
+  dragging: boolean;
 }
 
 function FamilyExplorer(props: ViewProps) {
@@ -95,7 +29,7 @@ function FamilyExplorer(props: ViewProps) {
   );
   const radial = settings.arrangement === 'radial';
   const chart = useMemo(
-    () => (root ? diagram(familyBranches(root, eligible, index, expanded, settings), radial) : undefined),
+    () => (root ? familyDiagram(familyBranches(root, eligible, index, expanded, settings), radial, index) : undefined),
     [root, eligible, index, expanded, settings, radial],
   );
   const nodes = chart?.nodes;
@@ -105,6 +39,42 @@ function FamilyExplorer(props: ViewProps) {
     nodes?.[0]
   )?.branch;
   const viewport = useRef<HTMLDivElement>(null);
+  const gesture = useRef<PanGesture | null>(null);
+  const suppressClick = useRef(false);
+  const [panning, setPanning] = useState(false);
+  function startPan(event: PointerEvent<HTMLDivElement>) {
+    suppressClick.current = false;
+    const target = event.target;
+    if (event.pointerType !== 'mouse' || event.button !== 0 || !(target instanceof Element)
+      || target.closest('.kin-branch-action, .kin-more')) return;
+    const area = event.currentTarget;
+    gesture.current = {
+      pointer: event.pointerId, x: event.clientX, y: event.clientY,
+      left: area.scrollLeft, top: area.scrollTop, dragging: false,
+    };
+    // Capturing on the pressed element keeps a stationary click on the card.
+    target.setPointerCapture(event.pointerId);
+  }
+  function movePan(event: PointerEvent<HTMLDivElement>) {
+    const pan = gesture.current;
+    if (!pan || event.pointerId !== pan.pointer) return;
+    const dx = event.clientX - pan.x;
+    const dy = event.clientY - pan.y;
+    if (!pan.dragging) {
+      if (Math.hypot(dx, dy) < mouseDragThreshold) return;
+      pan.dragging = true;
+      suppressClick.current = true;
+      setPanning(true);
+    }
+    event.currentTarget.scrollLeft = pan.left - dx;
+    event.currentTarget.scrollTop = pan.top - dy;
+  }
+  function endPan(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerId !== gesture.current?.pointer) return;
+    gesture.current = null;
+    setPanning(false);
+  }
+
   const [size, setSize] = useState({ width: 900, height: 520 });
   const anchor = useRef<{ key: string; x: number; y: number } | null>(null);
   const visibleRoot = useRef('');
@@ -182,7 +152,7 @@ function FamilyExplorer(props: ViewProps) {
     anchorHere(branch.key);
     if (!settings.treeZoom) setting('treeZoom', String(zoom));
     setting('familyPath', branch.key);
-    if (!branch.reference && branch.available && !branch.expanded) expand(branch, true);
+    if (!branch.referenceTo && branch.available && !branch.expanded) expand(branch, true);
     selectPerson(branch.person.id);
   }
   function setRoot(branch: Branch) {
@@ -194,7 +164,9 @@ function FamilyExplorer(props: ViewProps) {
     selectPerson(branch.person.id);
   }
   if (!chart || !active || !root) return <p className="kin-empty">No people match these filters.</p>;
-  const activeNode = active;
+  const onTrail = (key: string) => active.key === key || active.key.startsWith(key + '/');
+  const wires = [...chart.wires].sort((a, b) => Number(onTrail(a.key)) - Number(onTrail(b.key)));
+  const hasRepeats = chart.nodes.some(({ branch }) => branch.referenceTo);
   return (
     <section className="family-paper" aria-label="Family explorer diagram">
       <header className="kin-command">
@@ -219,13 +191,24 @@ function FamilyExplorer(props: ViewProps) {
             <option value="tree">Generations</option>
             <option value="radial">Radial</option>
           </select>
-          <button disabled={root.id === active.person.id} onClick={() => setRoot(activeNode)}>
+          <button disabled={root.id === active.person.id} onClick={() => setRoot(active)}>
             Centre on this person
           </button>
         </div>
       </header>
       <div
-        className="kin-surface"
+        className={'kin-surface' + (panning ? ' is-panning' : '')}
+        onPointerDown={startPan}
+        onPointerMove={movePan}
+        onPointerUp={endPan}
+        onPointerCancel={endPan}
+        onLostPointerCapture={endPan}
+        onClickCapture={event => {
+          if (event.detail > 0 && suppressClick.current) {
+            suppressClick.current = false;
+            event.stopPropagation();
+          }
+        }}
         ref={viewport}
         role="group"
         aria-label={radial ? 'Radial family diagram' : 'Recorded family branches'}
@@ -246,23 +229,18 @@ function FamilyExplorer(props: ViewProps) {
             }}
           >
             <svg width={chart.width} height={chart.height} aria-hidden="true" className="kin-wires">
-              {chart.nodes.filter(n => n.parent)
-                .sort((a, b) => Number(active.key.startsWith(a.branch.key + '/') || active.key === a.branch.key)
-                  - Number(active.key.startsWith(b.branch.key + '/') || active.key === b.branch.key))
-                .map((n) => (
-                  <path
-                    key={n.branch.key}
-                    d={connection(n)}
-                    className={
-                      active.key === n.branch.key || active.key.startsWith(n.branch.key + '/') ? 'traced' : ''
-                    }
-                  />
-                ))}
+              {wires.map(({ key, from, to, type, path }) => (
+                <g key={key} className={radial ? undefined : type}
+                  data-from={from.branch.person.id} data-to={to.branch.person.id} data-link={type}>
+                  {!radial && <path d={path} className="kin-wire-clearance" />}
+                  <path d={path} className={onTrail(key) ? 'traced' : undefined} />
+                </g>
+              ))}
             </svg>
             {chart.nodes.map(({ branch, x, y }) => {
               const label = branch.person.displayName + ' ' + branch.person.id;
               const carried = props.highlighted?.has(branch.person.id);
-              const traced = active.key === branch.key || active.key.startsWith(branch.key + '/');
+              const traced = onTrail(branch.key);
               return (
                 <div
                   key={branch.key}
@@ -271,9 +249,10 @@ function FamilyExplorer(props: ViewProps) {
                     (traced ? ' on-trail' : '') +
                     (branch.key === active.key ? ' active' : '') +
                     (carried ? ' carried-person' : '') +
-                    (branch.reference ? ' reference' : '')
+                    (branch.referenceTo ? ' reference' : '')
                   }
                   data-branch={branch.key}
+                  data-reference-to={branch.referenceTo}
                   style={{
                     left: x - cardWidth / 2,
                     top: y - cardHeight / 2,
@@ -289,11 +268,12 @@ function FamilyExplorer(props: ViewProps) {
                       label +
                       (radial ? ', ' + branch.path : '')
                     }
+                    aria-description={branch.referenceTo ? 'Same person shown in another branch' : undefined}
                     onClick={() => follow(branch)}
                   >
                     <span>
                       {branch.relation}
-                      {branch.reference ? ' · Reference' : ''}
+                      {branch.referenceTo ? ' · Repeat' : ''}
                     </span>
                     <strong>{branch.person.displayName}</strong>
                     <small>{branch.key === active.key && 'Selected · '}{branch.person.id}{carried && ' · Highlighted'}</small>
@@ -335,8 +315,23 @@ function FamilyExplorer(props: ViewProps) {
             ? 'No family links in this selection'
             : people.length !== data.people.length
               ? 'Relatives matching current filters'
-              : chart.nodes.length + ' visible records'}
+              : chart.nodes.length + ' visible cards'}
         </span>
+        {(!radial && wires.length > 0 || hasRepeats) && (
+          <ul className="kin-key" aria-label="Diagram key">
+            {!radial && <>
+              {wires.some(wire => wire.type === 'parent-child') &&
+                <li><i className="parent-child" /> Parent → child</li>}
+              {wires.some(wire => wire.type === 'current-spouse') &&
+                <li><i className="current-spouse" /> Current spouse</li>}
+              {wires.some(wire => wire.type === 'past-spouse') &&
+                <li><i className="past-spouse" /> Past spouse</li>}
+              {wires.some(wire => wire.type === 'sibling') &&
+                <li><i className="sibling" /> Sibling</li>}
+            </>}
+            {hasRepeats && <li>Repeat card · same person and ID</li>}
+          </ul>
+        )}
         <div className="kin-tools">
           <button
             aria-label="Zoom out family tree"

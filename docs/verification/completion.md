@@ -1,6 +1,6 @@
 # AcholiWeb 0.1.0 verification
 
-The current [0.12.0 visitor demo delivery](<../releases/Implementation - GoAcholi256 0.12.0.md>) records independent-browser, expiry, permission and phone evidence. The earlier acceptance record below describes internal review mode.
+The [0.12.1 Family Explorer delivery](<../releases/Implementation - GoAcholi256 0.12.1.md>) records the current mouse, keyboard, touch and visual checks. The [0.12.0 visitor demo delivery](<../releases/Implementation - GoAcholi256 0.12.0.md>) records independent-browser, expiry, permission and phone evidence. The earlier acceptance record below describes internal review mode.
 
 15 November 2026, Europe/London. Application 0.1.0, baseline 1.0.0, SQLite schema 1. The approved local-prototype implementation is complete and automated verification passed. Independent standards/spec review found three low-priority Standards observations and no Spec findings; all three observations were fixed and independently rechecked. No findings remain. See code-review.md.
 

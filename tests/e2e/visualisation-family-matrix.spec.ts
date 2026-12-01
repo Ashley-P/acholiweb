@@ -51,7 +51,13 @@ test('family tree expands a third recorded generation, collapses the branch and 
   await expect(page.locator('.kin-record.active')).toContainText('Henry Omara');
   await expect(page.locator('.kin-record.on-trail')).toHaveCount(3);
   await expect(page.locator('.kin-command p')).toContainText('Parent → parent');
-  await page.getByRole('button',{name:'Collapse David Ogena p012',exact:true}).click();
+  const collapseFather = page.getByRole('button',{name:'Collapse David Ogena p012',exact:true});
+  await collapseFather.scrollIntoViewIfNeeded();
+  const beforeCollapse = (await collapseFather.boundingBox())!;
+  await collapseFather.click();
+  const afterCollapse = (await expandFather.boundingBox())!;
+  expect(Math.abs(afterCollapse.x - beforeCollapse.x)).toBeLessThan(4);
+  expect(Math.abs(afterCollapse.y - beforeCollapse.y)).toBeLessThan(4);
   await expect(origin).toBeVisible();
   await expect(page.locator('.kin-record.active')).toContainText('David Ogena');
   await expect(page.getByLabel('Selected person')).toContainText('David Ogena');
@@ -82,6 +88,63 @@ test('family tree expands a third recorded generation, collapses the branch and 
   })).toBe(true);
   await expect(page.getByRole('complementary', { name: 'Selected person' })).toContainText('Rose Auma');
 });
+
+for (const arrangement of ['tree', 'radial']) {
+  test(`desktop mouse pans ${arrangement} without selecting or expanding on release`, async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Visualisations', exact: true }).click();
+    await page.getByRole('button', { name: 'More views' }).click();
+    await page.getByRole('button', { name: 'Family explorer', exact: true }).click();
+    await page.getByLabel('Family arrangement').selectOption(arrangement);
+    const area = page.getByRole('group', {
+      name: arrangement === 'tree' ? 'Recorded family branches' : 'Radial family diagram',
+    });
+    const active = area.locator('.kin-record.active');
+    const position = () => area.evaluate(el => ({ x: el.scrollLeft, y: el.scrollTop }));
+    const fit = page.getByRole('button', { name: 'Fit tree', exact: true });
+    await fit.click();
+    const start = await position();
+    const box = (await area.boundingBox())!;
+    const background = { x: box.x + 8, y: box.y + 8 };
+    expect(await page.evaluate(({ x, y }) => getComputedStyle(document.elementFromPoint(x, y)!).cursor,
+      background)).toBe('grab');
+    await page.mouse.move(background.x, background.y);
+    await page.mouse.down();
+    await page.mouse.move(background.x + 42, background.y + 37, { steps: 6 });
+    await expect(area).toHaveClass(/is-panning/);
+    await expect.poll(position).toEqual({ x: start.x - 42, y: start.y - 37 });
+    await page.mouse.up();
+    await expect(area).not.toHaveClass(/is-panning/);
+    await expect(active).toContainText('Henry Otim');
+
+    await fit.click();
+    const father = area.getByRole('button', { name: /^(Inspect relative|Radial point) David Ogena p012/ });
+    const expand = area.getByRole('button', { name: 'Expand David Ogena p012' });
+    await father.scrollIntoViewIfNeeded();
+    const card = (await father.boundingBox())!;
+    const before = await position();
+    await page.mouse.move(card.x + card.width / 2, card.y + card.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(card.x + card.width / 2 - 34, box.y + box.height + 14, { steps: 10 });
+    await expect(area).toHaveClass(/is-panning/);
+    const dragged = await position();
+    expect(dragged.x).toBeGreaterThan(before.x);
+    expect(dragged.y).toBeLessThan(before.y);
+    await page.mouse.up();
+    await expect(area).not.toHaveClass(/is-panning/);
+    expect(await position()).toEqual(dragged);
+    await expect(active).toContainText('Henry Otim');
+    await expect(expand).toHaveAttribute('aria-expanded', 'false');
+
+    await father.click();
+    const collapse = area.getByRole('button', { name: 'Collapse David Ogena p012' });
+    await expect(active).toContainText('David Ogena');
+    await expect(collapse).toHaveAttribute('aria-expanded', 'true');
+    await collapse.click();
+    await expect(expand).toHaveAttribute('aria-expanded', 'false');
+    await expect(active).toContainText('David Ogena');
+  });
+}
 
 test('matrix explains direct links, missing disclosures and shared memberships', async ({ page }, testInfo) => {
   await page.setViewportSize({width:1366,height:768});

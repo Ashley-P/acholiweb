@@ -1,5 +1,10 @@
 export const releaseNotes = [
   {
+    version: '0.12.1',
+    date: '2026-12-01',
+    summary: 'Drag to pan Family Explorer with a mouse. Generations connects shared children to their recorded parents and distinguishes current and past spouses. A site-wide notice identifies the demonstration and its illustrative member data.',
+  },
+  {
     version: '0.12.0',
     date: '2026-12-01',
     summary: 'Explore as Henry Otim in three private demo datasets. Take the guided tour to find Henry and trace a relative in Family Explorer on your phone or desktop.',

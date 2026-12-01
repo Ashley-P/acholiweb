@@ -1,4 +1,9 @@
 .family-paper {
+  --kin-wire-parent: #3d6f65;
+  --kin-wire-spouse: #79516c;
+  --kin-wire-sibling: #696457;
+  --kin-wire-traced: #ab512c;
+  --kin-wire-paper: #f8f4ea;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -68,6 +73,20 @@
     radial-gradient(#98805f31 0.8px, transparent 0.8px) 4px 4px/17px 17px,
     radial-gradient(ellipse at 50% 38%, #fcfaf2, #eee8db);
 }
+@media (any-pointer: fine) {
+  .kin-surface {
+    cursor: grab;
+    user-select: none;
+  }
+  .kin-surface.is-panning,
+  .kin-surface.is-panning button {
+    cursor: grabbing;
+  }
+}
+.kin-surface.is-panning {
+  outline: 2px solid var(--kin-wire-traced);
+  outline-offset: -2px;
+}
 .kin-page,
 .kin-drawing {
   position: relative;
@@ -87,9 +106,24 @@
   stroke: #899384;
   stroke-width: 1.5;
 }
-.kin-wires path.traced {
-  stroke: #ab512c;
-  stroke-width: 3;
+.kin-wires :is(.parent-child,.current-spouse,.past-spouse,.sibling) path {
+  stroke: var(--kin-wire);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.kin-wires path.kin-wire-clearance {
+  stroke: var(--kin-wire-paper);
+  stroke-width: 8;
+}
+.family-paper .parent-child { --kin-wire: var(--kin-wire-parent); }
+.family-paper :is(.current-spouse,.past-spouse) { --kin-wire: var(--kin-wire-spouse); }
+.family-paper .sibling { --kin-wire: var(--kin-wire-sibling); }
+.kin-wires .past-spouse path:not(.kin-wire-clearance) { stroke-dasharray: 6 4; }
+.kin-wires .sibling path:not(.kin-wire-clearance) { stroke-dasharray: 2 4; }
+.kin-wires path.traced,
+.kin-wires g path.traced {
+  stroke: var(--kin-wire-traced);
+  stroke-width: 4;
 }
 .kin-record {
   position: absolute;
@@ -116,7 +150,6 @@
 .kin-record.active .kin-person strong { font-weight: 700; }
 .kin-person:focus-visible { outline-offset: 2px; }
 .kin-record.active .kin-person small { font-family: inherit; font-weight: 700; }
-.kin-wires path.traced { stroke-width: 4px; }
 .kin-person {
   padding: 6px 8px;
   align-self: stretch;
@@ -173,6 +206,37 @@
 .kin-foot {
   border-top: 1px solid #d1c9b8;
 }
+.kin-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.kin-key li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.kin-key i {
+  position: relative;
+  width: 17px;
+  border-top: 2px solid var(--kin-wire);
+}
+.kin-key i.parent-child::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: -4px;
+  width: 5px;
+  height: 5px;
+  border: solid var(--kin-wire);
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+.kin-key i.past-spouse { border-top-style: dashed; }
+.kin-key i.sibling { border-top-style: dotted; }
 .kin-empty {
   padding: 30px;
 }
@@ -187,6 +251,13 @@
   color: #e2e6d9;
   border-color: #526056;
 }
+:root[data-theme='dark'] .family-paper {
+  --kin-wire-parent: #8bc7b7;
+  --kin-wire-spouse: #daa8d0;
+  --kin-wire-sibling: #c4bc9f;
+  --kin-wire-traced: #ffd696;
+  --kin-wire-paper: #16231f;
+}
 :root[data-theme='dark'] .kin-command h2,
 :root[data-theme='dark'] .kin-person strong { color: #faf3e5; }
 :root[data-theme='dark'] .kin-command p,
@@ -199,8 +270,7 @@
 :root[data-theme='dark'] .kin-record { background: #26362e; border-color: #758477; }
 :root[data-theme='dark'] .kin-record.on-trail { border-color: #f7c184; }
 :root[data-theme='dark'] .kin-record.active { background: #4d3c2c; box-shadow: 0 0 0 3px #19261f, 0 0 0 5px #daa36f; }
-:root[data-theme='dark'] .kin-wires path { stroke: #8a9989; }
-:root[data-theme='dark'] .kin-wires path.traced { stroke: #ffd696; }
+:root[data-theme='dark'] .kin-wires g:not([class]) path:not(.traced) { stroke: #8a9989; }
 :root[data-theme='dark'] :is(.kin-branch-action,.kin-more) { background: #354138; color: #f5e5cb; border-color: #8f8f77; }
 @keyframes kin-appear {
   from {

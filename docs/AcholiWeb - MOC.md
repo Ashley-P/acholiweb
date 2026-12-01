@@ -13,7 +13,7 @@ type:
 - Documentation home: `docs/` (AcholiWeb Obsidian vault)
 - Selected stack: TypeScript, React/Vite, Fastify and SQLite through Node's
   built-in module, with SQL migrations, Vitest and headless Playwright.
-- Local prototype **0.12.0** (delivery `fa573fe`) opens as Henry Otim, with a guided phone and desktop journey, private visitor datasets, seven-day inactivity expiry and Henry-relative family paths. The original operator datasets remain available in explicit review mode. Hardware and owner visual acceptance remain open.
+- Local prototype **0.12.1** adds mouse panning, clearer parent and spouse links in Family Explorer, and the site-wide demonstration notice. The guided visitor demo opens as Henry Otim with private datasets and Henry-relative family paths. Hardware and owner visual acceptance remain open.
 - [Release policy and changelog](../CHANGELOG.md)
 
 ## Existing material
@@ -38,7 +38,8 @@ the references and record selected shortcuts and their restoration work.
 - [Roadmap](Roadmap.md)
 
 - [Approved design handoff — seven remaining visualisations](<design/Design Handoff - Seven Visualisations.md>)
-- [Current release — GoAcholi256 visitor demo](<releases/Implementation - GoAcholi256 0.12.0.md>)
+- [Current release — Family Explorer polish](<releases/Implementation - GoAcholi256 0.12.1.md>)
+- [GoAcholi256 visitor demo](<releases/Implementation - GoAcholi256 0.12.0.md>)
 - [GoAcholi256 Overview and editorial pages](<releases/Implementation - GoAcholi256 0.11.0.md>)
 - [Demo polish release](<releases/Implementation - AcholiWeb 0.10.0.md>)
 - [Visualisations release](<releases/Implementation - AcholiWeb 0.5.0.md>)

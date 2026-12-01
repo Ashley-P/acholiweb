@@ -13,7 +13,7 @@ export interface Branch {
   depth: number;
   generation: number;
   relation: string;
-  reference: boolean;
+  referenceTo?: string;
   children: Branch[];
   available: number;
   expanded: boolean;
@@ -56,18 +56,17 @@ export function familyBranches(
     depth: 0,
     generation: 0,
     relation: 'Starting person',
-    reference: false,
     children: [],
     available: 0,
     expanded: true,
   };
   // Give a person's closest visible appearance the full branch. Additional paths
   // retain their own meanings without duplicating its entire descendant tree.
-  const seen = new Set([root.id]);
+  const seen = new Map([[root.id, tree.key]]);
   const queue = [tree];
   for (let i = 0; i < queue.length; i++) {
     const node = queue[i];
-    if (node.reference) continue;
+    if (node.referenceTo) continue;
     const ancestors = new Set(node.key.split('/'));
     const next = neighbours(node.person.id).filter((n) => people.has(n.id) && !ancestors.has(n.id));
     node.available = next.length;
@@ -82,12 +81,12 @@ export function familyBranches(
         depth: node.depth + 1,
         generation: node.generation + generation,
         relation,
-        reference: seen.has(edge.id),
+        referenceTo: seen.get(edge.id),
         expanded: expanded.has(edge.id),
         available: 0,
         children: [],
       };
-      seen.add(edge.id);
+      if (!child.referenceTo) seen.set(edge.id, child.key);
       node.children.push(child);
       queue.push(child);
     }
