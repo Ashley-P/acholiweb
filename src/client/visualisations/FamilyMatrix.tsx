@@ -87,7 +87,7 @@ function FamilyExplorer(props: ViewProps) {
   const { data, people, selectedId, settings, setting, selectPerson } = props;
   const index = useMemo(() => familyIndex(data.relationships), [data.relationships]);
   const eligible = useMemo(() => new Map(people.map((p) => [p.id, p])), [people]);
-  const root = eligible.get(settings.focus) || people[0];
+  const root = eligible.get(settings.focus) || eligible.get(props.visitorPersonId || '') || people[0];
   const expandedKey = 'expanded-' + (root?.id || '');
   const expanded = useMemo(
     () => new Set<string>(JSON.parse(settings[expandedKey] || '[]')),
@@ -111,7 +111,8 @@ function FamilyExplorer(props: ViewProps) {
   const fit = chart
     ? Math.min(1.45, Math.max(1, size.width - 28) / chart.width, Math.max(1, size.height - 30) / chart.height)
     : 1;
-  const zoom = Number(settings.treeZoom) || fit;
+  const zoom = settings.treeZoom === 'fit' ? fit
+    : Number(settings.treeZoom) || (props.visitorPersonId ? Math.max(0.92, fit) : fit);
   const keyButton = (key: string) =>
     viewport.current?.querySelector<HTMLElement>('[data-branch="' + CSS.escape(key) + '"]');
   function anchorHere(key: string) {
@@ -143,13 +144,15 @@ function FamilyExplorer(props: ViewProps) {
       setting('familyPath', selectedId);
       return;
     }
-    const cameraHome = [root.id, radial, props.resetKey].join('/');
+    const cameraHome = [root.id, radial, props.resetKey, settings.arrival].join('/');
     if (visibleRoot.current !== cameraHome) {
       visibleRoot.current = cameraHome;
       const area = viewport.current;
       if (area) {
-        area.scrollLeft = (chart.width * zoom) / 2;
-        area.scrollTop = (chart.height * zoom) / 2;
+        const target = props.visitorPersonId && settings.treeZoom !== 'fit'
+          ? nodes?.find(n => n.branch.key === active?.key) : undefined;
+        area.scrollLeft = (target?.x ?? chart.width / 2) * zoom;
+        area.scrollTop = (target?.y ?? chart.height / 2) * zoom;
       }
     }
     if (anchor.current) {
@@ -243,8 +246,9 @@ function FamilyExplorer(props: ViewProps) {
             }}
           >
             <svg width={chart.width} height={chart.height} aria-hidden="true" className="kin-wires">
-              {chart.nodes
-                .filter((n) => n.parent)
+              {chart.nodes.filter(n => n.parent)
+                .sort((a, b) => Number(active.key.startsWith(a.branch.key + '/') || active.key === a.branch.key)
+                  - Number(active.key.startsWith(b.branch.key + '/') || active.key === b.branch.key))
                 .map((n) => (
                   <path
                     key={n.branch.key}
@@ -279,6 +283,7 @@ function FamilyExplorer(props: ViewProps) {
                 >
                   <button
                     className="kin-person"
+                    aria-pressed={branch.key === active.key}
                     aria-label={
                       (radial ? 'Radial point ' : 'Inspect relative ') +
                       label +
@@ -291,7 +296,7 @@ function FamilyExplorer(props: ViewProps) {
                       {branch.reference ? ' · Reference' : ''}
                     </span>
                     <strong>{branch.person.displayName}</strong>
-                    <small>{branch.person.id}{carried && ' · Highlighted'}</small>
+                    <small>{branch.key === active.key && 'Selected · '}{branch.person.id}{carried && ' · Highlighted'}</small>
                   </button>
                   {branch.depth > 0 && branch.available > 0 && (
                     <button
@@ -345,7 +350,7 @@ function FamilyExplorer(props: ViewProps) {
           </button>
           <button
             onClick={() => {
-              setting('treeZoom', '');
+              setting('treeZoom', 'fit');
               visibleRoot.current = '';
               anchor.current = null;
               if (viewport.current) {

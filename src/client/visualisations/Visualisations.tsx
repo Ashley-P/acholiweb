@@ -17,6 +17,9 @@ const Geography = lazy(() => import('./Geography').then((m) => ({ default: m.Geo
 type Props = {
   actor: string;
   revision: number;
+  visitorPersonId?: string;
+  tour?: boolean;
+  endTour?: () => void;
   openPerson: (id: string) => void;
   exploration: Exploration;
   update: Dispatch<SetStateAction<Exploration>>;
@@ -94,6 +97,11 @@ function Explorer({
   openPerson,
   revalidate,
   validated,
+  actor,
+  revision,
+  visitorPersonId,
+  tour,
+  endTour,
 }: Props & { data: VisualisationSnapshot; refresh: () => void }) {
   const detailPanel = useRef<HTMLElement>(null);
   const groupPanel = useRef<HTMLElement>(null);
@@ -101,6 +109,7 @@ function Explorer({
   const group = x.inspection?.projectionId === data.projectionId ? x.inspection : undefined;
   const carried = useMemo(() => x.carried && revalidateGroup(x.carried, data), [x.carried, data]);
   const [resetKey, setResetKey] = useState(0);
+  const [findSequence, setFindSequence] = useState(0);
   const [narrow, setNarrow] = useState(() => matchMedia('(max-width: 760px)').matches);
   const loaded = useMemo(() => new Date().toLocaleTimeString(), [data]);
   const allPlaces = useMemo(() => distinct(data.people.flatMap(places)), [data]);
@@ -157,6 +166,7 @@ function Explorer({
     };
   }, [update]);
   const go: ViewProps['go'] = (view) => {
+    if (tour && view !== x.view) endTour?.();
     update((s) => ({
       ...s, view, inspection: undefined,
       selectedId: view === 'Community network' && s.view !== view ? '' : s.selectedId,
@@ -196,6 +206,8 @@ function Explorer({
     carrying: Boolean(carried),
     view: x.view,
     selectedId: person?.id || '',
+    visitorPersonId,
+    findSequence,
     selectPerson,
     clearInspection: () => update(s => ({
       ...s, inspection: undefined, selectedId: '',
@@ -222,8 +234,43 @@ function Explorer({
   const unavailable = narrow && !responsiveViews.includes(x.view);
   const setFilter = (key: keyof typeof filters, value: string) =>
     update((s) => ({ ...s, inspection: undefined, filters: { ...s.filters, [key]: value } }));
-  if (!narrow) {
+  function findYourself() {
+    if (!visitorPersonId) return;
+    setFindSequence(n => n + 1);
+    const visible = people.some(p => p.id === visitorPersonId);
+    update(s => ({
+      ...s, selectedId: visitorPersonId, inspection: undefined,
+      filters: visible ? s.filters : emptyFilters,
+      carried: visible ? s.carried : undefined,
+    }));
+  }
+  function openFamily(id: string, fromId: string, relativeIndex = 0) {
+    update(s => {
+      const previous = s.settings['Family explorer'] || {};
+      const currentPath = s.view === 'Family explorer' && previous.familyPath?.split('/').at(-1) === fromId
+        ? previous.familyPath.split('/') : [fromId];
+      const root = currentPath[0];
+      const existingStep = currentPath.indexOf(id);
+      const nextPath = existingStep < 0 ? [...currentPath, id] : currentPath.slice(0, existingStep + 1);
+      const expandedKey = 'expanded-' + root;
+      const expanded = new Set<string>(JSON.parse(previous[expandedKey] || '[]'));
+      expanded.add(fromId);
+      const limitKey = 'limit-' + currentPath.join('/');
+      return {
+        ...s, view: 'Family explorer', selectedId: id, inspection: undefined,
+        settings: { ...s.settings, 'Family explorer': {
+          ...previous, focus: root, familyPath: nextPath.join('/'),
+          [expandedKey]: JSON.stringify([...expanded]),
+          [limitKey]: String(Math.max(Number(previous[limitKey] || 8), relativeIndex + 1)),
+          arrival: String(Number(previous.arrival || 0) + 1),
+        } },
+      };
+    });
+  }
+  if (!narrow || visitorPersonId) {
     return <SceneWorkspace scene={scene} group={group} groupMembers={groupMembers} person={person} carry={carry}
+      actor={actor} revision={revision} tour={tour} endTour={endTour}
+      narrow={narrow} findYourself={findYourself} openFamily={openFamily}
       carriedStatus={carriedStatus}
       backToGroup={() => update(s => ({...s, selectedId:''}))}
       openPerson={openPerson} filters={filters} setFilter={setFilter} places={allPlaces} skills={allSkills}

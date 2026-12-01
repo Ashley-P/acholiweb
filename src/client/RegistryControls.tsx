@@ -17,7 +17,7 @@ export function RegistryControls({ selection, accounts, busy, switching, onSelec
       {!selection && <option value="">Loading registries…</option>}
       {selection?.registries.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
     </select></label>
-    <button className="text-button" disabled={!selection || switching} onClick={() => setGuide(true)}>Scenario guide</button>
+    {selection && !selection.publicDemo && <button className="text-button" disabled={!selection || switching} onClick={() => setGuide(true)}>Scenario guide</button>}
     {switching && <span className="registry-switch-status" role="status">Switching registry…</span>}
     {guide && active && <Modal title={`Scenario guide — ${active.label}`} onClose={() => setGuide(false)} dirty={false}>
       <div className="scenario-guide">

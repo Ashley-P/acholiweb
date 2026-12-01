@@ -58,6 +58,7 @@ function NetworkGraph(props: ViewProps & { portal: HTMLElement | null }) {
       <NetworkCanvas
         graph={graph}
         selected={selectedId}
+        findSequence={props.findSequence}
         highlighted={props.highlighted}
         carrying={props.carrying}
         active={active}
@@ -125,12 +126,12 @@ function NetworkGraph(props: ViewProps & { portal: HTMLElement | null }) {
         </section>
       )}
       {!people.length && <p className="network-empty">No eligible people to display.</p>}
-      {portal &&
+      {portal && (!props.visitorPersonId || linked.some(e => !layers.slice(0, 3).includes(e.layer))) &&
         createPortal(
           <div className="network-follow">
-            <h3>Recorded connections</h3>
+            <h3>{props.visitorPersonId ? 'Other recorded connections' : 'Recorded connections'}</h3>
             {!linked.length && <p>No connections in the enabled layers.</p>}
-            {linked.map((e) => {
+            {linked.filter(e => !props.visitorPersonId || !layers.slice(0, 3).includes(e.layer)).map((e) => {
               const other = e.from.id === selectedId ? e.to : e.from;
               return (
                 <button

@@ -1,6 +1,12 @@
-# Named registry baselines — 0.4.1
+# Named registry baselines
 
-Production uses Scenario baseline 1.0.0 and Population baseline 1.1.0 under
+## Private visitor starting data in 0.12.0
+
+Private datasets use the deterministic internal seed plus a transactional visitor overlay. Their baseline versions are Scenario 1.1.0, Population 1.2.0 and Extended family 1.1.0. Henry Otim (p001, a-review) is a subscriber and business manager. The overlay gives him separate incoming and outgoing requests. In Extended family it records Roger Owor (p563) as parent of Ruth Ageno (p013), Henry’s parent, linking him to the existing large family without changing its generations. All people, businesses, requests and links here are synthetic. Reset rebuilds this same visitor seed inside the active private database.
+
+## Original internal review baselines
+
+Operator mode uses Scenario baseline 1.0.0 and Population baseline 1.1.0 under
 `data/registries/`, or `REGISTRY_DATA_DIR`. Scenario has20people/5accounts/10businesses;
 Population has5,000people/1,001accounts/1,009businesses. Both include the20core
 people, original field requests and curated family/business consent states.

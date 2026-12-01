@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { Registry } from './registry';
 import { fail } from './validation';
 import { REGISTRY_BASELINE_VERSIONS } from '../shared/contracts';
-import { isRegistryId, type RegistryDescriptor, type RegistryId, type RegistrySelection } from '../shared/registry-contracts';
+import { isRegistryId, PUBLIC_BASELINE_VERSIONS, type RegistryDescriptor, type RegistryId, type RegistrySelection } from '../shared/registry-contracts';
 
 const descriptors: RegistryDescriptor[] = [
   { id: 'scenario', label: 'Scenario demo', description: 'A compact cast covering the demonstration workflows.', baselineVersion: REGISTRY_BASELINE_VERSIONS.scenario, baselinePeople: 20 },
@@ -13,18 +13,20 @@ const descriptors: RegistryDescriptor[] = [
 ];
 type Selection = Pick<RegistrySelection, 'activeId' | 'epoch'>;
 
-/** Owns fixed registry files, captured operation context and the global switch. */
+/** Owns the datasets and captured operations for one storage directory. */
 export class RegistryManager {
   private registries = new Map<RegistryId, Registry>();
   private current: Selection;
   private writes = 0;
   private draining: (() => void)[] = [];
   private switching = false;
+  private resetting = false;
   private switches: Promise<unknown> = Promise.resolve();
   private directory: string;
   private selectionPath: string;
 
-  constructor(directory: string) {
+  constructor(directory: string, private publicDemo = false,
+    private nextEpoch = (previous: number) => String(Math.max(Date.now(), previous + 1))) {
     this.directory = resolve(directory);
     if (this.directory.startsWith('\\\\') || this.directory.startsWith('//')) throw new Error('Use a local directory for registry storage.');
     mkdirSync(this.directory, { recursive: true });
@@ -37,20 +39,22 @@ export class RegistryManager {
     if (saved !== undefined && (!saved || !isRegistryId(saved.activeId) || typeof saved.epoch !== 'string' || !/^\d+$/.test(saved.epoch) || !Number.isSafeInteger(Number(saved.epoch)))) {
       throw new Error('The saved registry selection is invalid; it was not replaced.');
     }
-    this.current = saved ?? { activeId: 'scenario', epoch: String(Date.now()) };
+    this.current = saved ?? { activeId: 'scenario', epoch: this.nextEpoch(0) };
     try {
-      this.open(this.current.activeId);
+      if (!publicDemo) this.open(this.current.activeId);
       if (!saved) this.persist(this.current);
     } catch (error) { this.close(); throw error; }
   }
 
   state(): RegistrySelection {
-    return { ...this.current, registries: descriptors.map(item => ({ ...item })) };
+    return { ...this.current, publicDemo: this.publicDemo, registries: descriptors.map(item => ({
+      ...item, baselineVersion: this.publicDemo ? PUBLIC_BASELINE_VERSIONS[item.id] : item.baselineVersion,
+    })) };
   }
   private open(id: RegistryId) {
     let registry = this.registries.get(id);
     if (!registry) {
-      registry = new Registry(resolve(this.directory, `${id}.sqlite`), id);
+      registry = new Registry(resolve(this.directory, `${id}.sqlite`), id, this.publicDemo);
       this.registries.set(id, registry);
     }
     return registry;
@@ -65,16 +69,27 @@ export class RegistryManager {
       throw error;
     }
   }
+  private commitSelection(id: RegistryId) {
+    const next = { activeId: id, epoch: this.nextEpoch(Number(this.current.epoch)) };
+    this.persist(next);
+    this.current = next;
+  }
+  invalidateAfterReset() {
+    if (!this.resetting) throw new Error('An exclusive reset lease is required.');
+    this.commitSelection(this.current.activeId);
+  }
   private assertContext(id: unknown, epoch: unknown, allowUnscoped = false) {
     if (allowUnscoped && id === undefined && epoch === undefined) return;
     if (id !== this.current.activeId || epoch !== this.current.epoch) fail(409, 'The registry changed. Reload its context before trying this action.');
   }
-  capture(id: unknown, epoch: unknown, write: boolean, allowUnscoped = false) {
+  capture(id: unknown, epoch: unknown, write: boolean, allowUnscoped = false, reset = false) {
     this.assertContext(id, epoch, allowUnscoped);
     if (write && this.switching) fail(409, 'A registry switch is in progress. Retry after it finishes.');
+    if (write && (this.resetting || (reset && this.writes > 0))) fail(409, 'Another change is in progress. Try again when it finishes.');
     const state = this.state();
     const registry = this.open(state.activeId);
     if (write) this.writes++;
+    if (reset) this.resetting = true;
     let released = false;
     return {
       registry,
@@ -82,6 +97,7 @@ export class RegistryManager {
       release: () => {
         if (released) return;
         released = true;
+        if (reset) this.resetting = false;
         if (write && --this.writes === 0) this.draining.splice(0).forEach(resolveDrain => resolveDrain());
       },
     };
@@ -90,16 +106,14 @@ export class RegistryManager {
     const operation = async () => {
       if (!isRegistryId(target)) fail(400, 'Choose one of the available demo registries.');
       this.assertContext(sourceId, sourceEpoch);
-      this.open(this.current.activeId).actor(actorId);
+      if (!this.publicDemo) this.open(this.current.activeId).actor(actorId);
       if (target === this.current.activeId) return this.state();
       this.switching = true;
       const existed = this.registries.has(target);
       try {
         if (this.writes > 0) await new Promise<void>(resolveDrain => this.draining.push(resolveDrain));
         this.open(target);
-        const next = { activeId: target, epoch: String(Math.max(Date.now(), Number(this.current.epoch) + 1)) };
-        this.persist(next);
-        this.current = next;
+        this.commitSelection(target);
         return this.state();
       } catch (error) {
         if (!existed) { this.registries.get(target)?.close(); this.registries.delete(target); }

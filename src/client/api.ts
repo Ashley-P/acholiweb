@@ -29,8 +29,11 @@ async function responseValue<T>(response: Response): Promise<T> {
   if (!response.ok) throw new RequestError(value.error || `Request failed (${response.status})`, response.status);
   return value as T;
 }
-export async function fetchRegistrySelection(signal?: AbortSignal): Promise<RegistrySelection> {
-  return responseValue(await fetch('/api/registries', { signal, cache: 'no-store' }));
+export async function fetchRegistrySelection(signal?: AbortSignal, passive = false): Promise<RegistrySelection> {
+  const discover = async () => responseValue<RegistrySelection>(await fetch(passive ? '/api/registries?poll=1' : '/api/registries', { signal, cache: 'no-store' }));
+  // Two fresh tabs must share the cookie before either starts loading records.
+  if (!passive && navigator.locks) return navigator.locks.request('goacholi256-visitor', { signal }, discover);
+  return discover();
 }
 export async function selectRegistry(actor: string, id: RegistryId): Promise<RegistrySelection> {
   await responseValue(await fetch('/api/registries/select', {

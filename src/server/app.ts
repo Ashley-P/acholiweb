@@ -5,6 +5,8 @@ import { resolve } from 'node:path';
 import { APP_VERSION } from '../shared/contracts';
 import { Registry } from './registry';
 import { RegistryManager } from './registry-manager';
+import { VisitorStore } from './visitor-store';
+import { PUBLIC_ACTOR_ID } from './public-baseline';
 import { RegistryError } from './validation';
 import { text, object, keys } from './validation';
 import type { RegistryId } from '../shared/registry-contracts';
@@ -16,25 +18,35 @@ function availability(value: unknown): boolean {
   throw new RegistryError(400, 'Availability must be true or false.');
 }
 
-export function createApp(options: { dbPath?: string; seedProfile?: RegistryId; registryDirectory?: string; clientDirectory?: string } = {}) {
+export function createApp(options: { dbPath?: string; seedProfile?: RegistryId; registryDirectory?: string; clientDirectory?: string; publicDemo?: boolean; now?: () => number; feedbackAddress?: string } = {}) {
   const app = Fastify({ logger: false, bodyLimit: 64 * 1024 });
+  const publicDemo = !options.dbPath && (options.publicDemo ?? true);
+  const directory = options.registryDirectory ?? process.env.REGISTRY_DATA_DIR ?? resolve('data/registries');
   const fixture = options.dbPath ? new Registry(options.dbPath, options.seedProfile) : undefined;
-  const manager = fixture ? undefined : new RegistryManager(options.registryDirectory ?? process.env.REGISTRY_DATA_DIR ?? resolve('data/registries'));
-  const contexts = new WeakMap<FastifyRequest, { registry: Registry; context?: { id: RegistryId; epoch: string; label: string }; release: () => void; operationFinished: boolean }>();
+  const operator = !fixture && !publicDemo ? new RegistryManager(directory) : undefined;
+  const visitors = publicDemo ? new VisitorStore(directory, options.now) : undefined;
+  const address = options.feedbackAddress ?? process.env.DEMO_FEEDBACK_ADDRESS;
+  const feedbackAddress = address && /^[a-z0-9._+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(address) && address.trim() === address ? address : undefined;
+  const visitorRequests = new WeakMap<FastifyRequest, ReturnType<VisitorStore['acquire']>>();
+  const managerFor = (request: FastifyRequest) => visitorRequests.get(request)?.manager ?? operator;
+  const actorId = (request: FastifyRequest) => publicDemo ? PUBLIC_ACTOR_ID : request.headers['x-actor-id'];
+  const contexts = new WeakMap<FastifyRequest, { registry: Registry; context?: { id: RegistryId; epoch: string; label: string }; release: () => void }>();
+  const finished = new WeakSet<FastifyRequest>();
   const registry = (request: FastifyRequest) => contexts.get(request)!.registry;
-  const release = (request: FastifyRequest) => contexts.get(request)?.release();
-  app.addHook('onClose', async () => { fixture?.close(); manager?.close(); });
+  const release = (request: FastifyRequest) => {
+    contexts.get(request)?.release();
+    visitorRequests.get(request)?.release();
+  };
+  app.addHook('onClose', async () => { fixture?.close(); operator?.close(); visitors?.close(); });
   app.addHook('onResponse', async request => release(request));
   app.addHook('onError', async request => release(request));
   app.addHook('onRoute', route => {
-    const methods = Array.isArray(route.method) ? route.method : [route.method];
-    if (!methods.some(method => ['POST', 'PATCH', 'PUT', 'DELETE'].includes(method))) return;
+    if (!route.url.startsWith('/api/')) return;
     const handler = route.handler;
     route.handler = async function (request, reply) {
       try { return await handler.call(this, request, reply); }
       finally {
-        const captured = contexts.get(request);
-        if (captured) captured.operationFinished = true;
+        finished.add(request);
         // A client may disconnect after submitting a valid body. Do not release
         // its lease until the operation ends, but do not wait for a lost reply.
         if (reply.raw.destroyed) release(request);
@@ -54,19 +66,29 @@ export function createApp(options: { dbPath?: string; seedProfile?: RegistryId; 
     }
   });
   app.addHook('onRequest', async (request, reply) => {
-    if (!request.url.startsWith('/api/') || request.url.split('?')[0] === '/api/health' || request.url.split('?')[0] === '/api/registries' || request.url.split('?')[0] === '/api/registries/select') return;
+    const path = request.url.split('?')[0];
+    if (!path.startsWith('/api/') || path === '/api/health') return;
+    const discovery = path === '/api/registries' && request.method === 'GET';
+    if (visitors) {
+      const passive = discovery && (request.query as { poll?: string }).poll === '1';
+      const visitor = visitors.acquire(request.headers.cookie, discovery, passive);
+      visitorRequests.set(request, visitor);
+      if (visitor.setCookie) reply.header('Set-Cookie', visitor.setCookie);
+    }
     const write = ['POST', 'PATCH', 'PUT', 'DELETE'].includes(request.method);
-    const captured = manager ? manager.capture(request.headers['x-registry-id'], request.headers['x-registry-epoch'], write, request.url.split('?')[0] === '/api/bootstrap') : { registry: fixture!, release: () => undefined, context: undefined };
-    contexts.set(request, { ...captured, operationFinished: false });
     // Admission begins when the request arrives, including a slow body upload.
     // An incomplete aborted upload can never reach its handler; a complete body
     // may still be executing and must keep its lease until that operation ends.
     const releaseIncompleteUpload = () => { if (!request.raw.complete) release(request); };
     request.raw.once('aborted', releaseIncompleteUpload);
     reply.raw.once('close', () => {
-      if (contexts.get(request)?.operationFinished) release(request);
+      if (finished.has(request)) release(request);
       else releaseIncompleteUpload();
     });
+    if (discovery || path === '/api/registries/select') return;
+    const manager = managerFor(request);
+    const captured = manager ? manager.capture(request.headers['x-registry-id'], request.headers['x-registry-epoch'], write, path === '/api/bootstrap', publicDemo && path === '/api/reset' && write) : { registry: fixture!, release: () => undefined, context: undefined };
+    contexts.set(request, captured);
     if (captured.context) reply.header('x-registry-id', captured.context.id).header('x-registry-epoch', captured.context.epoch);
   });
   app.setErrorHandler((error, _request, reply) => {
@@ -75,23 +97,27 @@ export function createApp(options: { dbPath?: string; seedProfile?: RegistryId; 
     reply.code(status).send({ error: status < 500 ? known.message : 'The local registry could not complete that action.' });
   });
   app.get('/api/health', async () => ({ version: APP_VERSION }));
-  app.get('/api/bootstrap', async request => ({ ...registry(request).bootstrap(registry(request).actor(request.headers['x-actor-id'] ?? 'a-review')), ...(contexts.get(request)?.context ? { registry: contexts.get(request)!.context } : {}) }));
-  if (manager) {
-    app.get('/api/registries', async () => manager.state());
+  app.get('/api/bootstrap', async request => ({ ...registry(request).bootstrap(registry(request).actor(actorId(request) ?? 'a-review')), publicDemo, feedbackAddress, ...(contexts.get(request)?.context ? { registry: contexts.get(request)!.context } : {}) }));
+  if (!fixture) {
+    app.get('/api/registries', async request => managerFor(request)!.state());
     app.post('/api/registries/select', async request => {
       const body = object(request.body); keys(body, ['id']);
-      return manager.select(body.id, request.headers['x-actor-id'], request.headers['x-registry-id'], request.headers['x-registry-epoch']);
+      return managerFor(request)!.select(body.id, actorId(request), request.headers['x-registry-id'], request.headers['x-registry-epoch']);
     });
   }
   app.register(async routes => {
-    routes.addHook('preHandler', async request => { registry(request).actor(request.headers['x-actor-id']); });
-    const actor = (request: FastifyRequest) => registry(request).actor(request.headers['x-actor-id']);
+    const actor = (request: FastifyRequest) => registry(request).actor(actorId(request));
+    routes.addHook('preHandler', async request => { actor(request); });
     routes.get<{ Querystring: { q?: string } }>('/people', async request => registry(request).people(actor(request), search(request.query.q)));
     routes.get<{ Params: { id: string } }>('/people/:id', async request => registry(request).person(actor(request), request.params.id));
+    routes.get<{ Params: { id: string } }>('/people/:id/connection', async request => registry(request).connectionToHenry(actor(request), request.params.id));
     routes.post('/people', async (request, reply) => reply.code(201).send(registry(request).createPerson(actor(request), request.body)));
     routes.post<{ Params: { id: string } }>('/people/:id/relatives', async (request, reply) => reply.code(201).send(registry(request).createRelative(actor(request), request.params.id, request.body)));
     routes.patch<{ Params: { id: string } }>('/people/:id', async request => registry(request).updatePerson(actor(request), request.params.id, request.body));
-    routes.post('/accounts', async (request, reply) => reply.code(201).send(registry(request).createAccount(actor(request), request.body)));
+    routes.post('/accounts', async (request, reply) => {
+      if (publicDemo) throw new RegistryError(403, 'Account creation is disabled in the public demo.');
+      return reply.code(201).send(registry(request).createAccount(actor(request), request.body));
+    });
     routes.patch<{ Params: { id: string } }>('/accounts/:id/subscription', async request => registry(request).subscription(actor(request), request.params.id, request.body));
     routes.patch<{ Params: { id: string } }>('/people/:id/steward', async request => registry(request).steward(actor(request), request.params.id, request.body));
     routes.post('/relationships', async (request, reply) => reply.code(201).send(registry(request).addRelationship(actor(request), request.body)));
@@ -118,7 +144,8 @@ export function createApp(options: { dbPath?: string; seedProfile?: RegistryId; 
     routes.patch<{ Params: { id: string } }>('/businesses/:id', async request => registry(request).updateBusiness(actor(request), request.params.id, request.body));
     routes.get('/insights', async request => registry(request).insights(actor(request)));
     routes.get('/visualisations', async request => registry(request).visualisations(actor(request)));
-    routes.post('/reset', async request => registry(request).reset(actor(request), request.body));
+    routes.post('/reset', async request => registry(request).reset(actor(request), request.body,
+      publicDemo ? () => managerFor(request)!.invalidateAfterReset() : undefined));
   }, { prefix: '/api' });
   const dist = resolve(options.clientDirectory ?? 'dist');
   if (existsSync(resolve(dist, 'index.html'))) {

@@ -12,7 +12,7 @@ function fixture() {
   const directory = mkdtempSync(join(tmpdir(), 'acholiweb-registries-'));
   // The pre-implementation app must also stay isolated during the first red.
   vi.stubEnv('DB_PATH', join(directory, 'old.sqlite'));
-  const app = createApp({ registryDirectory: join(directory, 'registries') });
+  const app = createApp({ publicDemo: false, registryDirectory: join(directory, 'registries') });
   fixtures.push({ app, directory });
   return { app, directory };
 }
@@ -121,7 +121,7 @@ it('isolates same-ID records and grants, rejects stale context, and persists sel
   expect((await app.inject({ url: '/api/people/p001', headers: headers(scenario) })).statusCode).toBe(409);
   expect((await app.inject({ method: 'POST', url: '/api/people', headers: headers(state), payload: { displayName: 'Population-only member', birthYear: 1980 } })).statusCode).toBe(201);
   await app.close();
-  app = createApp({ registryDirectory: join(fixtureState.directory, 'registries') });
+  app = createApp({ publicDemo: false, registryDirectory: join(fixtureState.directory, 'registries') });
   fixtures.find(item => item.directory === fixtureState.directory)!.app = app;
   state = await selection(app);
   expect(state).toMatchObject({ activeId: 'population', epoch: population.epoch });
@@ -191,11 +191,11 @@ it('rejects corrupted saved selection instead of replacing it or reseeding a reg
   const original = readFileSync(saved, 'utf8');
   for (const corrupt of ['{broken fixture', 'null', '{}', '{"activeId":"scenario","epoch":"NaN"}']) {
     writeFileSync(saved, corrupt);
-    expect(() => createApp({ registryDirectory: join(directory, 'registries') })).toThrow('saved registry selection is invalid');
+    expect(() => createApp({ publicDemo: false, registryDirectory: join(directory, 'registries') })).toThrow('saved registry selection is invalid');
     expect(readFileSync(saved, 'utf8')).toBe(corrupt);
   }
   writeFileSync(saved, original);
-  const reopened = createApp({ registryDirectory: join(directory, 'registries') });
+  const reopened = createApp({ publicDemo: false, registryDirectory: join(directory, 'registries') });
   fixtures.find(item => item.directory === directory)!.app = reopened;
   expect(await selection(reopened)).toMatchObject(JSON.parse(original));
 });

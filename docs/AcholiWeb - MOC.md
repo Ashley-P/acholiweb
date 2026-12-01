@@ -13,7 +13,8 @@ type:
 - Documentation home: `docs/` (AcholiWeb Obsidian vault)
 - Selected stack: TypeScript, React/Vite, Fastify and SQLite through Node's
   built-in module, with SQL migrations, Vitest and headless Playwright.
-- Local prototype **0.11.0** adds the redesigned Overview, the elephant brand, light and dark themes, and v5.0 editorial pages. Scenario, Population and Extended family support nine read-only Visualisations using actor-permitted data and offline geographic references. Human visual, usability and cultural acceptance remain pending. Population baseline 1.1.0 remains available by explicit reset only.
+- Local prototype **0.12.0** opens as Henry Otim, with a guided phone and desktop journey, private visitor datasets, seven-day inactivity expiry and Henry-relative family paths. The original operator datasets remain available in explicit review mode. Hardware and owner visual acceptance remain open.
+- [Release policy and changelog](../CHANGELOG.md)
 
 ## Existing material
 
@@ -37,7 +38,8 @@ the references and record selected shortcuts and their restoration work.
 - [Roadmap](Roadmap.md)
 
 - [Approved design handoff — seven remaining visualisations](<design/Design Handoff - Seven Visualisations.md>)
-- [Current release — GoAcholi256 Overview and editorial pages](<releases/Implementation - GoAcholi256 0.11.0.md>)
+- [Current release — GoAcholi256 visitor demo](<releases/Implementation - GoAcholi256 0.12.0.md>)
+- [GoAcholi256 Overview and editorial pages](<releases/Implementation - GoAcholi256 0.11.0.md>)
 - [Demo polish release](<releases/Implementation - AcholiWeb 0.10.0.md>)
 - [Visualisations release](<releases/Implementation - AcholiWeb 0.5.0.md>)
 - [Population update — varied Population names and worldwide residences](<releases/Implementation - AcholiWeb 0.4.1.md>)

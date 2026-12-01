@@ -1,12 +1,14 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite';
-import type { CreatedRelative } from '../shared/contracts';
+import type { CreatedRelative, FamilyConnection } from '../shared/contracts';
 import type { RegistryId } from '../shared/registry-contracts';
 import { APP_VERSION, type Account, type Person, type PersonInput, type Relationship, type AccessRequest, type RestrictedField, type Business, type BusinessInput, type Family, type Insights, type Bootstrap } from '../shared/contracts';
 import { openDatabase, resetDatabase, transaction, PLACES } from './database';
 import { boolean, date, fail, keys, object, text } from './validation';
 import { ConsentWorkflow } from './consent';
+import { PUBLIC_ACTOR_ID } from './public-baseline';
 import { OVERSEAS_RESIDENCES } from './population-seed';
+import { describePath, recordedPath } from './family-connection';
 import type { Grant, Inbox } from '../shared/consent-contracts';
 import type { VisualBusiness, VisualisationSnapshot, VisualPerson } from '../shared/visualisation-contracts';
 
@@ -26,8 +28,8 @@ const id = (prefix: string) => `${prefix}-${randomUUID()}`;
 export class Registry {
   private db: DatabaseSync;
   readonly consent: ConsentWorkflow;
-  constructor(path: string, profile?: RegistryId) {
-    this.db = openDatabase(path, profile);
+  constructor(path: string, profile?: RegistryId, private publicDemo = false) {
+    this.db = openDatabase(path, profile, publicDemo);
     this.consent = new ConsentWorkflow(this.db, {
       person: personId => this.personRow(personId), actor: actorId => this.actor(actorId),
       project: (actor, person) => this.project(actor, person),
@@ -232,6 +234,22 @@ export class Registry {
     }
     return { people: [...seen].map(person => this.person(actor, person)), relationships: all.filter(row => seen.has(row.from_id) && seen.has(row.to_id)).map(row => this.relation(row)) };
   }
+  connectionToHenry(actor: AccountRow, personId: string): FamilyConnection {
+    this.personRow(personId);
+    const henry = this.actor(PUBLIC_ACTOR_ID).person_id;
+    const steps = recordedPath(this.familyLinks(), henry, personId);
+    if (!steps) return { term: null, path: [] };
+    const path = [{ id: henry, via: null }, ...steps].map(({ id, via }) => {
+      const { displayName, identityHidden } = this.identity(actor, this.personRow(id));
+      return { id, displayName, identityHidden, via };
+    });
+    return { term: describePath(steps.map(step => step.via)), path };
+  }
+  private familyLinks(): Relationship[] {
+    // The visualisation permits anonymous nodes and their recorded links. Each
+    // reader projects node labels separately with the actor's current grants.
+    return this.all<RelationshipRow>('SELECT * FROM relationships ORDER BY id').map(row => this.relation(row));
+  }
   private request(actor: AccountRow, row: RequestRow): AccessRequest {
     const person = this.personRow(row.person_id); const requester = this.actor(row.requester_id);
     return { id: row.id, personId: row.person_id, personLabel: this.project(actor, person).displayName, requesterId: row.requester_id, requesterLabel: this.account(actor, requester).label, field: row.field, bundleId: row.bundle_id ?? row.id, reason: row.reason, status: row.status, canDecide: this.controls(actor, person) };
@@ -370,7 +388,7 @@ export class Registry {
   }
   visualisations(actor: AccountRow): VisualisationSnapshot {
     const people = this.all<PersonRow>(`${peopleQuery} ORDER BY p.id`).map(row => this.identity(actor, row));
-    const relationships = this.all<RelationshipRow>('SELECT * FROM relationships ORDER BY id').map(row => this.relation(row));
+    const relationships = this.familyLinks();
     const visiblePeople = new Set(people.filter(person => !person.identityHidden).map(person => person.id));
     const businesses = this.all<VisualBusiness>(`
       SELECT b.id, b.name, b.category, a.person_id AS managerPersonId
@@ -384,10 +402,10 @@ export class Registry {
     const projectionId = createHash('sha256').update(JSON.stringify(projection)).digest('hex');
     return { projectionId, ...projection };
   }
-  reset(actor: AccountRow, value: unknown): Bootstrap {
-    if (!actor.admin) fail(403, 'Only the demo administrator may reset the demo.');
+  reset(actor: AccountRow, value: unknown, invalidateContext?: () => void): Bootstrap {
+    if (this.publicDemo ? actor.id !== PUBLIC_ACTOR_ID : !actor.admin) fail(403, 'This account cannot reset this registry.');
     const body = object(value); keys(body, ['confirmation']);
     if (body.confirmation !== 'RESET') fail(400, 'Confirm reset by supplying RESET.');
-    resetDatabase(this.db); return this.bootstrap(this.actor('a-admin'));
+    resetDatabase(this.db, this.publicDemo, invalidateContext); return this.bootstrap(this.actor(actor.id));
   }
 }

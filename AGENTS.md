@@ -10,7 +10,7 @@ the documentation below.
 
 ## Project documentation
 
-Before design, planning, implementation or review, read the [project index](<docs/AcholiWeb - MOC.md>) and the relevant project notes. Maintain project documentation under `docs/`. Keep accepted decisions, implemented behavior and proposals distinct.
+Before design, planning, implementation or review, read the [project index](<docs/AcholiWeb - MOC.md>) and the relevant project notes. Consult the [release policy](CHANGELOG.md) before scoping a version change. Maintain project documentation under `docs/`. Keep accepted decisions, implemented behavior and proposals distinct.
 
 ## Existing material
 
@@ -35,7 +35,8 @@ Use Node 24.14 or later in the 24.x line. Run `npm ci` for dependencies;
 Run checks hidden; do not use a headed browser without explicit agreement.
 
 Tests use isolated SQLite files. Preserve `data/acholiweb.sqlite`; normal startup
-must not reset it. Schema changes use explicit SQL migrations. Reset is a confirmed
-administrator action restoring the versioned complete seed. See
+must not reset it. Schema changes use explicit SQL migrations. Public demo reset requires confirmation and restores only the active visitor dataset.
+Operator reset requires the administrator. Preserve saved operator files under
+`data/registries/` when exercising either mode. See
 `docs/implementation-contract.md` and `docs/seed-baseline.md` for implementation
 navigation and fixtures. The glossary and accepted ADRs remain the domain sources.

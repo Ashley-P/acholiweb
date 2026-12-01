@@ -15,9 +15,11 @@ export function Badge({ children, tone = '' }: { children: ReactNode; tone?: str
   return <span className={`badge ${tone}`}>{children}</span>;
 }
 
-export function Avatar({ name, private: hidden = false, small = false }: { name: string; private?: boolean; small?: boolean }) {
-  const initials = hidden ? '◇' : name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('');
-  return <span className={`avatar ${small ? 'small' : ''} ${hidden ? 'private' : ''}`} aria-hidden="true">{initials}</span>;
+export function Avatar({ private: hidden = false, small = false }: { name: string; private?: boolean; small?: boolean }) {
+  return <span className={`avatar ${small ? 'small' : ''} ${hidden ? 'private' : ''}`} aria-hidden="true">
+    {hidden ? <svg viewBox="0 0 40 40" fill="none"><rect x="10" y="18" width="20" height="16" rx="4" stroke="currentColor" strokeWidth="2.5" /><path d="M14 18v-5a6 6 0 0 1 12 0v5" stroke="currentColor" strokeWidth="2.5" /><circle cx="20" cy="25" r="2" fill="currentColor" /></svg>
+      : <svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="23" fill="currentColor" opacity=".08"/><circle cx="24" cy="18" r="8" fill="currentColor" opacity=".78"/><path d="M6 43c1-10 8-16 18-16s17 6 18 16a30 30 0 0 1-36 0Z" fill="currentColor" opacity=".6"/></svg>}
+  </span>;
 }
 
 export function Modal({ title, children, onClose, dirty, busy = false }: { title: string; children: ReactNode; onClose: () => void; dirty: boolean; busy?: boolean }) {

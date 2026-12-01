@@ -1,6 +1,6 @@
 # GoAcholi256
 
-A locally runnable community-registry prototype for stakeholder feedback. People, businesses and contacts in the training registries are synthetic. Application version **0.11.0**, Scenario baseline **1.0.0**, Population baseline **1.1.0**, Extended family baseline **1.0.0**, SQLite schema **2**.
+A locally runnable community-registry prototype for stakeholder feedback. People, businesses and contacts in the training registries are synthetic. Application **0.12.0**. Visitor baselines are **1.1.0** for Scenario, **1.2.0** for Population and **1.1.0** for Extended family. Registry schema **2** and the original operator baselines are independent of this release.
 
 ## Requirements and setup
 
@@ -15,35 +15,27 @@ npm start
 
 Open **http://127.0.0.1:3001** in your browser. `npm start` serves both the built interface and backend from this address. Build again after interface changes, and stop/restart `npm start` after backend changes to load new routes and behaviour. For development, `npm run dev` runs Vite at **http://127.0.0.1:5173** and the backend at port **3001**; stop both with Ctrl+C. The launcher does not open a browser window.
 
-The app stores three independent registries under `data/registries/`: `scenario.sqlite`, `population.sqlite` and `extended-family.sqlite`. A fresh setup starts with Scenario demo. Each additional registry is created when first selected. The server-wide choice is saved in `selection.json`. Ordinary restarts preserve edits and the chosen registry. `REGISTRY_DATA_DIR` selects another local directory. The legacy `data/acholiweb.sqlite` (or previously configured `DB_PATH`) remains outside the registry selector. [Extended family Population trial](docs/extended-family-trial.md).
+The public demo is the default. Each browser starts as Henry Otim in its own Scenario. Selecting Population or Extended family creates that dataset for the visitor on first use. A browser cookie identifies the visitor across tabs and restarts. Visitor progress lives under `REGISTRY_DATA_DIR/visitor-demo-v1/` (default parent `data/registries`). Seven days without activity expires all three private datasets. Idle discovery polls do not extend the deadline.
+
+For the original internal review experience, explicitly set `ACHOLIWEB_MODE=operator` when starting a separate local server. Its saved files are `scenario.sqlite`, `population.sqlite`, `extended-family.sqlite` and `selection.json` in the parent directory. Public copies are seeded from code. The legacy `data/acholiweb.sqlite` and saved operator files remain outside visitor reset and cleanup.
 
 Only one backend can own these files at a time. Stop it before opening a registry in another database tool or making a file backup. File-backed storage uses exclusive WAL with full synchronization; network shares are unsupported. `PORT` can select another backend port; the Vite development proxy expects port 3001. The default listener is loopback. Keep the prototype on the local computer.
 
 ## Trying the prototype
 
-Overview combines the selected registry’s counts, tools and insights with **Discover Acholiland**, which links to the history and timeline, cultural traditions and the office-holder directory from the v5.0 reference. Use the appearance control in the Training banner to choose light or dark mode. The footer’s **About this demo** page explains synthetic data and sharing.
+Overview combines the selected registry’s counts, people and family links with **Discover Acholiland**, which links to the history and timeline, cultural traditions and the office-holder directory from the v5.0 reference. Use the appearance control in the Training banner to choose light or dark mode. The footer’s **About this demo** page explains synthetic data and sharing.
 
-Choose **Help** in the Training banner to open the matching section of the user guide. In the navigation rail, **What’s New** shows recent releases, **Credits** opens the **Our team** and **Sources** sections, and **Send feedback** opens a practice dialog and shows its delivery status.
+Choose **Help** in the Training banner to open the matching section of the user guide. In the navigation rail, **What’s New** shows recent releases, **Credits** opens the **Our team** and **Sources** sections, and **Send feedback** opens the email feedback dialog. Set `DEMO_FEEDBACK_ADDRESS` to the owner’s inbox and restart to enable addressed email drafts. The unset state explains that the address is pending.
 
 Add the user-facing summary, release date and version to [in-app release notes](src/client/release-notes.ts) when delivering a new release. Keep the newest entry first.
 
-Population baseline 1.1.0 gives all 5,000 seeded people distinct full names and
-spreads its generated background across Uganda plus 59 overseas cities in 42
-countries (80% of background residences overseas). Home areas and birthplaces
-remain predominantly Uganda-based for a fictional diaspora demonstration. The
-20 core scenario people and all relationships remain unchanged. Existing files
-adopt the new seed only after an explicit Population reset, which discards that
-registry's experiments; rebuilding/restarting alone preserves them.
+Start the welcome tour, choose **Find yourself** in Community Network, then select a relative to see the recorded path from Henry in Family Explorer. **Replay tour** is in the sidebar or phone menu. **Registry** selects Scenario (20 people), Population (5,000) or Extended family (5,000). Switching returns this browser’s tabs to Overview. Submitted writes finish in the dataset where they started.
 
-Use **Registry** beside the identity controls to select **Scenario demo** (20 people, 5 accounts, 10 businesses) or **Population demo** (5,000 people, 1,001 accounts, 1,009 businesses). These are baseline counts, not demographic claims. Both have the same core examples and independent edits, permissions and resets. Registry selection is shared by connected tabs/browsers and survives server restarts; demo identity remains tab-local, falling back to Henry if absent in the destination.
-
-Switching silently discards unsaved drafts, closes editors and returns tabs to Overview. Submitted saves/resets finish in the original registry before switching commits. An unavailable destination leaves the current registry selected and displays an error. **Scenario guide** is a read-only guide to identities, starting states, actions and expected results; its examples assume the reset baseline. See [the scenario coverage guide](docs/scenario-guide.md).
-
-The **Demo identity** control switches the acting member. Curated accounts demonstrate multiple spouses, stewardship, a Basic member with saved records, a requester and an administrator. Switching identities simulates account permissions; it does not authenticate the operator.
+Henry starts as a subscriber. In **Requests**, he can decide Esther’s incoming request for his email. He can separately send a request to another person from their profile. Other controllers retain authority over their own records. The public demo has no account creation or identity selector. In internal operator mode, the identity chooser, scenario guide and administrator tools remain available.
 
 An account holder controls their own person record. **Basic** and **Subscriber** are membership tiers. Stewardship and business management are responsibilities an account can hold alongside either tier. The local prototype assigns one steward per accountless person record and one manager per business, and models administrator privileges as a permission on a member account. [Domain glossary](GLOSSARY.md) · [Hosted registry permissions and audit decision](docs/adr/0007-hosted-registry-permissions-and-audit.md)
 
-**My profile**, below Overview, opens the acting member's existing personal/contact details and family explorer. It stays open for the new member when switching demo identities there; Visualisations retains its selected sub-tab and reloads permitted data on identity changes. Identity switching elsewhere returns to Overview. Following a relative opens People & families, and My profile takes you back to your own record.
+**My profile** opens the acting member’s record. Following a relative opens People & families. The profile and Family Explorer detail panel explain the selected person’s connection to Henry in the visitor demo.
 
 - Explore shared people and families; create a person, edit an authorized record, or add explicit parent/spouse links. A person can exist without an account. Missing relatives remain unrecorded rather than becoming fabricated people.
 - In **Add relationship**, choose a parent, child or spouse. Type in **Find a relative** and select the intended record (Arrow keys and Enter also work), or use **Add a new relative** at the top to fill the full person form in the popup. The new person and link save together; cancelling creates nothing. Parent/child links have no status/date controls; spouse dates depend on Current/Past status. Creating a relative does not create an account.
@@ -52,18 +44,16 @@ An account holder controls their own person record. **Basic** and **Subscriber**
 - **Share information** proactively grants selected fields to a named account after an exact preview. Shared access supports individual/group revocation and a separate per-stewarded-person revoke-all. **Revoke all access to my information** affects only your own person. Explicit grants persist when a person gains an account or changes steward; current controllers handle pending decisions and former stewards lose automatic control access.
 - Cross-controller family additions await the other controller. Pending proposals do not appear as links. Either controller can **Mark as past spouse** immediately. **Correct connection** proposes deleting an incorrect link; a refusal may explicitly go to the administrator, and the existing connection stays until agreement/resolution.
 - Adult member accounts can associate with businesses by mutual proposal/confirmation, with an optional agreed job role. Later role changes need agreement. Associations start Hidden; the person can reveal their name as Associate or with the agreed role. Proposing/confirming, role changes and revealing more require a subscription. Reading, declining/cancelling, hiding/reducing visibility and ending remain free. Either side can end an association; it leaves ordinary listings and stays in involved history.
-- Create an account by linking an accountless person or creating a minimal new person. The new account takes control of that record. This is an intentional demo shortcut, without identity verification or a claim-approval workflow. [Proposed record-claim flow](docs/Roadmap.md#record-control-and-discovery)
-- Request individual restricted fields. Switch to the account holder or steward to approve/deny; approved grants can be revoked. Minor identities use placeholders unless visible to that account. Birth-year-only ages are treated conservatively.
+- In operator mode, create an account by linking an accountless person or creating a minimal new person. The new account takes control of that record. This is an intentional demo shortcut, without identity verification or a claim-approval workflow. [Proposed record-claim flow](docs/Roadmap.md#record-control-and-discovery)
+- Request individual restricted fields. The account holder or steward decides requests; approved grants can be revoked. Minor identities use placeholders unless visible to that account. Birth-year-only ages are treated conservatively.
 - Browse professional skills and businesses as any member. Toggle the simulated subscription to create/edit authorized professional or business records. Turning it off preserves read access to saved owned records.
 - Compare current residence and home areas, explore skill/business breakdowns and recenter the family explorer on another person. These views derive from persisted, actor-visible records.
 
-To restore the active registry's versioned starting state, switch to **Alex Okello — administrator**, open **Demo administration**, choose **Reset demo** and complete the confirmation naming that registry. Its complete baseline is restored; the other registry is unchanged. New accounts and experimental edits in the reset target disappear. Reset is explicit, never part of ordinary startup.
+Use **Start over**, check the dataset named in the dialog and type **RESET** to restore your current private dataset. Other datasets and visitors keep their progress. In operator mode, the administrator can restore the selected operator dataset through **Demo administration**.
 
 ## Visualisations
 
-Open **Visualisations** from the sidebar. Start on the Diaspora globe. Choose Galaxy or More views in the top bar. Find a person opens a record. Filters narrows the scene by search, place or skill. Select a mark, a group or a person to inspect its records. **Open profile** takes you to the existing profile and **Back to Visualisations** reloads the permitted data while restoring exploration. Refresh explicitly after changes made elsewhere. A registry switch clears the exploration.
-
-Comparisons, World map and Family explorer fit narrow screens. The other six views use a desktop layout. Diaspora globe and Community galaxy use local WebGL rendering. World map and Community network provide alternatives if WebGL is unavailable. See [view meanings and limits](docs/visualisations.md) and [geography sources](docs/offline-geography.md).
+The visitor workspace opens Community Network on both phone and desktop. Find yourself selects Henry. Follow a relative into Family Explorer, inspect a branch or open the person’s profile. Use **Back to Visualisations** to return to the current exploration. Phones have a view selector and touch controls. The detailed mobile layouts target Community Network and Family Explorer. The 3D globe and galaxy depend on WebGL. [View meanings and limits](docs/visualisations.md) · [Geography sources](docs/offline-geography.md)
 
 ## Checks
 

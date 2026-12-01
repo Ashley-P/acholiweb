@@ -1,17 +1,19 @@
-# Implementation contract 0.5.0
+# Registry implementation contract
 
-Scenario/legacy reset baselines remain 1.0.0; Population is 1.1.0. Bootstrap's
-baselineVersion comes from persisted metadata, while discovery descriptors name
-the available reset baseline. Reopening older data never applies a new seed.
-Population's location suggestions include the static overseas seed catalogue.
+## Visitor demo in 0.12.0
 
-Standard startup uses RegistryManager with `REGISTRY_DATA_DIR` or data/registries,
-fixed scenario.sqlite/population.sqlite and an atomic selection.json. It does not
-use the old DB_PATH or data/acholiweb.sqlite. Explicit createApp({dbPath,seedProfile?})
-is a single-file fixture seam, not a selectable production profile.
+Ordinary startup creates one visitor catalogue under `REGISTRY_DATA_DIR/visitor-demo-v1`. Foreground `GET /api/registries` creates or resumes an opaque HTTP-only cookie. The catalogue stores a digest and the last activity time. A visitor owns one selection, an epoch and up to three independently seeded SQLite files. Tabs in that browser share the selection. Distinct browser cookies have independent selections and records. A manager opens each dataset only when needed. An exclusive catalogue connection restricts the storage directory to one backend.
+
+`GET /api/registries?poll=1` only observes selection. An expired poll receives HTTP 410. Foreground discovery establishes a fresh Scenario after seven days of inactivity. Sweeps and access-time checks reclaim expired directories within the visitor namespace once active requests release their leases. The client renews activity on real input, including interaction on a static page. The public server resolves Henry (`a-review/p001`) for every route. Member metadata remains available for choosing workflow counterparties. Direct account creation is forbidden, and visitor reset is a narrowly scoped permission on the private dataset.
+
+`GET /api/people/:id/connection` returns a term and a shortest recorded path from Henry, projecting each identity with the same permission check as the profile. A disconnected target returns an empty path. The path includes the direction and current or past status of spouse links. Tree expansion and the selected centre are presentation state.
+
+## Registry selection and review fixtures
+
+Explicit operator mode retains the original files, baseline versions and shared selection under `REGISTRY_DATA_DIR`. Single-file HTTP fixtures use `createApp({dbPath,seedProfile?})`. The saved legacy database is separate. For both managed modes, the request contract below applies within the owning manager.
 
 - GET /api/registries -> RegistrySelection {activeId,epoch,registries}.
-- POST /api/registries/select {id:'scenario'|'population'} -> RegistrySelection.
+- POST /api/registries/select {id:'scenario'|'population'|'extended-family'} -> RegistrySelection.
   Any valid source actor may select; source context must be current. The switch
   waits for accepted data mutations, validates/opens its target, atomically saves
   selection and changes epoch. Failure keeps the prior selection.
@@ -28,7 +30,7 @@ is a single-file fixture seam, not a selectable production profile.
   original registry until completion, including disconnected callers.
 
 Current baseline coverage is documented in docs/scenario-guide.md. ADR0006 owns
-the shared-selection rationale; source types live in src/shared/registry-contracts.ts.
+the internal operator shared-selection rationale; source types live in src/shared/registry-contracts.ts.
 
 The [accepted prototype handoff](<design/Design Handoff - AcholiWeb Local Prototype.md>) owns scope. Shared response types live in src/shared/contracts.ts.
 Consent workflow projections live in src/shared/consent-contracts.ts. ADR 0005
@@ -62,7 +64,7 @@ HTTP routes return plain JSON objects/arrays (errors: {error: string}).
 - GET /api/businesses?q=&available=true -> Business[]; POST /api/businesses BusinessInput -> Business; PATCH /api/businesses/:id partial BusinessInput -> Business. Manager/admin plus acting subscription for mutations.
 - GET /api/visualisations -> VisualisationSnapshot (unique people including permitted anonymous topology, established family links, visible businesses and active, actor-visible associations). The normal captured registry headers and actor checks apply. Read [visualisation meanings and contract](visualisations.md) for disclosure and counting semantics.
 - GET /api/insights -> Insights (only identity-visible people contribute personal geography/skills).
-- POST /api/reset {confirmation:'RESET'} -> Bootstrap (admin only; resets complete baseline).
+- POST /api/reset {confirmation:'RESET'} -> Bootstrap (private visitor with confirmed active dataset, or operator admin; restores complete baseline).
 
 SQLite schema (snake_case; booleans INTEGER):
 Schema 2 adds bundle IDs on requests, explicit grants, proposals, associations and

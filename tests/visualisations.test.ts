@@ -56,7 +56,7 @@ it('keeps management, pending proposals and confirmed associations distinct for 
 
 it('exposes every Population person once and refuses the previous registry context', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'acholiweb-visualisations-scale-'));
-  const app = createApp({ registryDirectory: directory });
+  const app = createApp({ publicDemo: false, registryDirectory: directory });
   const context = (state: RegistrySelection) => ({
     ...headers('a-review'), 'x-registry-id': state.activeId, 'x-registry-epoch': state.epoch,
   });

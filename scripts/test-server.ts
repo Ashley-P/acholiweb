@@ -6,8 +6,16 @@ mkdirSync('.scratch', { recursive: true });
 const directory = process.env.ACHOLIWEB_BROWSER_DIRECTORY ? resolve(process.env.ACHOLIWEB_BROWSER_DIRECTORY) : mkdtempSync(resolve('.scratch/browser-'));
 if (!directory.startsWith(resolve('.scratch') + sep) || !/^browser-[a-zA-Z0-9]{6}$/.test(basename(directory))) throw new Error('Unexpected browser fixture directory.');
 let app: ReturnType<typeof createApp>;
-try { app = createApp({ registryDirectory: join(directory, 'registries'), clientDirectory: process.env.ACHOLIWEB_TEST_CLIENT }); }
+const publicDemo = process.env.ACHOLIWEB_TEST_MODE === 'public';
+let clockOffset = 0;
+try { app = createApp({ publicDemo, now: () => Date.now() + clockOffset, registryDirectory: join(directory, 'registries'), clientDirectory: process.env.ACHOLIWEB_TEST_CLIENT }); }
 catch (error) { rmSync(directory, { recursive: true, force: true }); throw error; }
+if (publicDemo) app.post<{ Body: { days: number } }>('/__test/advance-clock', async (request, reply) => {
+  const days = request.body?.days;
+  if (!Number.isFinite(days) || days < 0 || days > 365) return reply.code(400).send({ error: 'Expected 0 to 365 days.' });
+  clockOffset += Math.round(days * 86_400_000);
+  return { ok: true };
+});
 // Playwright's Windows process kill does not reliably deliver POSIX signals.
 // This route exists only in the isolated test launcher, never the application.
 app.post('/__test/shutdown', async (_request, reply) => {

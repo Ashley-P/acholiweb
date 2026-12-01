@@ -1,4 +1,5 @@
 import type { Relationship } from '../../shared/contracts';
+import { recordedFamilyLinks } from '../../shared/family-links';
 import type { VisualPerson } from '../../shared/visualisation-contracts';
 
 interface Neighbour {
@@ -20,34 +21,19 @@ export interface Branch {
 
 /** A sibling shares a recorded parent. A path always follows recorded links. */
 export function familyIndex(relationships: Relationship[]) {
-  const edges = new Map<string, Neighbour[]>();
-  const parents = new Map<string, string[]>();
-  const children = new Map<string, string[]>();
-  function append<T>(map: Map<string, T[]>, id: string, item: T) {
-    if (!map.has(id)) map.set(id, []);
-    map.get(id)!.push(item);
-  }
-  for (const { fromId, toId, type, status } of relationships) {
-    if (type === 'parent') {
-      append(parents, toId, fromId);
-      append(children, fromId, toId);
-      append(edges, toId, { id: fromId, meaning: 'Parent' });
-      append(edges, fromId, { id: toId, meaning: 'Child' });
-    } else {
-      const meaning = status === 'past' ? 'Past spouse' : 'Current spouse';
-      append(edges, fromId, { id: toId, meaning });
-      append(edges, toId, { id: fromId, meaning });
-    }
-  }
+  const edges = recordedFamilyLinks(relationships);
   return (id: string): Neighbour[] => {
     const relatives = new Map<string, Set<string>>();
     function include(relative: string, meaning: string) {
       if (!relatives.has(relative)) relatives.set(relative, new Set());
       relatives.get(relative)!.add(meaning);
     }
-    for (const edge of edges.get(id) ?? []) include(edge.id, edge.meaning);
-    for (const parent of parents.get(id) ?? []) {
-      for (const sibling of children.get(parent) ?? []) if (sibling !== id) include(sibling, 'Sibling');
+    const direct = edges.get(id) ?? [];
+    for (const edge of direct) include(edge.id, edge.via);
+    for (const parent of direct.filter(step => step.via === 'Parent')) {
+      for (const child of edges.get(parent.id) ?? []) {
+        if (child.via === 'Child' && child.id !== id) include(child.id, 'Sibling');
+      }
     }
     return [...relatives].map(([relative, meanings]) => ({
       id: relative,

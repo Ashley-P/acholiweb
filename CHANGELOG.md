@@ -2,6 +2,10 @@
 
 Versions follow semantic versioning. During 0.x, minor versions introduce prototype capabilities and may change local interfaces/schema; patches fix behavior within that minor version. Schema migrations have their own integer version; the reset baseline has an independent semantic version.
 
+## 0.12.0 — 2026-12-01
+
+Visitors explore as Henry Otim in three private synthetic datasets. A guided tour links Find yourself in Community Network to a relative in Family Explorer, with touch and keyboard controls and a recorded path from Henry. Confirmed Start over restores the current dataset. Seven inactive days expire the visitor’s progress. Feedback supports an owner-configured email draft. [Delivery and verification](<docs/releases/Implementation - GoAcholi256 0.12.0.md>)
+
 ## 0.11.0 — 2026-11-29
 
 GoAcholi256 uses a redesigned Overview with live registry counts, the elephant flag, and light and dark themes. Discover Acholiland links to the census rationale, history, cultural traditions and the filterable directory. The About this demo page describes the synthetic training data and current sharing controls. [Delivery notes](<docs/releases/Implementation - GoAcholi256 0.11.0.md>)

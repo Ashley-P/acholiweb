@@ -1,5 +1,10 @@
 export const releaseNotes = [
   {
+    version: '0.12.0',
+    date: '2026-12-01',
+    summary: 'Explore as Henry Otim in three private demo datasets. Take the guided tour to find Henry and trace a relative in Family Explorer on your phone or desktop.',
+  },
+  {
     version: '0.11.0',
     date: '2026-11-29',
     summary: 'GoAcholi256 brings a redesigned Overview, the elephant flag, light and dark modes, and new pages on Acholi history, traditions and public leadership.',

@@ -19,6 +19,7 @@ const readingTopics = [
 ] as const;
 
 type OverviewProps = PageProps & {
+  startTour: () => void;
   switchActor: (actor: string) => void;
   openSection: (section: Section) => void;
   readLink: (page: ReadingPage) => Pick<ComponentProps<'a'>, 'href' | 'onClick'>;
@@ -39,7 +40,7 @@ function Bars({ title, subtitle, data, onSelect, color = '' }: { title: string; 
   return <section className={`panel chart-panel ${color}`}><div className="panel-heading"><div><h2>{title}</h2><p>{subtitle}</p></div><span className="chart-symbol" aria-hidden="true">▥</span></div>{data.length ? <ul className="bar-chart">{data.map(row => <li key={row.label}><button onClick={() => onSelect(row.label)} aria-label={`Explore ${row.label}, ${row.count}`}><span className="bar-label">{row.label || 'Not recorded'}</span><span className="bar-track"><span className="bar-fill" style={{ width: `${Math.max(1, row.count / maximum * 100)}%` }} /></span><b>{row.count}</b></button></li>)}</ul> : <p className="empty">No recorded data to show.</p>}</section>;
 }
 
-export function Overview({ bootstrap, actor, revision, openPerson, edit, switchActor, openSection, readLink, browsePlace, browseWork }: OverviewProps) {
+export function Overview({ bootstrap, actor, revision, openPerson, edit, startTour, switchActor, openSection, readLink, browsePlace, browseWork }: OverviewProps) {
   const insights = useResource<Insights>(actor, '/insights', revision);
   return <>
     <section className="overview-hero" aria-labelledby="overview-title">
@@ -59,7 +60,14 @@ export function Overview({ bootstrap, actor, revision, openPerson, edit, switchA
       <div><dt>Businesses</dt><dd>{bootstrap.counts.businesses.toLocaleString()}</dd></div>
     </dl>
     <div className="overview-columns">
-      <section aria-labelledby="registry-tools-heading">
+      {bootstrap.publicDemo ? <section aria-labelledby="people-heading">
+        <h2 id="people-heading">Explore people &amp; families</h2>
+        <ul className="panel overview-links">
+          <li><button className="overview-link" type="button" onClick={startTour}><OverviewLinkLabel symbol="✧" name="Take the guided tour" description="Find Henry in the network and follow a relative into the family tree." /></button></li>
+          <li><button className="overview-link" type="button" onClick={() => openPerson(bootstrap.actor.personId)}><OverviewLinkLabel symbol="◉" name="Henry’s profile" description="Meet your demo persona and explore his recorded family." /></button></li>
+          <li><button className="overview-link" type="button" onClick={() => openSection('people')}><OverviewLinkLabel symbol="♧" name="People directory" description="Search for a person or add a record to your dataset." /></button></li>
+        </ul>
+      </section> : <section aria-labelledby="registry-tools-heading">
         <h2 id="registry-tools-heading">Registry tools</h2>
         <ul className="panel overview-links">{registryTools.map(({ id, symbol, description }) =>
           <li key={id}><button className="overview-link" type="button" onClick={() => openSection(id)}>
@@ -71,6 +79,7 @@ export function Overview({ bootstrap, actor, revision, openPerson, edit, switchA
           <button className="text-button" type="button" onClick={() => openPerson(bootstrap.actor.personId)}>Explore my family</button>
         </div>
       </section>
+      }
       <section aria-labelledby="discover-heading">
         <h2 id="discover-heading">Discover Acholiland</h2>
         <ul className="panel overview-links">{readingTopics.map(({ id, symbol, description }) =>
@@ -81,7 +90,7 @@ export function Overview({ bootstrap, actor, revision, openPerson, edit, switchA
       </section>
     </div>
     <div className="section-heading"><div><span className="eyebrow">EXPLORE THE CONNECTIONS</span><h2>Where we live. Where we belong.</h2></div><Badge tone="muted">Synthetic demonstration data</Badge></div>
-    <State loading={insights.loading} error={insights.error}>{insights.data && <><p className="chart-note">Counts reflect {insights.data.visiblePeople} identity-visible records for this account. {insights.data.hiddenPeople} protected identities are excluded from personal breakdowns. Select a row to explore.</p><div className="two-columns"><Bars title="Current residence" subtitle="Where people live today" data={insights.data.residences} onSelect={value => browsePlace('residence', value)} /><Bars title="Ancestral / home area" subtitle="Places people identify as home" data={insights.data.homeAreas} onSelect={value => browsePlace('homeArea', value)} color="gold-chart" /></div><div className="section-heading"><div><span className="eyebrow">KNOWLEDGE & ENTERPRISE</span><h2>What our community can do.</h2></div></div><div className="two-columns"><Bars title="Skills & professions" subtitle="A person may have several skills" data={insights.data.skills} onSelect={value => browseWork('skill', value)} /><Bars title="Business sectors" subtitle="Businesses grouped by their category" data={insights.data.businesses} onSelect={value => browseWork('category', value)} color="gold-chart" /></div></>}</State>
-    <section className="review-section"><div className="section-heading"><div><span className="eyebrow">TRY A DIFFERENT PERSPECTIVE</span><h2>Ready-made review scenarios</h2></div></div><div className="scenario-grid">{bootstrap.accounts.filter(account => account.scenario).map(account => <button key={account.id} className={`scenario-card ${account.id === actor ? 'selected' : ''}`} onClick={() => switchActor(account.id)}><span className="scenario-symbol" aria-hidden="true">{account.admin ? '⚙' : '◇'}</span><span><strong>{account.label}</strong><small>{account.scenario}</small></span><span aria-hidden="true">↗</span></button>)}</div><p className="help-text">Demo switching changes the acting account. It does not authenticate the person using this computer.</p></section>
+    <State loading={insights.loading} error={insights.error}>{insights.data && <><p className="chart-note">Counts reflect {insights.data.visiblePeople} identity-visible records for this account. {insights.data.hiddenPeople} protected identities are excluded from personal breakdowns. Select a row to explore.</p><div className="two-columns place-charts"><Bars title="Current residence" subtitle="Where people live today" data={insights.data.residences} onSelect={value => browsePlace('residence', value)} /><Bars title="Ancestral / home area" subtitle="Places people identify as home" data={insights.data.homeAreas} onSelect={value => browsePlace('homeArea', value)} color="gold-chart" /></div><div className="section-heading"><div><span className="eyebrow">KNOWLEDGE & ENTERPRISE</span><h2>What our community can do.</h2></div></div><div className="two-columns"><Bars title="Skills & professions" subtitle="A person may have several skills" data={insights.data.skills} onSelect={value => browseWork('skill', value)} /><Bars title="Business sectors" subtitle="Businesses grouped by their category" data={insights.data.businesses} onSelect={value => browseWork('category', value)} color="gold-chart" /></div></>}</State>
+    {!bootstrap.publicDemo && <section className="review-section"><div className="section-heading"><div><span className="eyebrow">TRY A DIFFERENT PERSPECTIVE</span><h2>Ready-made review scenarios</h2></div></div><div className="scenario-grid">{bootstrap.accounts.filter(account => account.scenario).map(account => <button key={account.id} className={`scenario-card ${account.id === actor ? 'selected' : ''}`} onClick={() => switchActor(account.id)}><span className="scenario-symbol" aria-hidden="true">{account.admin ? '⚙' : '◇'}</span><span><strong>{account.label}</strong><small>{account.scenario}</small></span><span aria-hidden="true">↗</span></button>)}</div><p className="help-text">Demo switching changes the acting account. It does not authenticate the person using this computer.</p></section>}
   </>;
 }

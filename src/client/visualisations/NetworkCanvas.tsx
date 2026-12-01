@@ -19,6 +19,7 @@ type Props = {
   graph: NetworkLayout;
   active: Layer[];
   selected: string;
+  findSequence?: number;
   highlighted?: ReadonlySet<string>;
   carrying?: boolean;
   inspected?: NetEdge;
@@ -28,8 +29,9 @@ type Props = {
   onEdge: (edge: NetEdge) => void;
 };
 function transform(camera: Camera, width: number, height: number, carrying?: boolean) {
-  const top = Math.min(height * 0.4, carrying ? 152 : 115);
-  const bottom = Math.min(height * 0.24, width < 540 ? 80 : 58);
+  const mobile = matchMedia('(max-width: 760px)').matches;
+  const top = Math.min(height * 0.4, (carrying ? 152 : 115) + (mobile ? 40 : 0));
+  const bottom = Math.min(height * 0.28, mobile ? 120 : width < 540 ? 80 : 58);
   const available = height - top - bottom;
   const sx = width * 0.445 * camera.zoom,
     sy = available * 0.48 * camera.zoom;
@@ -327,7 +329,7 @@ export function NetworkCanvas(props: Props) {
       );
     } else travel({ ...home });
     return () => cancelAnimationFrame(task.current);
-  }, [props.graph, props.selected, props.resetKey]);
+  }, [props.graph, props.selected, props.resetKey, props.findSequence]);
   useEffect(() => {
     if (props.paused) travel(camera.current, 0);
   }, [props.paused]);
@@ -377,7 +379,7 @@ export function NetworkCanvas(props: Props) {
     press.current = null;
     if (drag) return;
     const { x, y } = point(ev);
-    const hit = nearestNode(x, y, 13);
+    const hit = nearestNode(x, y, ev.pointerType === 'touch' ? 22 : 13);
     if (hit) {
       props.onNode(hit.n);
       return;

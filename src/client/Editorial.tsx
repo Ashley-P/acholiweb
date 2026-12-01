@@ -47,7 +47,7 @@ const articles = { history, culture, why };
 
 // These fragments are checked-in editorial copy from the approved v5.0 reference.
 // They contain no runtime data, scripts, event handlers, or third-party embeds.
-export default function Editorial({ page, onOverview }: { page: ReadingPage; onOverview: () => void }) {
+export default function Editorial({ page, onOverview, publicDemo }: { publicDemo?: boolean; page: ReadingPage; onOverview: () => void }) {
   useEffect(() => {
     if (!location.hash) return;
     const target = document.getElementById(location.hash.slice(1));
@@ -61,9 +61,9 @@ export default function Editorial({ page, onOverview }: { page: ReadingPage; onO
       <>
         <p className="editorial-lede">GoAcholi256 is a local training demo for exploring family links, skills and businesses.</p>
         <h2>Synthetic training registries</h2>
-        <p>Scenario, Population and Extended family contain invented people and businesses. Their counts describe the selected registry and cannot be used as population estimates. Changes made in the demo are saved locally to the selected registry.</p>
+        <p>Scenario, Population and Extended family contain invented people and businesses. Their counts describe the selected registry and cannot be used as population estimates. {publicDemo ? 'This browser has its own copy of each dataset you open. Start over restores the selected dataset. Seven days without activity clears your visitor copies.' : 'Changes made in the demo are saved locally to the selected registry.'}</p>
         <h2>Identity and sharing</h2>
-        <p>The demo identity selector changes which account you are reviewing as. It is a training control. Restricted fields follow the selected account’s access, including permissions from the person who controls a record. Use Requests to review access requests and manage information you have shared.</p>
+        <p>{publicDemo ? 'You explore as Henry Otim, a synthetic member with a family and businesses.' : 'The demo identity selector changes which account you are reviewing as. It is a training control.'} Restricted fields follow the selected account’s access, including permissions from the person who controls a record. Use Requests to review access requests and manage information you have shared.</p>
         <h2>Editorial sources</h2>
         <p>The history, traditions and office-holder directory come from the v5.0 Acholiland Development Resources reference. They are reading material with their own references and sit outside the training registries.</p>
       </> : <div dangerouslySetInnerHTML={{ __html: articles[page] }} />}

@@ -27,7 +27,7 @@ async function request(url: string, method: 'GET' | 'POST' = 'GET', payload?: { 
 }
 try {
   let started = performance.now();
-  app = createApp({ registryDirectory });
+  app = createApp({ publicDemo: false, registryDirectory });
   result.scenarioCreationMs = performance.now() - started;
   started = performance.now();
   await request('/api/registries/select', 'POST', { id: 'population' });
@@ -42,7 +42,7 @@ try {
   }
   await app.close();
   started = performance.now();
-  app = createApp({ registryDirectory });
+  app = createApp({ publicDemo: false, registryDirectory });
   result.populationWarmReopenMs = performance.now() - started;
   result.restoredRegistry = (await app.inject({ url: '/api/registries' })).json().activeId;
 } finally {

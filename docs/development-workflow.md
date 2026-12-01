@@ -68,6 +68,8 @@ still require rebuilding the UI or restarting the backend.
 
 ## Test fixtures and local gate
 
+Public browser journeys import `visitor-fixtures.ts` to exercise private cookies and lazy datasets. A separate disposable public launcher exposes a controlled clock for the idle-tab expiry check. The existing operator journeys use `fixtures.ts` and explicitly select internal review mode. Use an installed headless Chromium with access to the disposable loopback port.
+
 Routine HTTP cases use tests/helpers/http-fixture.ts, defaulting to the compact
 Scenario. Choose legacy or Population explicitly when the scenario requires it;
 migration and baseline preservation retain dedicated tests. Both runners default

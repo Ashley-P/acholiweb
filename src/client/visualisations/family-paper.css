@@ -105,13 +105,18 @@
   border-color: #b15e35;
 }
 .kin-record.active {
-  background: #f7e6ca;
-  border-color: #9c4827;
-  box-shadow: 0 0 0 2px #b15e3524;
+  z-index: 2;
+  background: #fff1cf;
+  border: 2px solid #883c21;
+  box-shadow: 0 0 0 3px #fff9eb, 0 0 0 5px #af643a;
 }
 .kin-record.reference {
   border-style: dashed;
 }
+.kin-record.active .kin-person strong { font-weight: 700; }
+.kin-person:focus-visible { outline-offset: 2px; }
+.kin-record.active .kin-person small { font-family: inherit; font-weight: 700; }
+.kin-wires path.traced { stroke-width: 4px; }
 .kin-person {
   padding: 6px 8px;
   align-self: stretch;
@@ -171,6 +176,32 @@
 .kin-empty {
   padding: 30px;
 }
+:root[data-theme='dark'] .scene-family-explorer {
+  --stage-paper: #172321;
+  --stage-ink: #f2eedf;
+  --stage-secondary: #c5cabd;
+}
+:root[data-theme='dark'] .family-paper,
+:root[data-theme='dark'] :is(.kin-command,.kin-foot) {
+  background: #1b2825;
+  color: #e2e6d9;
+  border-color: #526056;
+}
+:root[data-theme='dark'] .kin-command h2,
+:root[data-theme='dark'] .kin-person strong { color: #faf3e5; }
+:root[data-theme='dark'] .kin-command p,
+:root[data-theme='dark'] .kin-person small { color: #c4cdbe; }
+:root[data-theme='dark'] .kin-person span { color: #eac69c; }
+:root[data-theme='dark'] .kin-surface {
+  background: radial-gradient(#a8b9a83b 0.8px, transparent 0.8px) 4px 4px/17px 17px, #16231f;
+  scrollbar-color: #839282 #16231f;
+}
+:root[data-theme='dark'] .kin-record { background: #26362e; border-color: #758477; }
+:root[data-theme='dark'] .kin-record.on-trail { border-color: #f7c184; }
+:root[data-theme='dark'] .kin-record.active { background: #4d3c2c; box-shadow: 0 0 0 3px #19261f, 0 0 0 5px #daa36f; }
+:root[data-theme='dark'] .kin-wires path { stroke: #8a9989; }
+:root[data-theme='dark'] .kin-wires path.traced { stroke: #ffd696; }
+:root[data-theme='dark'] :is(.kin-branch-action,.kin-more) { background: #354138; color: #f5e5cb; border-color: #8f8f77; }
 @keyframes kin-appear {
   from {
     opacity: 0.35;

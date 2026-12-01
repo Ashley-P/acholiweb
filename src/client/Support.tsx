@@ -7,7 +7,7 @@ export type HelpTopic = Exclude<Section, 'admin' | 'credits' | 'whatsNew'>;
 
 const guide: Record<HelpTopic, string[]> = {
   overview: [
-    'Choose Explore my family to open your current demo profile and follow family links.',
+    'Open My profile to explore your recorded family links.',
     'Select a residence, home area, skill or business sector in a chart to browse matching records.',
   ],
   profile: [
@@ -27,7 +27,7 @@ const guide: Record<HelpTopic, string[]> = {
     'Use My outgoing requests to follow requests you sent. Open Shared access to review or revoke information you have shared.',
   ],
   visualisations: [
-    'On desktop, start with Globe or Galaxy, or open More for the full list. On a narrow screen, choose Comparisons, World map or Family explorer.',
+    'Use Community network to find a person, then follow recorded relatives in Family explorer. Choose a view to explore the same dataset another way.',
     'Search for a person or apply filters to explore the records your demo identity can view.',
   ],
 };
@@ -50,16 +50,16 @@ export function HelpGuide({ initialTopic, onClose }: { initialTopic: HelpTopic; 
   </Modal>;
 }
 
-export function FeedbackDialog({ onClose }: { onClose: () => void }) {
+export function FeedbackDialog({ address, onClose }: { address?: string; onClose: () => void }) {
+  const [message, setMessage] = useState('');
+  const subject = encodeURIComponent('GoAcholi256 demo feedback');
   return <Modal title="Send feedback" onClose={onClose} dirty={false}>
     <div className="support-dialog-body">
-      <label>Your feedback
-        <textarea rows={5} aria-describedby="feedback-status" />
-      </label>
-      <div className="feedback-actions">
-        <p id="feedback-status">Feedback sending isn’t set up yet.</p>
-        <button type="button" className="button primary" disabled>Send</button>
-      </div>
+      <p id="feedback-status">{address ? <>Your email app will open a draft addressed to <strong className="feedback-address">{address}</strong>.</> : 'The feedback address is pending. Email drafts will be available here once the owner adds an inbox.'}</p>
+      <label>Your feedback<textarea rows={5} aria-describedby="feedback-status" maxLength={3000} value={message} onChange={event => setMessage(event.target.value)} /></label>
+      <div className="feedback-actions">{address
+        ? <a className="button primary" href={`mailto:${address}?subject=${subject}&body=${encodeURIComponent(message)}`}>Open email draft</a>
+        : <button type="button" className="button primary" disabled>Open email draft</button>}</div>
     </div>
   </Modal>;
 }

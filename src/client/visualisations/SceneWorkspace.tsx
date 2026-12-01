@@ -1,12 +1,22 @@
-import { type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
+import { type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { VisualPerson } from '../../shared/visualisation-contracts';
 import { emptyFilters, matches, views, type Exploration, type Filters, type ViewProps } from './workspace';
 import { ExploreGroup, type Carry } from './GroupControls';
+import { familyIndex } from './family-tree';
+import { HenryConnection } from '../HenryConnection';
 import './scene-workspace.css';
+import './visitor-scenes.css';
 
 type Panel = 'views' | 'filters' | 'find';
 type Props = {
+  actor: string;
+  revision: number;
+  narrow: boolean;
+  tour?: boolean;
+  endTour?: () => void;
+  findYourself: () => void;
+  openFamily: (id: string, fromId: string, relativeIndex?: number) => void;
   scene: ViewProps;
   children: ReactNode;
   backToGroup: () => void;
@@ -58,11 +68,29 @@ export function SceneWorkspace(props: Props) {
   const finder = useRef<HTMLInputElement>(null);
   const inspector = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const findSelf = useRef<HTMLButtonElement>(null);
   const activeFilters = (Object.keys(filters) as (keyof Filters)[]).filter((key) => !!filters[key]);
-  const destination = document.getElementById('scene-navigation');
+  const destination = !props.narrow && document.getElementById('scene-navigation');
   const globe = scene.view === 'Diaspora globe';
   const galaxy = scene.view === 'Community galaxy';
   const network = scene.view === 'Community network';
+  const family = scene.view === 'Family explorer';
+  const visitor = Boolean(scene.visitorPersonId);
+  const eligible = useMemo(() => new Map(scene.people.map(p => [p.id, p])), [scene.people]);
+  const neighbours = useMemo(() => familyIndex(scene.data.relationships), [scene.data.relationships]);
+  const relatives = person && visitor && (network || family)
+    ? neighbours(person.id).filter(relative => eligible.has(relative.id)) : [];
+  const touredRelative = family && person && person.id !== scene.visitorPersonId;
+  const tourText = touredRelative
+    ? 'Read How you’re related to see the recorded path from Henry.'
+    : person?.id === scene.visitorPersonId && network
+      ? 'Choose a relative below to follow them into Family Explorer.'
+      : 'Use Find yourself to locate Henry Otim and open his details.';
+  const guide = props.tour && <aside className="scene-tour" aria-label="Guided tour">
+    <div aria-live="polite"><strong>Guided tour · {touredRelative ? 3 : person?.id === scene.visitorPersonId && network ? 2 : 1} of 3</strong>
+      <p>{tourText}</p></div>
+    <button onClick={props.endTour}>{touredRelative ? 'Finish tour' : 'Leave tour'}</button>
+  </aside>;
   useEffect(() => {
     if (!panel) return;
     function outside(e: PointerEvent) {
@@ -83,8 +111,15 @@ export function SceneWorkspace(props: Props) {
     };
   }, [panel]);
   useEffect(() => {
-    if (person || group) inspector.current?.focus({ preventScroll: true });
-  }, [person?.id, group]);
+    if (person || group) {
+      inspector.current?.focus({ preventScroll: true });
+      inspector.current?.scrollTo(0, 0);
+      if (props.narrow) inspector.current?.scrollIntoView({ block: 'start' });
+    }
+  }, [person?.id, group, props.narrow, scene.view, scene.findSequence]);
+  useEffect(() => {
+    if (props.tour) findSelf.current?.focus();
+  }, [props.tour]);
   function carry(view: ViewProps['view'], mode: Parameters<Carry>[1]) {
     setPanel(undefined);
     setQuery('');
@@ -103,7 +138,11 @@ export function SceneWorkspace(props: Props) {
   }
   const toolbar = (
     <div className="scene-nav" role="navigation" aria-label="Visualisation controls" ref={nav}>
-      <div className="scene-switch">
+      {props.narrow ? <label className="scene-phone-view">View
+        <select aria-label="Visualisation view" value={scene.view} onChange={event => go(event.target.value as ViewProps['view'])}>
+          {views.map(view => <option key={view}>{view}</option>)}
+        </select>
+      </label> : <div className="scene-switch">
         <button aria-label="Diaspora globe" aria-pressed={globe} onClick={() => go('Diaspora globe')}>
           Globe
         </button>
@@ -117,7 +156,7 @@ export function SceneWorkspace(props: Props) {
         >
           {globe || galaxy ? 'More' : scene.view} ▾
         </button>
-      </div>
+      </div>}
       <input
         className="scene-find"
         ref={finder}
@@ -195,8 +234,9 @@ export function SceneWorkspace(props: Props) {
     </div>
   );
   return (
-    <section className={'visualisations scene-workspace ' + (galaxy ? 'is-galaxy' : globe ? 'is-globe' : 'scene-seven scene-' + scene.view.toLowerCase().replaceAll(' ', '-'))}>
+    <section className={'visualisations scene-workspace ' + (visitor ? 'visitor-scene ' : '') + (galaxy ? 'is-galaxy' : globe ? 'is-globe' : 'scene-seven scene-' + scene.view.toLowerCase().replaceAll(' ', '-'))}>
       {destination ? createPortal(toolbar, destination) : toolbar}
+      {(!person || group) && guide}
       <div className="scene-bay">
         <div className="scene-heading">
           <h1 ref={heading} tabIndex={-1}>{scene.view}</h1>
@@ -214,6 +254,7 @@ export function SceneWorkspace(props: Props) {
           {props.carriedStatus}
         </div>
         <div className="scene-actions">
+          {visitor && network && <button className="scene-find-self" ref={findSelf} onClick={props.findYourself}>Find yourself</button>}
           {(globe || galaxy || scene.view === 'Community network' || scene.view === 'Constellations') && <button aria-pressed={scene.paused} onClick={props.toggleMotion}>
             {scene.paused ? 'Resume motion' : 'Pause motion'}
           </button>}
@@ -245,6 +286,10 @@ export function SceneWorkspace(props: Props) {
                 if (scene.view === 'World map') scene.setting('geoPlace', '');
                 if (scene.view === 'Connections flow') scene.setting('ribbon', '');
                 scene.clearInspection();
+                requestAnimationFrame(() => {
+                  const destination = network ? findSelf.current : document.querySelector<HTMLElement>('.kin-record.active .kin-person');
+                  if (destination) destination.focus(); else heading.current?.focus();
+                });
               }}
             >
               ×
@@ -255,6 +300,21 @@ export function SceneWorkspace(props: Props) {
               {group && <button className="scene-profile" onClick={props.backToGroup}>Back to group</button>}
               <h2>{person.displayName}</h2>
               <small>{person.id}</small>
+              {!group && guide}
+              {visitor && family && <HenryConnection actor={props.actor} personId={person.id} revision={props.revision} />}
+              {visitor && (network || family) && <>
+                {relatives.length > 0 && <section className="scene-relatives" aria-label="Recorded relatives">
+                  <h3>{network ? 'Explore a relative' : 'Continue along the family'}</h3>
+                  {relatives.map((relative, index) => <button key={relative.id} onClick={() => props.openFamily(relative.id, person.id, index)}>
+                    <span>{eligible.get(relative.id)!.displayName}<small>{relative.meaning}</small></span>
+                    <span aria-hidden="true">→</span>
+                  </button>)}
+                </section>}
+                {network && <button className="scene-profile" onClick={() => props.openFamily(person.id, person.id)}>Open in Family Explorer</button>}
+                {family && props.narrow && <button className="scene-profile" onClick={() => {
+                  document.querySelector<HTMLElement>('.kin-record.active .kin-person')?.focus();
+                }}>Show selected person in tree</button>}
+              </>}
               <dl>
                 {[
                   ['Residence', person.residence],

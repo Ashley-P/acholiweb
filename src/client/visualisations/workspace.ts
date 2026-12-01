@@ -56,6 +56,8 @@ export interface ViewProps {
   groupOnly?: boolean;
   carrying?: boolean;
   selectedId: string;
+  visitorPersonId?: string;
+  findSequence?: number;
   selectPerson: (id: string) => void;
   clearInspection: () => void;
   inspectGroup: (title: string, ids: string[], detail?: string) => void;

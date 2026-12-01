@@ -6,5 +6,6 @@ import './styles.css';
 import './support.css';
 import './overview.css';
 import './editorial.css';
+import './visitor.css';
 
 createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>);

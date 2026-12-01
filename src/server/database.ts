@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { seedDatabase } from './seed.js';
+import { applyPublicBaseline } from './public-baseline.js';
 import { isRegistryId, type RegistryId } from '../shared/registry-contracts.js';
 
 export { PLACES } from './seed.js';
@@ -21,7 +22,7 @@ export function transaction<T>(db: DatabaseSync, operation: () => T): T {
 }
 
 /** Opens persistent local state; seeding never overwrites an existing baseline. */
-export function openDatabase(path: string, profile?: RegistryId): DatabaseSync {
+export function openDatabase(path: string, profile?: RegistryId, publicDemo = false): DatabaseSync {
   if (path.startsWith('\\\\') || path.startsWith('//')) throw new Error('Use a local filesystem path for the AcholiWeb database; network shares are unsupported.');
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
   const db = new DatabaseSync(path);
@@ -56,7 +57,7 @@ export function openDatabase(path: string, profile?: RegistryId): DatabaseSync {
     if (!baseline) {
       const count = Number((db.prepare('SELECT count(*) AS count FROM people').get() as { count: number }).count);
       if (count !== 0) throw new Error('Existing records have no recognized baseline metadata. Refusing to replace them.');
-      transaction(db, () => seedDatabase(db, profile));
+      transaction(db, () => seed(db, profile, publicDemo));
     }
     return db;
   } catch (error) {
@@ -69,13 +70,22 @@ export function openDatabase(path: string, profile?: RegistryId): DatabaseSync {
 }
 
 /** Restore every mutable table in one transaction, or leave existing state intact. */
-export function resetDatabase(db: DatabaseSync): void {
+export function resetDatabase(db: DatabaseSync, publicDemo = false, invalidateContext?: () => void): void {
   const profile = (db.prepare("SELECT value FROM meta WHERE key='registry_profile'").get() as { value: string } | undefined)?.value;
   if (profile !== undefined && !isRegistryId(profile)) throw new Error('The registry baseline is not recognised.');
   transaction(db, () => {
     // Deferred stewardship references permit the people/accounts cycle to be
     // replaced atomically without temporarily disabling foreign-key validation.
     db.exec('DELETE FROM request_updates; DELETE FROM proposals; DELETE FROM associations; DELETE FROM grants; DELETE FROM requests; DELETE FROM businesses; DELETE FROM professions; DELETE FROM relationships; DELETE FROM accounts; DELETE FROM people; DELETE FROM meta;');
-    seedDatabase(db, profile);
+    seed(db, profile, publicDemo);
+    invalidateContext?.();
   });
+}
+
+function seed(db: DatabaseSync, profile: RegistryId | undefined, publicDemo: boolean) {
+  seedDatabase(db, profile);
+  if (publicDemo) {
+    if (!profile) throw new Error('A visitor copy requires a named synthetic baseline.');
+    applyPublicBaseline(db, profile);
+  }
 }
