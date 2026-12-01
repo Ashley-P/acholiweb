@@ -4,7 +4,7 @@ import { npmCommand } from './npm-command.mjs';
 const staged = spawnSync('git', ['diff', '--cached', '--check'], { windowsHide: true, stdio: 'inherit' });
 if (staged.status !== 0) process.exitCode = staged.status ?? 1;
 else {
-  console.log('Pre-commit: checking working-tree types. Full tests remain an explicit finishing check.');
+  console.log('Pre-commit: checking working-tree types. Choose further checks based on the change.');
   try {
     const [command, args] = npmCommand(['run', 'typecheck']);
     const result = spawnSync(command, args, { windowsHide: true, stdio: 'inherit' });
