@@ -1,6 +1,6 @@
 # GoAcholi256 0.12.1 Family Explorer polish
 
-1 December 2026. The previous delivery was `fa573fe` (0.12.0). This work started on a clean `master` at `dcaab86`, which integrated the site-wide demonstration notice. The approved patch includes that notice and the [Family Explorer polish handoff](<../Archive/Design Briefs/Design Handoff - GoAcholi256 0.12.1 Family Explorer polish.md>).
+1 December 2026. The local delivery commit is `ce01d7a1618ce4d2f0a01cc4cdad23b67e5395f4` on `master`. The previous delivery was `fa573fe` (0.12.0). This work started at `dcaab86`, which integrated the site-wide demonstration notice. The approved patch includes that notice and the [Family Explorer polish handoff](<../Archive/Design Briefs/Design Handoff - GoAcholi256 0.12.1 Family Explorer polish.md>).
 
 ## What changed
 
@@ -29,7 +29,7 @@ Local evidence under `.scratch/`:
 - Focused phone rerun, `verification/2026-12-01T03-40-29.053Z-a53bee0d-8bb3-441a-8e60-6172d8986dd1/`
 - Final Scenario light and dark, Extended family light and dark at reading zoom, the Extended family fit overview, and the phone tour and return, `browser-results/bc24ec78-b757-477a-923c-e758c3e735bb/`
 
-SHA-256 matched before and after the complete check for the legacy database, the three operator registries and the registry selection file. The patch requires no migration or reset. The health endpoint at port 3001 reported 0.12.0. A backend restart loads 0.12.1. The runtime check left the process and its data alone.
+SHA-256 matched before and after the complete check for the legacy database, the three operator registries and the registry selection file. The health endpoint at port 3001 reported 0.12.0. A backend restart loads 0.12.1.
 
 ## Visual judgment and owner acceptance
 

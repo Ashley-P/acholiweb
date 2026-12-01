@@ -13,7 +13,7 @@ type:
 - Documentation home: `docs/` (AcholiWeb Obsidian vault)
 - Selected stack: TypeScript, React/Vite, Fastify and SQLite through Node's
   built-in module, with SQL migrations, Vitest and headless Playwright.
-- Local prototype **0.12.1** adds mouse panning, clearer parent and spouse links in Family Explorer, and the site-wide demonstration notice. The guided visitor demo opens as Henry Otim with private datasets and Henry-relative family paths. Hardware and owner visual acceptance remain open.
+- Local prototype **0.12.1** (delivery `ce01d7a`) adds mouse panning, clearer parent and spouse links in Family Explorer, and the site-wide demonstration notice. The guided visitor demo opens as Henry Otim with private datasets and Henry-relative family paths. Hardware and owner visual acceptance remain open.
 - [Release policy and changelog](../CHANGELOG.md)
 
 ## Existing material
