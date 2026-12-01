@@ -39,6 +39,8 @@ This judgment comes from rendered Chromium captures. Owner visual acceptance and
 
 ## Wheel and pinch zoom follow-up
 
+The local follow-up commit is `650fabef40e6755397544ea9dc221ae44e9503a0` on `master`.
+
 Scroll up or down over either Family Explorer arrangement to zoom at the mouse pointer. On a phone, pinch with two fingers to zoom and swipe with one finger to pan. The controls and What’s New entry describe both gestures.
 
 Three focused headless Chromium journeys verified pointer-anchored wheel zoom in both arrangements, two-finger zoom in and out on the 390 × 844 touch viewport, native one-finger panning, and subsequent selection and profile navigation. In the complete check, typecheck, the production client build and all 81 Vitest checks passed. Playwright passed 72 of 73 journeys. The remaining carried-group journey timed out waiting for Diaspora globe readiness and passed in a one-worker rerun. Physical-phone testing remains open.
