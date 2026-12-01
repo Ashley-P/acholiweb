@@ -13,7 +13,7 @@ type:
 - Documentation home: `docs/` (AcholiWeb Obsidian vault)
 - Selected stack: TypeScript, React/Vite, Fastify and SQLite through Node's
   built-in module, with SQL migrations, Vitest and headless Playwright.
-- Local prototype **0.12.0** opens as Henry Otim, with a guided phone and desktop journey, private visitor datasets, seven-day inactivity expiry and Henry-relative family paths. The original operator datasets remain available in explicit review mode. Hardware and owner visual acceptance remain open.
+- Local prototype **0.12.0** (delivery `fa573fe`) opens as Henry Otim, with a guided phone and desktop journey, private visitor datasets, seven-day inactivity expiry and Henry-relative family paths. The original operator datasets remain available in explicit review mode. Hardware and owner visual acceptance remain open.
 - [Release policy and changelog](../CHANGELOG.md)
 
 ## Existing material

@@ -1,6 +1,6 @@
 # GoAcholi256 0.12.0 — visitor demo
 
-1 December 2026. The previous implementation was `234a7ce`. Work began on `master` at `3861339`. The approved minor release introduces private visitor storage, onboarding and phone exploration. [Design handoff](<../Archive/Design Briefs/Design Handoff - GoAcholi256 0.12.0 visitor demo.md>)
+1 December 2026. The previous implementation was `234a7ce`. Work began on `master` at `3861339`. The delivery commit is `fa573fe3b772b0b241ca4ac8ab8aba992e4e06a7`. The approved minor release introduces private visitor storage, onboarding and phone exploration. [Design handoff](<../Archive/Design Briefs/Design Handoff - GoAcholi256 0.12.0 visitor demo.md>)
 
 ## What a visitor can do
 
