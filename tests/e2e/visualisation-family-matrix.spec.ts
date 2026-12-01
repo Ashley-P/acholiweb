@@ -90,7 +90,7 @@ test('family tree expands a third recorded generation, collapses the branch and 
 });
 
 for (const arrangement of ['tree', 'radial']) {
-  test(`desktop mouse pans ${arrangement} without selecting or expanding on release`, async ({ page }) => {
+  test(`desktop mouse pans and zooms ${arrangement} without selecting or expanding on release`, async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Visualisations', exact: true }).click();
     await page.getByRole('button', { name: 'More views' }).click();
@@ -102,6 +102,18 @@ for (const arrangement of ['tree', 'radial']) {
     const active = area.locator('.kin-record.active');
     const position = () => area.evaluate(el => ({ x: el.scrollLeft, y: el.scrollTop }));
     const fit = page.getByRole('button', { name: 'Fit tree', exact: true });
+    await fit.click();
+    await active.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
+    const activeCard = (await active.boundingBox())!;
+    const pointer = { x: activeCard.x + activeCard.width * 0.3, y: activeCard.y + activeCard.height * 0.4 };
+    await page.mouse.move(pointer.x, pointer.y);
+    await page.mouse.wheel(0, -110);
+    await expect.poll(async () => (await active.boundingBox())!.width).toBeGreaterThan(activeCard.width + 10);
+    const enlarged = (await active.boundingBox())!;
+    expect(Math.abs(enlarged.x + enlarged.width * 0.3 - pointer.x)).toBeLessThan(2);
+    expect(Math.abs(enlarged.y + enlarged.height * 0.4 - pointer.y)).toBeLessThan(2);
+    await page.mouse.wheel(0, 110);
+    await expect.poll(async () => Math.abs((await active.boundingBox())!.width - activeCard.width)).toBeLessThan(1);
     await fit.click();
     const start = await position();
     const box = (await area.boundingBox())!;

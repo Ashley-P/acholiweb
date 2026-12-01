@@ -2,7 +2,7 @@ export const releaseNotes = [
   {
     version: '0.12.1',
     date: '2026-12-01',
-    summary: 'Drag to pan Family Explorer with a mouse. Generations connects shared children to their recorded parents and distinguishes current and past spouses. A site-wide notice identifies the demonstration and its illustrative member data.',
+    summary: 'Drag to pan Family Explorer with a mouse. Scroll over the diagram or pinch it on a phone to zoom. Generations connects shared children to their recorded parents and distinguishes current and past spouses. A site-wide notice identifies the demonstration and its illustrative member data.',
   },
   {
     version: '0.12.0',

@@ -67,6 +67,7 @@
   overflow: auto;
   overscroll-behavior: contain;
   overflow-anchor: none;
+  touch-action: pan-x pan-y;
   scrollbar-width: thin;
   scrollbar-color: #c9c0ac #f5f0e5;
   background:

@@ -7,6 +7,12 @@ import './family-matrix.css';
 import './family-paper.css';
 
 const mouseDragThreshold = 5;
+const minimumZoom = 0.5;
+const maximumZoom = 2;
+
+type ViewAnchor = { x: number; y: number } & (
+  { key: string } | { diagramX: number; diagramY: number; zoom: number }
+);
 
 interface PanGesture {
   pointer: number;
@@ -76,7 +82,8 @@ function FamilyExplorer(props: ViewProps) {
   }
 
   const [size, setSize] = useState({ width: 900, height: 520 });
-  const anchor = useRef<{ key: string; x: number; y: number } | null>(null);
+  const anchor = useRef<ViewAnchor | null>(null);
+  const pinchDistance = useRef<number | null>(null);
   const visibleRoot = useRef('');
   const fit = chart
     ? Math.min(1.45, Math.max(1, size.width - 28) / chart.width, Math.max(1, size.height - 30) / chart.height)
@@ -126,16 +133,76 @@ function FamilyExplorer(props: ViewProps) {
       }
     }
     if (anchor.current) {
-      const old = anchor.current,
-        node = nodes?.find((n) => n.branch.key === old.key),
-        area = viewport.current;
-      if (node && area) {
-        area.scrollLeft = size.width / 2 + node.x * zoom - old.x;
-        area.scrollTop = size.height / 2 + node.y * zoom - old.y;
+      const old = anchor.current;
+      const point = 'key' in old
+        ? nodes?.find((n) => n.branch.key === old.key)
+        : { x: old.diagramX, y: old.diagramY };
+      const area = viewport.current;
+      if (point && area) {
+        area.scrollLeft = size.width / 2 + point.x * zoom - old.x;
+        area.scrollTop = size.height / 2 + point.y * zoom - old.y;
       }
       anchor.current = null;
     }
   }, [chart, root?.id, selectedId, zoom, size, radial, props.resetKey]);
+  useLayoutEffect(() => {
+    const element = viewport.current;
+    if (!element) return;
+    const area = element;
+
+    function zoomAt(ratio: number, clientX: number, clientY: number) {
+      const pending = anchor.current;
+      const scale = pending && 'zoom' in pending ? pending.zoom : zoom;
+      // Fit tree can settle below the regular minimum on a wide branch.
+      const next = Math.max(Math.min(scale, fit, minimumZoom), Math.min(maximumZoom, scale * ratio));
+      if (next === scale) return;
+      const rect = area.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      anchor.current = {
+        x, y, zoom: next,
+        diagramX: (area.scrollLeft + x - size.width / 2) / zoom,
+        diagramY: (area.scrollTop + y - size.height / 2) / zoom,
+      };
+      setting('treeZoom', String(next));
+    }
+
+    function wheel(event: WheelEvent) {
+      const { deltaMode, deltaY } = event;
+      if (!deltaY || event.ctrlKey) return;
+      event.preventDefault();
+      if (gesture.current) return;
+      const unit = deltaMode === WheelEvent.DOM_DELTA_LINE ? 16
+        : deltaMode === WheelEvent.DOM_DELTA_PAGE ? size.height : 1;
+      zoomAt(Math.exp(-deltaY * unit / 350), event.clientX, event.clientY);
+    }
+
+    function trackPinch(event: TouchEvent) {
+      const [first, second] = event.touches;
+      if (event.touches.length !== 2 || !area.contains(first.target as Node)
+        || !area.contains(second.target as Node)) {
+        pinchDistance.current = null;
+        return;
+      }
+      if (event.cancelable) event.preventDefault();
+      suppressClick.current = true;
+      const distance = Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY);
+      const previous = pinchDistance.current;
+      pinchDistance.current = distance;
+      if (previous && distance) {
+        zoomAt(distance / previous, (first.clientX + second.clientX) / 2, (first.clientY + second.clientY) / 2);
+      }
+    }
+
+    area.addEventListener('wheel', wheel, { passive: false });
+    const touchEvents = ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const;
+    for (const event of touchEvents) area.addEventListener(event, trackPinch, { passive: false });
+    return () => {
+      area.removeEventListener('wheel', wheel);
+      for (const event of touchEvents) area.removeEventListener(event, trackPinch);
+    };
+  }, [root?.id, fit, setting, size, zoom]);
+
   function expand(branch: Branch, open: boolean) {
     const next = new Set(expanded);
     if (open) next.add(branch.person.id);
@@ -335,10 +402,10 @@ function FamilyExplorer(props: ViewProps) {
         <div className="kin-tools">
           <button
             aria-label="Zoom out family tree"
-            disabled={zoom <= 0.5}
+            disabled={zoom <= minimumZoom}
             onClick={() => {
               anchorHere(active.key);
-              setting('treeZoom', String(Math.max(0.5, zoom / 1.2)));
+              setting('treeZoom', String(Math.max(minimumZoom, zoom / 1.2)));
             }}
           >
             −
@@ -358,10 +425,10 @@ function FamilyExplorer(props: ViewProps) {
           </button>
           <button
             aria-label="Zoom in family tree"
-            disabled={zoom >= 2}
+            disabled={zoom >= maximumZoom}
             onClick={() => {
               anchorHere(active.key);
-              setting('treeZoom', String(Math.min(2, zoom * 1.2)));
+              setting('treeZoom', String(Math.min(maximumZoom, zoom * 1.2)));
             }}
           >
             +

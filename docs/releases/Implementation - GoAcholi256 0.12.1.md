@@ -1,6 +1,6 @@
 # GoAcholi256 0.12.1 Family Explorer polish
 
-1 December 2026. The local delivery commit is `ce01d7a1618ce4d2f0a01cc4cdad23b67e5395f4` on `master`. The previous delivery was `fa573fe` (0.12.0). This work started at `dcaab86`, which integrated the site-wide demonstration notice. The approved patch includes that notice and the [Family Explorer polish handoff](<../Archive/Design Briefs/Design Handoff - GoAcholi256 0.12.1 Family Explorer polish.md>).
+1 December 2026. The initial local delivery commit is `ce01d7a1618ce4d2f0a01cc4cdad23b67e5395f4` on `master`. The previous delivery was `fa573fe` (0.12.0). This work started at `dcaab86`, which integrated the site-wide demonstration notice. The approved patch includes that notice and the [Family Explorer polish handoff](<../Archive/Design Briefs/Design Handoff - GoAcholi256 0.12.1 Family Explorer polish.md>).
 
 ## What changed
 
@@ -36,3 +36,12 @@ SHA-256 matched before and after the complete check for the legacy database, the
 In the inspected Scenario captures, Alex Otyeno’s parents are **Henry Otim and Peter Ojok**, and Henry’s current spouses are **Rose Auma and Anna Lamaro**. Peter is shown as a past spouse. Ruth’s arrow goes to Henry. In the larger branch, the selected line is visible among the dotted sibling links. Fit tree shows the whole branch at a reduced scale, and zoom or pan brings individual cards into reading view.
 
 This judgment comes from rendered Chromium captures. Owner visual acceptance and hands-on mouse, keyboard and physical-phone testing remain open.
+
+## Wheel and pinch zoom follow-up
+
+Scroll up or down over either Family Explorer arrangement to zoom at the mouse pointer. On a phone, pinch with two fingers to zoom and swipe with one finger to pan. The controls and What’s New entry describe both gestures.
+
+Three focused headless Chromium journeys verified pointer-anchored wheel zoom in both arrangements, two-finger zoom in and out on the 390 × 844 touch viewport, native one-finger panning, and subsequent selection and profile navigation. In the complete check, typecheck, the production client build and all 81 Vitest checks passed. Playwright passed 72 of 73 journeys. The remaining carried-group journey timed out waiting for Diaspora globe readiness and passed in a one-worker rerun. Physical-phone testing remains open.
+
+- Integrated check, `.scratch/verification/2026-12-01T03-50-56.485Z-df3ecf74-333a-4442-b6d7-6d6973e7b23d/`
+- Isolated globe rerun, `.scratch/verification/2026-12-01T03-54-18.736Z-5c55c816-6870-450d-9174-d19cb4a3a949/`

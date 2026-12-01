@@ -38,8 +38,30 @@ test.describe('Visitor phone exploration', () => {
     // Hold at the end before lifting so the swipe scrolls without a fling.
     await page.evaluate(() => new Promise<void>(resolve => setTimeout(resolve, 150)));
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await cdp.detach();
     await expect.poll(() => tree.evaluate(el => el.scrollTop)).toBeGreaterThan(beforeSwipe + 15);
+    const centre = { x: surface.x + surface.width / 2, y: surface.y + surface.height / 2 };
+    const touchPair = (distance: number) => [
+      { id: 1, x: centre.x - distance, y: centre.y },
+      { id: 2, x: centre.x + distance, y: centre.y },
+    ];
+    async function pinch(distances: number[]) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: touchPair(distances[0]) });
+      for (const distance of distances.slice(1)) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: touchPair(distance) });
+        await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())));
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    }
+    const pageScale = await page.evaluate(() => visualViewport?.scale);
+    const cardWidth = async () => (await selected.boundingBox())!.width;
+    const initialWidth = await cardWidth();
+    await pinch([42, 52, 62, 72]);
+    await expect.poll(cardWidth).toBeGreaterThan(initialWidth + 15);
+    const zoomedWidth = await cardWidth();
+    await pinch([72, 62, 52, 42]);
+    await expect.poll(cardWidth).toBeLessThan(zoomedWidth - 15);
+    expect(await page.evaluate(() => visualViewport?.scale)).toBe(pageScale);
+    await cdp.detach();
     await expect(selected).toHaveAccessibleName(/David Ogena/);
     await expect(tree).not.toHaveClass(/is-panning/);
     await page.getByRole('button', { name: 'Centre on this person' }).tap();
