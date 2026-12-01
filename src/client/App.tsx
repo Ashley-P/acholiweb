@@ -373,6 +373,10 @@ export function App() {
         {helpTopic && <button type="button" className="text-button" aria-haspopup="dialog" onClick={() => setSupportDialog(helpTopic)}>Help</button>}
         <button className="theme-toggle" type="button" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}>{theme === 'dark' ? '☀' : '☾'}</button>
       </div>
+      <div className="site-demo-notice" role="note">
+        <p>This is currently a DEMONSTRATION ONLY website. ALL MEMBER DATA ARE AI GENERATED DATA for illustration only.</p>
+        <p>This website will change to a full production-enabled website where Acholi people will be able to register their details. A date will be provided for that event.</p>
+      </div>
       <header className="topbar">
         <div className="breadcrumb"><span className="breadcrumb-parent">Community registry <span aria-hidden="true">/</span></span><strong>{reading ? readingPages[reading] : sectionLabels[section]}</strong></div>
       </header>

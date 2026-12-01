@@ -27,6 +27,28 @@
   padding-inline: 10px;
 }
 
+.site-demo-notice {
+  display: grid;
+  gap: 6px;
+  flex: 0 0 auto;
+  margin: 12px clamp(15px, 2.5vw, 36px);
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-inline-start: 5px solid #c00000;
+  border-radius: 12px;
+  background: var(--surface);
+}
+.site-demo-notice p {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.site-demo-notice p:first-child { color: #c00000; }
+:root[data-theme='dark'] .site-demo-notice p:first-child { color: #ff8a80; }
+
+
 .rail .rail-bottom {
   border-top: 0;
   padding-top: 0;

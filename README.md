@@ -25,7 +25,7 @@ Only one backend can own these files at a time. Stop it before opening a registr
 
 Overview combines the selected registry’s counts, people and family links with **Discover Acholiland**, which links to the history and timeline, cultural traditions and the office-holder directory from the v5.0 reference. Use the appearance control in the Training banner to choose light or dark mode. The footer’s **About this demo** page explains synthetic data and sharing.
 
-Choose **Help** in the Training banner to open the matching section of the user guide. In the navigation rail, **What’s New** shows recent releases, **Credits** opens the **Our team** and **Sources** sections, and **Send feedback** opens the email feedback dialog. Set `DEMO_FEEDBACK_ADDRESS` to the owner’s inbox and restart to enable addressed email drafts. The unset state explains that the address is pending.
+The demonstration notice appears across the app, including editorial pages and Visualisations. Choose **Help** in the Training banner to open the matching section of the user guide. In the navigation rail, **What’s New** shows recent releases, **Credits** opens the **Our team** and **Sources** sections, and **Send feedback** opens the email feedback dialog. Set `DEMO_FEEDBACK_ADDRESS` to the owner’s inbox and restart to enable addressed email drafts. The unset state explains that the address is pending.
 
 Add the user-facing summary, release date and version to [in-app release notes](src/client/release-notes.ts) when delivering a new release. Keep the newest entry first.
 
