@@ -11,8 +11,38 @@ async function enterAsHenry(page: Page) {
   await section(page, 'My profile').click();
   await expect(page.getByRole('heading', { name: 'Henry Otim', exact: true })).toBeVisible();
   await expect(page.getByRole('combobox', { name: 'Demo identity' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Create account' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Create account', exact: true })).toBeVisible();
 }
+
+test('a public visitor can create and use a private synthetic account, then return to Henry', async ({ page }) => {
+  await enterAsHenry(page);
+  await page.getByRole('button', { name: 'Create account', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Create a demo account' });
+  await dialog.getByLabel('Display name').fill('Invented Visitor');
+  await dialog.getByLabel(/^Birth year/).fill('1990');
+  await dialog.getByRole('button', { name: 'Create account & switch' }).click();
+  const identity = page.getByRole('combobox', { name: 'Demo identity' });
+  await expect(identity.locator('option:checked')).toHaveText('Invented Visitor');
+  await expect(identity.locator('option')).toHaveText(['Henry Otim', 'Invented Visitor']);
+  await section(page, 'My profile').click();
+  await expect(page.getByRole('heading', { name: 'Invented Visitor', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Edit person', exact: true })).toBeVisible();
+  await page.reload();
+  await expect(identity.locator('option:checked')).toHaveText('Invented Visitor');
+
+  await page.getByRole('button', { name: /Henry’s profile/ }).click();
+  await expect(page.getByRole('heading', { name: 'Henry Otim', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Edit person', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Relationship to Henry Otim' })).toContainText('Starting person');
+  await section(page, 'People & families').click();
+  await page.getByRole('searchbox', { name: 'Search people', exact: true }).fill('David Ogena');
+  await page.getByRole('button', { name: /David Ogena.*p012/ }).click();
+  await page.getByRole('button', { name: 'Show relationship in Family Explorer', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Family of Henry Otim' })).toBeVisible();
+  await expect(page.locator('.kin-record.active strong')).toHaveText('David Ogena');
+  await identity.selectOption({ label: 'Henry Otim' });
+  await expect(identity.locator('option:checked')).toHaveText('Henry Otim');
+});
 
 async function chooseDataset(page: Page, id: string) {
   await registry(page).selectOption(id);

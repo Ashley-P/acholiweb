@@ -17,7 +17,7 @@ export interface CreatedRelative { person: Person; relationship: Relationship }
 export interface AccessRequest { id: string; personId: string; personLabel: string; requesterId: string; requesterLabel: string; field: RestrictedField; reason: string; status: 'pending' | 'approved' | 'denied' | 'revoked'; canDecide: boolean; bundleId?: string }
 export interface BusinessInput { name: string; category: string; description: string; location: string; available: boolean }
 export interface Business extends BusinessInput { id: string; managerId: string; managerLabel: string; canEdit: boolean }
-export interface Bootstrap { publicDemo?: boolean; feedbackAddress?: string; version: string; baselineVersion: string; actor: Account; accounts: Account[]; counts: { people: number; accounts: number; businesses: number }; places: string[]; registry?: { id: RegistryId; epoch: string; label: string } }
+export interface Bootstrap { publicDemo?: boolean; demoAccounts?: Account[]; henryPersonId?: string; feedbackAddress?: string; version: string; baselineVersion: string; actor: Account; accounts: Account[]; counts: { people: number; accounts: number; businesses: number }; places: string[]; registry?: { id: RegistryId; epoch: string; label: string } }
 export interface Family { people: Person[]; relationships: Relationship[] }
 export type FamilyStep = 'Parent' | 'Child' | 'Current spouse' | 'Past spouse';
 export interface FamilyConnection {

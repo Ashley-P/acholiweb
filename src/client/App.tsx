@@ -41,6 +41,9 @@ function initialActor() {
 
 export function App() {
   const [reviewActor, setActor] = useState(initialActor);
+  const [visitorActor, setVisitorActor] = useState(() => {
+    try { return sessionStorage.getItem('goacholi256.demo-actor') || ''; } catch { return ''; }
+  });
   const [revision, setRevision] = useState(0);
   const registryChanges = useRef<BroadcastChannel>(null);
   const [section, setSection] = useState<Section>('overview');
@@ -65,7 +68,10 @@ export function App() {
   const [switchingRegistry, setSwitchingRegistry] = useState(false);
   const registrySelection = useRegistrySelection();
   const publicDemo = registrySelection?.publicDemo;
-  const actor = publicDemo ? 'a-review' : reviewActor;
+  const renderEpoch = registrySelection?.epoch;
+  const visitorActorPrefix = renderEpoch + ':';
+  const rememberedVisitor = visitorActor.startsWith(visitorActorPrefix) ? visitorActor.slice(visitorActorPrefix.length) : '';
+  const actor = publicDemo ? rememberedVisitor || 'a-review' : reviewActor;
   const [sessionExpired, setSessionExpired] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [tour, setTour] = useState(false);
@@ -78,6 +84,7 @@ export function App() {
   }
   function startTour() {
     if (!guard()) return;
+    if (publicDemo && actor !== 'a-review') rememberActor('a-review');
     dismissWelcome('start');
     changeReading();
     setMenuOpen(false);
@@ -91,7 +98,7 @@ export function App() {
   const inbox = useResource<Inbox>(actor, '/inbox', revision, Boolean(registrySelection));
   const pendingCount = inbox.data?.pendingCount || 0;
   const bootstrap = resource.data;
-  const renderEpoch = registrySelection?.epoch;
+  const showVisitorIdentity = bootstrap ? (bootstrap.demoAccounts?.length ?? 0) > 1 : Boolean(rememberedVisitor);
   const currentContext = () => getRegistrySelection()?.epoch === renderEpoch;
   const activeRegistry = registrySelection?.registries.find(item => item.id === registrySelection.activeId);
 
@@ -170,9 +177,8 @@ export function App() {
 
   useEffect(() => {
     if (resource.errorStatus === 401 && actor !== 'a-review') {
-      setExploration(previous => ({...previous, settings:{}, inspection:undefined, carried:undefined, paused:true}));
-      setRevalidate(true); setFromVisuals(false); setActor('a-review');
-      try { localStorage.setItem('acholiweb.actor', 'a-review'); } catch { /* This tab can continue without persistence. */ }
+      setExploration(previous => ({...previous, settings:{}, inspection:undefined, carried:undefined, recordedRoute:undefined, paused:true}));
+      setRevalidate(true); setFromVisuals(false); rememberActor('a-review');
     }
   }, [resource.errorStatus, actor]);
 
@@ -262,11 +268,20 @@ export function App() {
     if (publicDemo) window.scrollTo(0, 0);
   }
   function switchActor(next: string) {
-    if (!guard()) return;
-    setFromVisuals(false); setRevalidate(true);
-    setExploration(previous => ({...previous, settings:{}, inspection:undefined, carried:undefined, paused:true}));
-    setActor(next); setPersonId(undefined); setSection(current => current === 'profile' || current === 'visualisations' ? current : 'overview'); setActionError('');
-    try { localStorage.setItem('acholiweb.actor', next); } catch { /* Actor remains usable for this tab. */ }
+    if (next === actor || !guard()) return;
+    setFromVisuals(false); setRevalidate(true); setTour(false);
+    setExploration(previous => ({...previous, settings:{}, inspection:undefined, carried:undefined, recordedRoute:undefined, paused:true}));
+    rememberActor(next); setPersonId(undefined); setSection(current => current === 'profile' || current === 'visualisations' ? current : 'overview'); setActionError('');
+  }
+  function rememberActor(next: string) {
+    if (publicDemo) {
+      const value = visitorActorPrefix + next;
+      setVisitorActor(value);
+      try { sessionStorage.setItem('goacholi256.demo-actor', value); } catch { /* This tab can continue without persistence. */ }
+    } else {
+      setActor(next);
+      try { localStorage.setItem('acholiweb.actor', next); } catch { /* This tab can continue without persistence. */ }
+    }
   }
   function changed(message = 'Changes saved.') {
     if (!currentContext()) return;
@@ -285,8 +300,9 @@ export function App() {
   function accountCreated(next: string) {
     if (!currentContext()) return;
     changeReading();
-    setEditor(undefined); setDirty(false); setExploration(freshExploration()); setFromVisuals(false); setActor(next); setPersonId(undefined); setSection('overview');
-    try { localStorage.setItem('acholiweb.actor', next); } catch { /* The new actor still works for this tab. */ }
+    setEditor(undefined); setDirty(false); setTour(false); setFromVisuals(false);
+    setExploration(publicDemo ? { ...freshExploration(), view: 'Community network' } : freshExploration());
+    rememberActor(next); setPersonId(undefined); setSection('overview');
     changed('Account created. You are now reviewing as the new member.');
   }
   function openPerson(id: string) {
@@ -299,7 +315,7 @@ export function App() {
   function openRecordedRoute(path: FamilyConnection['path']) {
     const root = path[0]?.id;
     const destination = path.at(-1)?.id;
-    if (!publicDemo || !root || root !== bootstrap?.actor.personId || !destination
+    if (!publicDemo || !root || root !== bootstrap?.henryPersonId || !destination
       || destination === root || destination !== personId || !guard()) return;
     changeReading();
     setMenuOpen(false); setTour(false); setFromVisuals(false);
@@ -412,9 +428,17 @@ export function App() {
       <div className="identity-bar">
         {immersive && <div id="scene-navigation" />}
         <RegistryControls selection={registrySelection} accounts={bootstrap?.accounts} busy={busy} switching={switchingRegistry} onSelect={id => { void switchRegistry(id); }} />
-        {publicDemo ? <strong className="visitor-persona">{bootstrap?.actor.label || 'Henry Otim'}</strong> : registrySelection && <><span className="identity-caption">REVIEWING AS</span>{bootstrap && <Avatar name={bootstrap.actor.label} small />}<label className="actor-label"><span className="sr-only">Demo identity</span><select aria-label="Demo identity" value={actor} disabled={busy || switchingRegistry} onChange={event => switchActor(event.target.value)}>{bootstrap ? <>{bootstrap.accounts.filter(account => account.scenario).length > 0 && <optgroup label="Curated review scenarios">{bootstrap.accounts.filter(account => account.scenario).map(account => <option key={account.id} value={account.id}>{account.label} — {account.scenario}</option>)}</optgroup>}<optgroup label="Other member accounts">{bootstrap.accounts.filter(account => !account.scenario).map(account => <option key={account.id} value={account.id}>{account.label}</option>)}</optgroup></> : <option value={actor}>Loading demo identity…</option>}</select></label></>}
+        {publicDemo ? (showVisitorIdentity
+          ? <label className="actor-label"><span className="sr-only">Demo identity</span>
+              <select aria-label="Demo identity" value={actor} disabled={!bootstrap || busy || switchingRegistry} onChange={event => switchActor(event.target.value)}>
+                {bootstrap?.demoAccounts?.map(account => <option key={account.id} value={account.id}>{account.label}</option>)
+                  ?? <option value={actor}>Loading demo identity…</option>}
+              </select>
+            </label>
+          : <strong className="visitor-persona">{bootstrap?.actor.label || 'Henry Otim'}</strong>
+        ) : registrySelection && <><span className="identity-caption">REVIEWING AS</span>{bootstrap && <Avatar name={bootstrap.actor.label} small />}<label className="actor-label"><span className="sr-only">Demo identity</span><select aria-label="Demo identity" value={actor} disabled={busy || switchingRegistry} onChange={event => switchActor(event.target.value)}>{bootstrap ? <>{bootstrap.accounts.filter(account => account.scenario).length > 0 && <optgroup label="Curated review scenarios">{bootstrap.accounts.filter(account => account.scenario).map(account => <option key={account.id} value={account.id}>{account.label} — {account.scenario}</option>)}</optgroup>}<optgroup label="Other member accounts">{bootstrap.accounts.filter(account => !account.scenario).map(account => <option key={account.id} value={account.id}>{account.label}</option>)}</optgroup></> : <option value={actor}>Loading demo identity…</option>}</select></label></>}
         {bootstrap && <><button className={`subscription-switch ${bootstrap.actor.subscriber ? 'on' : ''}`} disabled={busy || switchingRegistry} onClick={toggleSubscription} aria-label={bootstrap.actor.subscriber ? 'Turn demo subscription off' : 'Turn demo subscription on'}><span aria-hidden="true">●</span> {bootstrap.actor.subscriber ? 'Subscriber' : 'Free member'} <small>demo</small></button>
-          {!publicDemo && <button className="text-button" disabled={switchingRegistry} onClick={() => pageProps?.edit({ kind: 'account' })}>Create account <span aria-hidden="true">↗</span></button>}
+          <button className="text-button" disabled={busy || switchingRegistry} onClick={() => pageProps?.edit({ kind: 'account' })}>Create account <span aria-hidden="true">↗</span></button>
         </>}
       </div>
       <main id="main" tabIndex={-1}>
@@ -426,7 +450,7 @@ export function App() {
         </Suspense> : supportPage ?? <State loading={registrySelection ? resource.loading : !registryError} error={registrySelection ? resource.error : registryError}>
           {bootstrap && pageProps && <div key={`${renderEpoch}:${actor}`} className="page-content" inert={switchingRegistry ? true : undefined}>
             {section === 'overview' && <Overview startTour={startTour} {...pageProps} switchActor={switchActor} openSection={next => navigate(next, true)} readLink={readLink} browsePlace={(field, value) => { navigate('people'); setQuery(''); setPlaceFacet({ field, value }); }} browseWork={(field, value) => { navigate('work'); setWorkQuery(''); setWorkFacet({ field, value }); }} />}
-            {section === 'visualisations' && <Visualisations visitorPersonId={publicDemo ? bootstrap.actor.personId : undefined} tour={tour} endTour={() => setTour(false)} {...pageProps} exploration={exploration} update={setExploration} revalidate={revalidate} validated={()=>setRevalidate(false)} />}
+            {section === 'visualisations' && <Visualisations visitorPersonId={publicDemo ? bootstrap.actor.personId : undefined} henryPersonId={bootstrap.henryPersonId} tour={tour} endTour={() => setTour(false)} {...pageProps} exploration={exploration} update={setExploration} revalidate={revalidate} validated={()=>setRevalidate(false)} />}
             {section === 'profile' && <Profile {...pageProps} personId={bootstrap.actor.personId} backLabel={fromVisuals ? 'Back to Visualisations' : undefined} back={() => navigate(fromVisuals ? 'visualisations' : 'people')} />}
             {section === 'people' && <People {...pageProps} personId={personId} openRoute={openRecordedRoute} query={query} setQuery={setQuery} facet={placeFacet} clearFacet={() => setPlaceFacet(undefined)} backLabel={fromVisuals ? 'Back to Visualisations' : undefined} back={() => { if (fromVisuals) navigate('visualisations'); else if (guard()) setPersonId(undefined); }} />}
             {section === 'work' && <Work {...pageProps} query={workQuery} setQuery={setWorkQuery} facet={workFacet} clearFacet={() => setWorkFacet(undefined)} />}

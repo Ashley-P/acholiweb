@@ -42,6 +42,7 @@ function Bars({ title, subtitle, data, onSelect, color = '' }: { title: string; 
 
 export function Overview({ bootstrap, actor, revision, openPerson, edit, startTour, switchActor, openSection, readLink, browsePlace, browseWork }: OverviewProps) {
   const insights = useResource<Insights>(actor, '/insights', revision);
+  const { henryPersonId } = bootstrap;
   return <>
     <section className="overview-hero" aria-labelledby="overview-title">
       <h1 id="overview-title">Global Census of Acholiland Development Resources</h1>
@@ -64,7 +65,7 @@ export function Overview({ bootstrap, actor, revision, openPerson, edit, startTo
         <h2 id="people-heading">Explore people &amp; families</h2>
         <ul className="panel overview-links">
           <li><button className="overview-link" type="button" onClick={startTour}><OverviewLinkLabel symbol="✧" name="Take the guided tour" description="Find Henry in the network and follow a relative into the family tree." /></button></li>
-          <li><button className="overview-link" type="button" onClick={() => openPerson(bootstrap.actor.personId)}><OverviewLinkLabel symbol="◉" name="Henry’s profile" description="Meet your demo persona and explore his recorded family." /></button></li>
+          {henryPersonId && <li><button className="overview-link" type="button" onClick={() => openPerson(henryPersonId)}><OverviewLinkLabel symbol="◉" name="Henry’s profile" description="Meet the starting demo persona and explore his recorded family." /></button></li>}
           <li><button className="overview-link" type="button" onClick={() => openSection('people')}><OverviewLinkLabel symbol="♧" name="People directory" description="Search for a person or add a record to your dataset." /></button></li>
         </ul>
       </section> : <section aria-labelledby="registry-tools-heading">

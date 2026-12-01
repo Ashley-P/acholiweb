@@ -23,6 +23,7 @@ const personFields = ['displayName', 'birthYear', 'isChild', 'residence', 'homeA
 const businessFields = ['name', 'category', 'description', 'location', 'available'];
 const restrictedFields: RestrictedField[] = ['email', 'phone', 'identity'];
 const id = (prefix: string) => `${prefix}-${randomUUID()}`;
+const isVisitorAccount = (id: unknown): id is string => typeof id === 'string' && id.startsWith('demo-account-');
 
 /** Owns persisted registry behavior and all actor-specific projections. */
 export class Registry {
@@ -47,6 +48,10 @@ export class Registry {
     const actor = this.one<AccountRow>('SELECT * FROM accounts WHERE id=?', actorId);
     if (!actor) fail(401, 'Choose a valid demo account.');
     return actor;
+  }
+  publicActor(requestedId: unknown) {
+    // Only accounts created in this visitor's captured registry can replace Henry.
+    return this.actor(isVisitorAccount(requestedId) ? requestedId : PUBLIC_ACTOR_ID);
   }
   private personRow(personId: string): PersonRow {
     const person = this.one<PersonRow>(`${peopleQuery} WHERE p.id=?`, personId);
@@ -87,7 +92,12 @@ export class Registry {
   bootstrap(actor: AccountRow): Bootstrap {
     const baselineVersion = this.one<{value:string}>("SELECT value FROM meta WHERE key='baseline_version'")!.value;
     const population = this.one<{value:string}>("SELECT value FROM meta WHERE key='registry_profile'")?.value === 'population';
-    return { version: APP_VERSION, baselineVersion, actor: this.account(actor, actor), accounts: this.all<AccountRow>('SELECT * FROM accounts ORDER BY scenario IS NULL, label,id').map(row => this.account(actor, row)), counts: { people: Number(this.one<{count:number}>('SELECT count(*) AS count FROM people')!.count), accounts: Number(this.one<{count:number}>('SELECT count(*) AS count FROM accounts')!.count), businesses: this.businesses(actor).length }, places: population ? [...new Set([...PLACES, ...OVERSEAS_RESIDENCES])] : PLACES };
+    const accounts = this.all<AccountRow>('SELECT * FROM accounts ORDER BY scenario IS NULL, label,id').map(row => this.account(actor, row));
+    const demo = this.publicDemo ? {
+      henryPersonId: this.actor(PUBLIC_ACTOR_ID).person_id,
+      demoAccounts: accounts.filter(account => account.id === PUBLIC_ACTOR_ID || isVisitorAccount(account.id)),
+    } : undefined;
+    return { ...demo, version: APP_VERSION, baselineVersion, actor: this.account(actor, actor), accounts, counts: { people: Number(this.one<{count:number}>('SELECT count(*) AS count FROM people')!.count), accounts: accounts.length, businesses: this.businesses(actor).length }, places: population ? [...new Set([...PLACES, ...OVERSEAS_RESIDENCES])] : PLACES };
   }
   people(actor: AccountRow, query = '', professionals = false, available = false): Person[] {
     const search = query.trim().toLocaleLowerCase();
@@ -135,7 +145,8 @@ export class Registry {
       const person = this.personRow(personId);
       if (person.account_id) fail(409, 'This person already has an account.');
       if (this.project(actor, person).identityHidden) fail(403, 'Ask the record steward or administrator to create this account.');
-      const accountId = id('account');
+      if (this.publicDemo && body.personId !== undefined) this.editable(actor, person);
+      const accountId = id(this.publicDemo ? 'demo-account' : 'account');
       this.run('INSERT INTO accounts(id,person_id,label,admin,subscriber,scenario) VALUES(?,?,?,0,0,NULL)', accountId, personId, person.display_name);
       this.run('UPDATE people SET steward_id=NULL WHERE id=?', personId);
       return this.account(actor, this.actor(accountId));

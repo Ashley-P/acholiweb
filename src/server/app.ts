@@ -29,10 +29,13 @@ export function createApp(options: { dbPath?: string; seedProfile?: RegistryId; 
   const feedbackAddress = address && /^[a-z0-9._+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(address) && address.trim() === address ? address : undefined;
   const visitorRequests = new WeakMap<FastifyRequest, ReturnType<VisitorStore['acquire']>>();
   const managerFor = (request: FastifyRequest) => visitorRequests.get(request)?.manager ?? operator;
-  const actorId = (request: FastifyRequest) => publicDemo ? PUBLIC_ACTOR_ID : request.headers['x-actor-id'];
+  const actorId = (request: FastifyRequest) => request.headers['x-actor-id'];
   const contexts = new WeakMap<FastifyRequest, { registry: Registry; context?: { id: RegistryId; epoch: string; label: string }; release: () => void }>();
   const finished = new WeakSet<FastifyRequest>();
   const registry = (request: FastifyRequest) => contexts.get(request)!.registry;
+  const actor = (request: FastifyRequest, fallback?: string) => publicDemo
+    ? registry(request).publicActor(actorId(request))
+    : registry(request).actor(actorId(request) ?? fallback);
   const release = (request: FastifyRequest) => {
     contexts.get(request)?.release();
     visitorRequests.get(request)?.release();
@@ -97,7 +100,7 @@ export function createApp(options: { dbPath?: string; seedProfile?: RegistryId; 
     reply.code(status).send({ error: status < 500 ? known.message : 'The local registry could not complete that action.' });
   });
   app.get('/api/health', async () => ({ version: APP_VERSION }));
-  app.get('/api/bootstrap', async request => ({ ...registry(request).bootstrap(registry(request).actor(actorId(request) ?? 'a-review')), publicDemo, feedbackAddress, ...(contexts.get(request)?.context ? { registry: contexts.get(request)!.context } : {}) }));
+  app.get('/api/bootstrap', async request => ({ ...registry(request).bootstrap(actor(request, PUBLIC_ACTOR_ID)), publicDemo, feedbackAddress, ...(contexts.get(request)?.context ? { registry: contexts.get(request)!.context } : {}) }));
   if (!fixture) {
     app.get('/api/registries', async request => managerFor(request)!.state());
     app.post('/api/registries/select', async request => {
@@ -106,7 +109,6 @@ export function createApp(options: { dbPath?: string; seedProfile?: RegistryId; 
     });
   }
   app.register(async routes => {
-    const actor = (request: FastifyRequest) => registry(request).actor(actorId(request));
     routes.addHook('preHandler', async request => { actor(request); });
     routes.get<{ Querystring: { q?: string } }>('/people', async request => registry(request).people(actor(request), search(request.query.q)));
     routes.get<{ Params: { id: string } }>('/people/:id', async request => registry(request).person(actor(request), request.params.id));
@@ -114,10 +116,7 @@ export function createApp(options: { dbPath?: string; seedProfile?: RegistryId; 
     routes.post('/people', async (request, reply) => reply.code(201).send(registry(request).createPerson(actor(request), request.body)));
     routes.post<{ Params: { id: string } }>('/people/:id/relatives', async (request, reply) => reply.code(201).send(registry(request).createRelative(actor(request), request.params.id, request.body)));
     routes.patch<{ Params: { id: string } }>('/people/:id', async request => registry(request).updatePerson(actor(request), request.params.id, request.body));
-    routes.post('/accounts', async (request, reply) => {
-      if (publicDemo) throw new RegistryError(403, 'Account creation is disabled in the public demo.');
-      return reply.code(201).send(registry(request).createAccount(actor(request), request.body));
-    });
+    routes.post('/accounts', async (request, reply) => reply.code(201).send(registry(request).createAccount(actor(request), request.body)));
     routes.patch<{ Params: { id: string } }>('/accounts/:id/subscription', async request => registry(request).subscription(actor(request), request.params.id, request.body));
     routes.patch<{ Params: { id: string } }>('/people/:id/steward', async request => registry(request).steward(actor(request), request.params.id, request.body));
     routes.post('/relationships', async (request, reply) => reply.code(201).send(registry(request).addRelationship(actor(request), request.body)));
@@ -144,7 +143,7 @@ export function createApp(options: { dbPath?: string; seedProfile?: RegistryId; 
     routes.patch<{ Params: { id: string } }>('/businesses/:id', async request => registry(request).updateBusiness(actor(request), request.params.id, request.body));
     routes.get('/insights', async request => registry(request).insights(actor(request)));
     routes.get('/visualisations', async request => registry(request).visualisations(actor(request)));
-    routes.post('/reset', async request => registry(request).reset(actor(request), request.body,
+    routes.post('/reset', async request => registry(request).reset(publicDemo ? registry(request).actor(PUBLIC_ACTOR_ID) : actor(request), request.body,
       publicDemo ? () => managerFor(request)!.invalidateAfterReset() : undefined));
   }, { prefix: '/api' });
   const dist = resolve(options.clientDirectory ?? 'dist');

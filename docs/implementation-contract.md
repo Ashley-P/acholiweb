@@ -1,10 +1,12 @@
 # Registry implementation contract
 
-## Visitor demo in 0.12.0
+## Visitor demo
 
 Ordinary startup creates one visitor catalogue under `REGISTRY_DATA_DIR/visitor-demo-v1`. Foreground `GET /api/registries` creates or resumes an opaque HTTP-only cookie. The catalogue stores a digest and the last activity time. A visitor owns one selection, an epoch and up to three independently seeded SQLite files. Tabs in that browser share the selection. Distinct browser cookies have independent selections and records. A manager opens each dataset only when needed. An exclusive catalogue connection restricts the storage directory to one backend.
 
-`GET /api/registries?poll=1` only observes selection. An expired poll receives HTTP 410. Foreground discovery establishes a fresh Scenario after seven days of inactivity. Sweeps and access-time checks reclaim expired directories within the visitor namespace once active requests release their leases. The client renews activity on real input, including interaction on a static page. The public server resolves Henry (`a-review/p001`) for every route. Member metadata remains available for choosing workflow counterparties. Direct account creation is forbidden, and visitor reset is a narrowly scoped permission on the private dataset.
+`GET /api/registries?poll=1` only observes selection. An expired poll receives HTTP 410. Foreground discovery establishes a fresh Scenario after seven days of inactivity. Sweeps and access-time checks reclaim expired directories within the visitor namespace once active requests release their leases. The client renews activity on real input, including interaction on a static page.
+
+Henry (`a-review/p001`) is the default actor. In public mode, `POST /api/accounts` creates a basic synthetic account. Linking an existing person requires stewardship and identity visibility. The HTTP-only visitor cookie and captured registry determine the scope in which a demo-created account ID can act. Other seeded accounts remain available as workflow counterparties. Bootstrap lists the selectable identities separately. The current identity survives reload in the same tab and epoch. A registry switch, reset or fresh visitor session begins as Henry. Every selectable demo identity can initiate the existing confirmed reset of its private dataset.
 
 `GET /api/people/:id/connection` returns a term and a shortest recorded path from Henry, projecting each identity with the same permission check as the profile. A disconnected target returns an empty path. The path includes the direction and current or past status of spouse links. Tree expansion and the selected centre are presentation state.
 

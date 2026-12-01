@@ -12,6 +12,7 @@ type Panel = 'views' | 'filters' | 'find';
 type Props = {
   actor: string;
   revision: number;
+  fromHenry: boolean;
   narrow: boolean;
   tour?: boolean;
   endTour?: () => void;
@@ -301,7 +302,7 @@ export function SceneWorkspace(props: Props) {
               <h2>{person.displayName}</h2>
               <small>{person.id}</small>
               {!group && guide}
-              {visitor && family && <HenryConnection actor={props.actor} personId={person.id} revision={props.revision} />}
+              {visitor && family && <HenryConnection actor={props.actor} personId={person.id} revision={props.revision} fromHenry={props.fromHenry} />}
               {visitor && (network || family) && <>
                 {relatives.length > 0 && <section className="scene-relatives" aria-label="Recorded relatives">
                   <h3>{network ? 'Explore a relative' : 'Continue along the family'}</h3>

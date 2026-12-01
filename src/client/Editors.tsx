@@ -45,11 +45,14 @@ function AccountEditor(props: EditorProps) {
   const [mode, setMode] = useState<'new' | 'existing'>(existing ? 'existing' : 'new');
   const [search, setSearch] = useState('');
   const created = useRef<string | undefined>(undefined);
-  const people = useResource<Person[]>(actor, `/people?q=${encodeURIComponent(search)}`);
-  const options = people.data?.filter(person => !person.accountId && !person.identityHidden) || [];
-  if (existing && !options.some(person => person.id === existing.id)) options.unshift(existing);
+  const people = useResource<Person[]>(actor, `/people?q=${encodeURIComponent(search)}`, 0, mode === 'existing');
+  const canLink = (person: Person) => !person.accountId && !person.identityHidden && (!bootstrap.publicDemo || person.canEdit);
+  const options = people.data?.filter(canLink) || [];
+  if (existing && canLink(existing) && !options.some(person => person.id === existing.id)) options.unshift(existing);
   return <Modal title="Create a demo account" onClose={close} dirty={dirty} busy={busy}><MutationForm onDirty={onDirty} onBusy={onBusy} onSaved={() => { if (created.current) switchActor(created.current); }} submitLabel="Create account & switch" onSave={async form => { const account = await request<Account>(actor, '/accounts', 'POST', mode === 'existing' ? { personId: formText(form, 'personId') } : { person: personFromForm(form) }); created.current = account.id; }}>
-    <p className="form-intro">Link an accountless person, or create a new person and account together. The new account controls that person's record.</p><div className="segmented"><label><input type="radio" name="accountMode" checked={mode === 'new'} onChange={() => setMode('new')} /> New person</label><label><input type="radio" name="accountMode" checked={mode === 'existing'} onChange={() => setMode('existing')} /> Existing person</label></div>
+    <p className="form-intro">{bootstrap.publicDemo
+      ? 'Create a new person or link a person you steward in this demo dataset. The new account controls that person’s record.'
+      : "Link an accountless person, or create a new person and account together. The new account controls that person's record."}</p><div className="segmented"><label><input type="radio" name="accountMode" checked={mode === 'new'} onChange={() => setMode('new')} /> New person</label><label><input type="radio" name="accountMode" checked={mode === 'existing'} onChange={() => setMode('existing')} /> Existing person</label></div>
     {mode === 'new' ? <PersonFields places={bootstrap.places} /> : <><label>Find an accountless person<input type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search name or place…" /></label><label>Person to link<select name="personId" required defaultValue={existing?.id || ''}><option value="" disabled>Choose an existing person</option>{options.map(person => <option key={person.id} value={person.id}>{person.displayName} · {person.id}</option>)}</select></label>{people.error && <p className="error" role="alert">{people.error}</p>}<p className="help-text">Protected identities are omitted. Use a permitted identity to manage those records.</p></>}
     <p className="help-text">This is a password-free review tool, without identity verification. Only use invented details.</p>
   </MutationForm></Modal>;

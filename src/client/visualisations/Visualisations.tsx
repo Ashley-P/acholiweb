@@ -19,6 +19,7 @@ type Props = {
   actor: string;
   revision: number;
   visitorPersonId?: string;
+  henryPersonId?: string;
   tour?: boolean;
   endTour?: () => void;
   openPerson: (id: string) => void;
@@ -101,6 +102,7 @@ function Explorer({
   actor,
   revision,
   visitorPersonId,
+  henryPersonId,
   tour,
   endTour,
 }: Props & { data: VisualisationSnapshot; refresh: () => void }) {
@@ -139,9 +141,9 @@ function Explorer({
   const groupMembers = useMemo(() => group ? people.filter(p => group.ids.has(p.id)) : [], [group, people]);
   const requestedRoute = x.view === 'Family explorer' ? x.recordedRoute : undefined;
   const recordedRoute = useMemo(() =>
-    requestedRoute && requestedRoute.at(-1)?.id === x.selectedId && validRecordedRoute(requestedRoute, data, visitorPersonId)
+    requestedRoute && requestedRoute.at(-1)?.id === x.selectedId && validRecordedRoute(requestedRoute, data, henryPersonId)
       ? requestedRoute : undefined,
-    [requestedRoute, x.selectedId, data, visitorPersonId],
+    [requestedRoute, x.selectedId, data, henryPersonId],
   );
   const routeUnavailable = Boolean(requestedRoute && !recordedRoute);
   const person = routeUnavailable ? undefined : people.find((p) => p.id === x.selectedId);
@@ -279,7 +281,7 @@ function Explorer({
   }
   if (!narrow || visitorPersonId) {
     return <SceneWorkspace scene={scene} group={group} groupMembers={groupMembers} person={person} carry={carry}
-      actor={actor} revision={revision} tour={tour} endTour={endTour}
+      actor={actor} revision={revision} fromHenry={visitorPersonId === henryPersonId} tour={tour} endTour={endTour}
       narrow={narrow} findYourself={findYourself} openFamily={openFamily}
       carriedStatus={carriedStatus}
       backToGroup={() => update(s => ({...s, selectedId:''}))}

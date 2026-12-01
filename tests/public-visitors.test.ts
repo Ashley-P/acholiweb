@@ -127,14 +127,42 @@ it('expires only the idle visitor on the seven-day boundary while discovery is p
   expect((await readHenry(app, active)).residence).toBe('Active session progress');
 });
 
-it('resolves only Henry, rejects account creation, projects protected fields and serves the configured feedback address', async () => {
+it('keeps seeded actors as counterparties and limits synthetic accounts to the captured visitor dataset', async () => {
   const app = fixture().open(), visitor = await discover(app);
   const alternate = { ...headers(visitor), 'x-actor-id': 'a-admin' };
   const boot = (await app.inject({ url: '/api/bootstrap', headers: alternate })).json();
   expect(boot).toMatchObject({ publicDemo: true, feedbackAddress: 'feedback@example.test', actor: { personId: 'p001', label: 'Henry Otim', admin: false, subscriber: true } });
+  expect(boot.demoAccounts.map((account: { id: string }) => account.id)).toEqual(['a-review']);
   expect((await app.inject({ url: '/api/people/p006', headers: alternate })).json()).toMatchObject({ identityHidden: true });
   expect((await app.inject({ method: 'POST', url: '/api/accounts', headers: alternate, payload: { personId: 'p007' } })).statusCode).toBe(403);
   expect((await app.inject({ method: 'PATCH', url: '/api/people/p002', headers: alternate, payload: { residence: 'Disallowed other account edit' } })).statusCode).toBe(403);
+
+  const created = await app.inject({ method: 'POST', url: '/api/accounts', headers: headers(visitor),
+    payload: { person: { displayName: 'Invented Visitor', birthYear: 1990 } } });
+  expect(created.statusCode, created.body).toBe(201);
+  const account = created.json();
+  expect(account).toMatchObject({ label: 'Invented Visitor', admin: false, subscriber: false });
+  const asNewAccount = { ...headers(visitor), 'x-actor-id': account.id };
+  const asVisitor = await app.inject({ url: '/api/bootstrap', headers: asNewAccount });
+  expect(asVisitor.json()).toMatchObject({ actor: { id: account.id }, henryPersonId: 'p001' });
+  expect(asVisitor.json().demoAccounts.map((item: { id: string }) => item.id)).toEqual(['a-review', account.id]);
+  expect((await app.inject({ method: 'PATCH', url: '/api/people/p001', headers: asNewAccount,
+    payload: { residence: 'Another person’s record' } })).statusCode).toBe(403);
+  const stewarded = await app.inject({ method: 'POST', url: '/api/people', headers: asNewAccount,
+    payload: { displayName: 'Invented Relative', birthYear: 1980 } });
+  expect(stewarded.statusCode, stewarded.body).toBe(201);
+  const linked = await app.inject({ method: 'POST', url: '/api/accounts', headers: asNewAccount,
+    payload: { personId: stewarded.json().id } });
+  expect(linked.statusCode, linked.body).toBe(201);
+  expect(linked.json().personId).toBe(stewarded.json().id);
+
+  const other = await discover(app);
+  expect((await app.inject({ url: '/api/bootstrap', headers: { ...headers(other), 'x-actor-id': account.id } })).statusCode).toBe(401);
+  const reset = await app.inject({ method: 'POST', url: '/api/reset', headers: asNewAccount, payload: { confirmation: 'RESET' } });
+  expect(reset.statusCode, reset.body).toBe(200);
+  visitor.state = (await discover(app, visitor.cookie)).state;
+  expect((await app.inject({ url: '/api/bootstrap', headers: { ...headers(visitor), 'x-actor-id': account.id } })).statusCode).toBe(401);
+  expect((await readHenry(app, visitor)).displayName).toBe('Henry Otim');
 });
 
 it('drains an admitted write before switching and rejects an overlapping reset without blocking another visitor', async () => {

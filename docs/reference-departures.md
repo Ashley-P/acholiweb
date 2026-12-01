@@ -1,8 +1,8 @@
 # Reference departures and prototype limits
 
-## Public visitor demonstration, 0.12.0
+## Public visitor demonstration
 
-The public journey uses a single invented member, private disposable registries and a fixed illustrative count of 12,864 views. Henry’s incoming/outgoing request examples and the extended-family bridge exist in the public seed. The original internal fixtures remain available for operator review. Restoring real registration, verified ownership and persistent shared records belongs to a separately approved hosted service. Replace the dummy count with hosting analytics when that work is approved. Configure the owner’s feedback inbox with `DEMO_FEEDBACK_ADDRESS` when supplied.
+The public journey starts as Henry Otim and uses private disposable registries and a fixed illustrative count of 12,864 views. Visitors can create invented demo accounts in their own datasets. Henry’s incoming/outgoing request examples and the extended-family bridge exist in the public seed. The original internal fixtures remain available for operator review. Real registration, verified ownership and persistent shared records belong to the hosted service. Replace the dummy count with hosting analytics when that work is approved. Configure the owner’s feedback inbox with `DEMO_FEEDBACK_ADDRESS` when supplied.
 
 The [accepted prototype handoff](<design/Design Handoff - AcholiWeb Local Prototype.md>) overrides the supplied HTML v0.8 and Word SRS v0.3. The SRS was read through its OOXML paragraphs/tables with the documents skill; no layout assessment or document edit was needed. Relevant sections were population/family fields (4.1), skills/business discovery (4.2), input validation (7) and requester-specific disclosure (9).
 
