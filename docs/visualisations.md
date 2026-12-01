@@ -8,6 +8,8 @@ The internal operator workspace opens the Diaspora globe. The top bar switches b
 
 ## Family Explorer controls
 
+In the public demo, open a profile in **People & Families** and choose **Show relationship in Family Explorer** under **How you’re related**. Family Explorer starts at Henry Otim, reveals the recorded steps through collapsed branches, and brings the selected person’s card into view with keyboard focus. The highlighted cards and connectors follow the profile’s order and use the current permitted names, including anonymous labels. The shortcut clears scene filters and any carried group set to **Show only these people** so the complete route can be revealed. If a step is unavailable in the current registry, the explorer shows a message. Henry’s own profile and profiles without a recorded path have no shortcut.
+
 In **Generations** or **Radial**, hold the main mouse button on the diagram background or a person card and drag in any direction. The cursor becomes a closed hand while panning. A click selects a card. Use its **+** or **−** to open or close a branch while keeping that card in view. Scroll the mouse wheel up to zoom in and down to zoom out, centred at the pointer. On a phone, swipe with one finger to pan or pinch with two fingers to zoom around their midpoint. Tab to the diagram controls or to a card and press Enter to activate it. **Fit tree** brings the whole visible diagram into view, and **Centre on this person** starts a new tree around the selection.
 
 In **Generations**, arrows point from a recorded parent to a child. Solid partnership lines show current spouses and dashed partnership lines show past spouses. A child can have separate arrows from parents who are already shown in the immediate family. A dashed card labelled **Repeat** shows the same permitted name and record ID on another branch. Select it to inspect the person through that branch. In both arrangements the selected card and its connecting path are highlighted. The inspector’s **How you’re related** explanation starts from Henry, including links through collapsed branches.
@@ -54,3 +56,17 @@ The immersive scenes load MapLibre GL JS for the globe and Three.js for the gala
 [Seven-view Population trial](seven-view-trial.md)
 
 [Group carrying and Community network Population trial](group-carry-trial.md)
+
+## Recorded route verification
+
+On 1 December 2026, three focused headless Chromium journeys used disposable public demo registries.
+
+- **Scenario, emulated phone at 390 × 844.** Touch opened David Ogena’s profile from People & Families and activated the shortcut. David had selection and focus. The rendered diagram showed David, Henry Otim and the highlighted Parent connector together. Henry’s profile offered no shortcut.
+- **Extended family, desktop keyboard.** A prior search filter showed only Henry. The shortcut revealed all seven recorded steps to Alex Oceng and focused his card. Fit tree showed the whole trace at overview scale. The route to **Private minor** retained the permitted label, highlighted the connector to the route card where Daniel Ocen also had a repeat appearance, and stayed traced in Radial. The disconnected profile offered no shortcut.
+- **Stale route.** A test removed the recorded Parent link from the visualisation response. Family Explorer showed the unavailable message and omitted the route and destination selection.
+
+The [focused run summary](../.scratch/verification/2026-12-01T04-13-25.055Z-e10b0fcf-5aef-4efc-a5e8-cc83e85eba2a/summary.json) and [browser captures](../.scratch/browser-results/4cad4c9a-3ed6-4ff3-b554-fdd2f54355d4/) are local working artifacts. The captures show Scenario phone arrival, Extended family arrival and Fit tree, and the anonymous route in Radial.
+
+The integrated `npm run verify -- check` passed in 2 minutes 55 seconds. Typecheck, all 81 Vitest checks, the client build and all 76 headless Playwright journeys passed, including the existing mouse drag, wheel zoom, swipe and pinch checks. [Complete run summary](../.scratch/verification/2026-12-01T04-14-00.935Z-838563b1-626a-4205-8e8f-9045699697bc/summary.json)
+
+**Physical-device checks pending.** Confirm tap, one-finger pan and pinch on a physical phone, and review legibility at the intended screen sizes.

@@ -26,6 +26,7 @@
 .henry-connection li { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 5px; font-size: .85rem; }
 .henry-connection small { color: var(--muted); }
 .henry-connection small::before { content: '→ '; }
+.henry-connection .button { margin-block-start: 12px; }
 @media (min-width: 761px) {
   .visitor-app .rail { overflow: hidden; height: 100dvh; padding-block: 18px 12px; }
   .visitor-app .rail .brand { padding-bottom: 18px; }

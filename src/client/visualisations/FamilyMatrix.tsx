@@ -10,6 +10,10 @@ const mouseDragThreshold = 5;
 const minimumZoom = 0.5;
 const maximumZoom = 2;
 
+function approachOffset(distance: number, extent: number) {
+  return Math.max(-extent / 5, Math.min(extent / 5, distance / 2));
+}
+
 type ViewAnchor = { x: number; y: number } & (
   { key: string } | { diagramX: number; diagramY: number; zoom: number }
 );
@@ -24,7 +28,7 @@ interface PanGesture {
 }
 
 function FamilyExplorer(props: ViewProps) {
-  const { data, people, selectedId, settings, setting, selectPerson } = props;
+  const { data, people, selectedId, settings, setting, selectPerson, recordedRoute } = props;
   const index = useMemo(() => familyIndex(data.relationships), [data.relationships]);
   const eligible = useMemo(() => new Map(people.map((p) => [p.id, p])), [people]);
   const root = eligible.get(settings.focus) || eligible.get(props.visitorPersonId || '') || people[0];
@@ -35,16 +39,18 @@ function FamilyExplorer(props: ViewProps) {
   );
   const radial = settings.arrangement === 'radial';
   const chart = useMemo(
-    () => (root ? familyDiagram(familyBranches(root, eligible, index, expanded, settings), radial, index) : undefined),
-    [root, eligible, index, expanded, settings, radial],
+    () => (root ? familyDiagram(familyBranches(root, eligible, index, expanded, settings, recordedRoute), radial, index) : undefined),
+    [root, eligible, index, expanded, settings, radial, recordedRoute],
   );
   const nodes = chart?.nodes;
   const active = (
+    nodes?.find(n => n.branch.routeStep !== undefined && n.branch.person.id === selectedId) ??
     nodes?.find((n) => n.branch.key === settings.familyPath && n.branch.person.id === selectedId) ??
     nodes?.find((n) => n.branch.person.id === selectedId) ??
     nodes?.[0]
   )?.branch;
   const viewport = useRef<HTMLDivElement>(null);
+  const paper = useRef<HTMLElement>(null);
   const gesture = useRef<PanGesture | null>(null);
   const suppressClick = useRef(false);
   const [panning, setPanning] = useState(false);
@@ -85,6 +91,7 @@ function FamilyExplorer(props: ViewProps) {
   const anchor = useRef<ViewAnchor | null>(null);
   const pinchDistance = useRef<number | null>(null);
   const visibleRoot = useRef('');
+  const arrivedRoute = useRef<typeof recordedRoute>(undefined);
   const fit = chart
     ? Math.min(1.45, Math.max(1, size.width - 28) / chart.width, Math.max(1, size.height - 30) / chart.height)
     : 1;
@@ -122,14 +129,26 @@ function FamilyExplorer(props: ViewProps) {
       return;
     }
     const cameraHome = [root.id, radial, props.resetKey, settings.arrival].join('/');
-    if (visibleRoot.current !== cameraHome) {
+    const area = viewport.current;
+    const routeArrival = recordedRoute && arrivedRoute.current !== recordedRoute;
+    if (routeArrival && area && (size.width !== area.clientWidth || size.height !== area.clientHeight)) return;
+    if (visibleRoot.current !== cameraHome || routeArrival) {
       visibleRoot.current = cameraHome;
-      const area = viewport.current;
       if (area) {
         const target = props.visitorPersonId && settings.treeZoom !== 'fit'
           ? nodes?.find(n => n.branch.key === active?.key) : undefined;
         area.scrollLeft = (target?.x ?? chart.width / 2) * zoom;
         area.scrollTop = (target?.y ?? chart.height / 2) * zoom;
+        if (routeArrival && target) {
+          const previous = nodes?.find(n => n.branch.routeStep === recordedRoute.length - 2);
+          if (previous) {
+            area.scrollLeft += approachOffset((previous.x - target.x) * zoom, size.width);
+            area.scrollTop += approachOffset((previous.y - target.y) * zoom, size.height);
+          }
+          arrivedRoute.current = recordedRoute;
+          keyButton(target.branch.key)?.querySelector('button')?.focus({ preventScroll: true });
+          paper.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
       }
     }
     if (anchor.current) {
@@ -137,14 +156,13 @@ function FamilyExplorer(props: ViewProps) {
       const point = 'key' in old
         ? nodes?.find((n) => n.branch.key === old.key)
         : { x: old.diagramX, y: old.diagramY };
-      const area = viewport.current;
       if (point && area) {
         area.scrollLeft = size.width / 2 + point.x * zoom - old.x;
         area.scrollTop = size.height / 2 + point.y * zoom - old.y;
       }
       anchor.current = null;
     }
-  }, [chart, root?.id, selectedId, zoom, size, radial, props.resetKey]);
+  }, [chart, root?.id, selectedId, zoom, size, radial, props.resetKey, recordedRoute, active?.key, settings.arrival]);
   useLayoutEffect(() => {
     const element = viewport.current;
     if (!element) return;
@@ -232,15 +250,21 @@ function FamilyExplorer(props: ViewProps) {
   }
   if (!chart || !active || !root) return <p className="kin-empty">No people match these filters.</p>;
   const onTrail = (key: string) => active.key === key || active.key.startsWith(key + '/');
-  const wires = [...chart.wires].sort((a, b) => Number(onTrail(a.key)) - Number(onTrail(b.key)));
+  const wires = chart.wires.map(wire => {
+    // A connector between reused cards can have a different key from its endpoint.
+    const routeStep = wire.key === wire.to.branch.key ? wire.to.branch.routeStep : undefined;
+    return { ...wire, routeStep, traced: recordedRoute ? routeStep !== undefined : onTrail(wire.key) };
+  }).sort((a, b) => Number(a.traced) - Number(b.traced));
   const hasRepeats = chart.nodes.some(({ branch }) => branch.referenceTo);
   return (
-    <section className="family-paper" aria-label="Family explorer diagram">
+    <section ref={paper} className="family-paper" aria-label="Family explorer diagram">
       <header className="kin-command">
         <div>
           <h2>Family of {root.displayName}</h2>
           <p aria-live="polite">
-            {active.key === root.id ? 'Starting person' : active.path + ' · ' + active.person.displayName}
+            {props.recordedRouteUnavailable ? 'This recorded route is no longer available. Check the person’s profile.'
+              : recordedRoute ? 'Recorded route · ' + active.person.displayName
+              : active.key === root.id ? 'Starting person' : active.path + ' · ' + active.person.displayName}
           </p>
         </div>
         <div className="kin-tools">
@@ -296,18 +320,19 @@ function FamilyExplorer(props: ViewProps) {
             }}
           >
             <svg width={chart.width} height={chart.height} aria-hidden="true" className="kin-wires">
-              {wires.map(({ key, from, to, type, path }) => (
+              {wires.map(({ key, from, to, type, path, routeStep, traced }) => (
                 <g key={key} className={radial ? undefined : type}
-                  data-from={from.branch.person.id} data-to={to.branch.person.id} data-link={type}>
+                  data-from={from.branch.person.id} data-to={to.branch.person.id} data-link={type}
+                  data-route-step={routeStep}>
                   {!radial && <path d={path} className="kin-wire-clearance" />}
-                  <path d={path} className={onTrail(key) ? 'traced' : undefined} />
+                  <path d={path} className={traced ? 'traced' : undefined} />
                 </g>
               ))}
             </svg>
             {chart.nodes.map(({ branch, x, y }) => {
               const label = branch.person.displayName + ' ' + branch.person.id;
               const carried = props.highlighted?.has(branch.person.id);
-              const traced = onTrail(branch.key);
+              const traced = recordedRoute ? branch.routeStep !== undefined : onTrail(branch.key);
               return (
                 <div
                   key={branch.key}
@@ -320,6 +345,7 @@ function FamilyExplorer(props: ViewProps) {
                   }
                   data-branch={branch.key}
                   data-reference-to={branch.referenceTo}
+                  data-route-step={branch.routeStep}
                   style={{
                     left: x - cardWidth / 2,
                     top: y - cardHeight / 2,

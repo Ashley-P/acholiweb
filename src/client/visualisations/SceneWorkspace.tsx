@@ -111,7 +111,7 @@ export function SceneWorkspace(props: Props) {
     };
   }, [panel]);
   useEffect(() => {
-    if (person || group) {
+    if ((person || group) && !scene.recordedRoute) {
       inspector.current?.focus({ preventScroll: true });
       inspector.current?.scrollTo(0, 0);
       if (props.narrow) inspector.current?.scrollIntoView({ block: 'start' });

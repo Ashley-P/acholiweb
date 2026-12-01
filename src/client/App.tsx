@@ -1,11 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent } from 'react';
-import { APP_VERSION, type Bootstrap } from '../shared/contracts';
+import { APP_VERSION, type Bootstrap, type FamilyConnection } from '../shared/contracts';
 import type { Inbox } from '../shared/consent-contracts';
 import type { RegistryId, RegistrySelection } from '../shared/registry-contracts';
 import { adoptRegistrySelection, fetchRegistrySelection, getRegistrySelection, RequestError, request, selectRegistry, useRegistrySelection, useResource } from './api';
 import { Avatar, Badge, Modal, State } from './ui';
 import { Visualisations } from './visualisations/Visualisations';
-import { freshExploration } from './visualisations/workspace';
+import { emptyFilters, freshExploration } from './visualisations/workspace';
 import { Overview } from './Overview';
 import { readingAtLocation, readingHref, readingPages, type ReadingPage } from './reading';
 import { applyTheme, setThemePreference, storedTheme, type Theme } from './theme';
@@ -296,6 +296,35 @@ export function App() {
     setPersonId(ownProfile ? undefined : id);
     setSection(ownProfile ? 'profile' : 'people');
   }
+  function openRecordedRoute(path: FamilyConnection['path']) {
+    const root = path[0]?.id;
+    const destination = path.at(-1)?.id;
+    if (!publicDemo || !root || root !== bootstrap?.actor.personId || !destination
+      || destination === root || destination !== personId || !guard()) return;
+    changeReading();
+    setMenuOpen(false); setTour(false); setFromVisuals(false);
+    setSection('visualisations'); setPersonId(undefined); setActionError('');
+    document.getElementById('main')?.focus({ preventScroll: true });
+    setExploration(previous => ({
+      ...previous,
+      view: 'Family explorer',
+      selectedId: destination,
+      filters: emptyFilters,
+      inspection: undefined,
+      carried: previous.carried?.mode === 'only' ? undefined : previous.carried,
+      recordedRoute: path.map(({ id, via }) => ({ id, via })),
+      settings: {
+        ...previous.settings,
+        'Family explorer': {
+          ...previous.settings['Family explorer'],
+          focus: root,
+          familyPath: '',
+          treeZoom: '',
+        },
+      },
+    }));
+    window.scrollTo(0, 0);
+  }
   const helpTopic = reading ? 'overview' : section === 'admin' || section === 'credits' || section === 'whatsNew' ? undefined : section;
   const supportPage = section === 'whatsNew' ? <WhatsNew /> : section === 'credits' ? <Credits /> : undefined;
   const inlinePerson = editor?.kind === 'person' ? editor.person : undefined;
@@ -399,7 +428,7 @@ export function App() {
             {section === 'overview' && <Overview startTour={startTour} {...pageProps} switchActor={switchActor} openSection={next => navigate(next, true)} readLink={readLink} browsePlace={(field, value) => { navigate('people'); setQuery(''); setPlaceFacet({ field, value }); }} browseWork={(field, value) => { navigate('work'); setWorkQuery(''); setWorkFacet({ field, value }); }} />}
             {section === 'visualisations' && <Visualisations visitorPersonId={publicDemo ? bootstrap.actor.personId : undefined} tour={tour} endTour={() => setTour(false)} {...pageProps} exploration={exploration} update={setExploration} revalidate={revalidate} validated={()=>setRevalidate(false)} />}
             {section === 'profile' && <Profile {...pageProps} personId={bootstrap.actor.personId} backLabel={fromVisuals ? 'Back to Visualisations' : undefined} back={() => navigate(fromVisuals ? 'visualisations' : 'people')} />}
-            {section === 'people' && <People {...pageProps} personId={personId} query={query} setQuery={setQuery} facet={placeFacet} clearFacet={() => setPlaceFacet(undefined)} backLabel={fromVisuals ? 'Back to Visualisations' : undefined} back={() => { if (fromVisuals) navigate('visualisations'); else if (guard()) setPersonId(undefined); }} />}
+            {section === 'people' && <People {...pageProps} personId={personId} openRoute={openRecordedRoute} query={query} setQuery={setQuery} facet={placeFacet} clearFacet={() => setPlaceFacet(undefined)} backLabel={fromVisuals ? 'Back to Visualisations' : undefined} back={() => { if (fromVisuals) navigate('visualisations'); else if (guard()) setPersonId(undefined); }} />}
             {section === 'work' && <Work {...pageProps} query={workQuery} setQuery={setWorkQuery} facet={workFacet} clearFacet={() => setWorkFacet(undefined)} />}
             {section === 'requests' && <Requests {...pageProps} />}
             {section === 'admin' && <><div className="page-heading"><div><span className="eyebrow">DEMO TOOLS</span><h1>Demo administration</h1><p>Review records, reassign stewardship, or restore the original baseline.</p></div></div><div className="two-columns"><section className="panel"><h2>Record stewardship</h2><p>Open a person without an account from the directory to assign their record steward. Account holders control their own records.</p><button className="button secondary" onClick={() => navigate('people')}>Browse people</button></section><section className="panel danger-panel"><h2>Restore {activeRegistry?.label || 'the active registry'}</h2><p>Reset removes all experimental changes, new accounts, requests and grants. The complete baseline for {activeRegistry?.label || 'the active registry'} is restored. The other registry is unchanged.</p><p className="help-text">Baseline version {activeRegistry?.baselineVersion ?? bootstrap.baselineVersion} · {activeRegistry?.baselinePeople.toLocaleString()} people</p><button className="button danger" onClick={() => pageProps.edit({ kind: 'reset' })}>Reset demo</button></section></div></>}

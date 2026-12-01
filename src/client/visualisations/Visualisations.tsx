@@ -6,6 +6,7 @@ import { emptyFilters, matches, places, revalidateGroup, responsiveViews, views,
 import { CarriedStatus, ExploreGroup, type Carry } from './GroupControls';
 import { AnalyticalView } from './AnalyticalView';
 import { SceneWorkspace } from './SceneWorkspace';
+import { validRecordedRoute } from './family-tree';
 import './visualisations.css';
 
 const Atlas = lazy(() => import('./Atlas').then((m) => ({ default: m.Atlas })));
@@ -136,7 +137,14 @@ function Explorer({
     [carried?.mode, carriedMembers],
   );
   const groupMembers = useMemo(() => group ? people.filter(p => group.ids.has(p.id)) : [], [group, people]);
-  const person = people.find((p) => p.id === x.selectedId);
+  const requestedRoute = x.view === 'Family explorer' ? x.recordedRoute : undefined;
+  const recordedRoute = useMemo(() =>
+    requestedRoute && requestedRoute.at(-1)?.id === x.selectedId && validRecordedRoute(requestedRoute, data, visitorPersonId)
+      ? requestedRoute : undefined,
+    [requestedRoute, x.selectedId, data, visitorPersonId],
+  );
+  const routeUnavailable = Boolean(requestedRoute && !recordedRoute);
+  const person = routeUnavailable ? undefined : people.find((p) => p.id === x.selectedId);
   useEffect(() => {
     if (JSON.stringify(filters) !== JSON.stringify(x.filters) || (x.selectedId && !person))
       update((s) => ({ ...s, filters, selectedId: person?.id || '' }));
@@ -168,20 +176,20 @@ function Explorer({
   const go: ViewProps['go'] = (view) => {
     if (tour && view !== x.view) endTour?.();
     update((s) => ({
-      ...s, view, inspection: undefined,
+      ...s, view, inspection: undefined, recordedRoute: view === s.view ? s.recordedRoute : undefined,
       selectedId: view === 'Community network' && s.view !== view ? '' : s.selectedId,
     }));
   };
   const orbital = x.view === 'Diaspora globe' || x.view === 'Community galaxy';
   function selectPerson(id: string) {
-    update((s) => ({ ...s, selectedId: id, inspection: !orbital && s.inspection?.ids.has(id) ? s.inspection : undefined }));
+    update((s) => ({ ...s, selectedId: id, recordedRoute: undefined, inspection: !orbital && s.inspection?.ids.has(id) ? s.inspection : undefined }));
     requestAnimationFrame(() => detailPanel.current?.focus());
   }
   const carry: Carry = (view, mode) => {
     if (!group || !groupMembers.length) return;
     const anonymousIds = new Set(data.people.filter(p => p.identityHidden && group.ids.has(p.id)).map(p => p.id));
     update(s => ({
-      ...s, view, inspection: undefined, selectedId: '',
+      ...s, view, inspection: undefined, selectedId: '', recordedRoute: undefined,
       carried: { title: group.title, ids: group.ids, projectionId: group.projectionId, mode, anonymousIds,
         lostMembers: group.ids === carried?.ids ? carried.lostMembers : undefined },
     }));
@@ -190,7 +198,7 @@ function Explorer({
   function inspectCarried() {
     if (!carried) return;
     const { title, ids, projectionId } = carried;
-    update(s => ({ ...s, selectedId: '', inspection: { title, ids, projectionId } }));
+    update(s => ({ ...s, selectedId: '', recordedRoute: undefined, inspection: { title, ids, projectionId } }));
     requestAnimationFrame(() => groupPanel.current?.focus());
   }
   const carriedStatus = carried && <CarriedStatus group={carried} count={carriedMembers.length}
@@ -207,10 +215,12 @@ function Explorer({
     view: x.view,
     selectedId: person?.id || '',
     visitorPersonId,
+    recordedRoute,
+    recordedRouteUnavailable: routeUnavailable,
     findSequence,
     selectPerson,
     clearInspection: () => update(s => ({
-      ...s, inspection: undefined, selectedId: '',
+      ...s, inspection: undefined, selectedId: '', recordedRoute: undefined,
       settings: s.view === 'Community galaxy'
         ? {...s.settings, [s.view]: {...s.settings[s.view], group: ''}}
         : s.settings,
@@ -233,7 +243,7 @@ function Explorer({
   };
   const unavailable = narrow && !responsiveViews.includes(x.view);
   const setFilter = (key: keyof typeof filters, value: string) =>
-    update((s) => ({ ...s, inspection: undefined, filters: { ...s.filters, [key]: value } }));
+    update((s) => ({ ...s, inspection: undefined, recordedRoute: undefined, filters: { ...s.filters, [key]: value } }));
   function findYourself() {
     if (!visitorPersonId) return;
     setFindSequence(n => n + 1);
@@ -257,7 +267,7 @@ function Explorer({
       expanded.add(fromId);
       const limitKey = 'limit-' + currentPath.join('/');
       return {
-        ...s, view: 'Family explorer', selectedId: id, inspection: undefined,
+        ...s, view: 'Family explorer', selectedId: id, inspection: undefined, recordedRoute: undefined,
         settings: { ...s.settings, 'Family explorer': {
           ...previous, focus: root, familyPath: nextPath.join('/'),
           [expandedKey]: JSON.stringify([...expanded]),
@@ -279,7 +289,7 @@ function Explorer({
       toggleMotion={()=>update(s=>({...s,paused:!s.paused}))}
       reset={()=>{
         setResetKey(k=>k+1);
-        update(s=>({...s,selectedId:'',inspection:undefined,
+        update(s=>({...s,selectedId:'',inspection:undefined,recordedRoute:undefined,
           settings:{...s.settings,[s.view]:orbital ? resetPosition(s.settings[s.view] || {}) : {}}}));
       }}
     ><Scene key={x.view} {...scene} /></SceneWorkspace>;

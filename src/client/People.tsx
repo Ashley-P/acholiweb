@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Family, Person } from '../shared/contracts';
+import type { Family, FamilyConnection, Person } from '../shared/contracts';
 import { request, useResource } from './api';
 import { Avatar, Badge, Empty, State } from './ui';
 import type { PageProps, PlaceFacet } from './types';
@@ -7,7 +7,9 @@ import { HenryConnection } from './HenryConnection';
 import { InlinePersonEditor } from './InlinePersonEditor';
 import { Associations } from './Associations';
 
-export function People(props: PageProps & { personId?: string; query: string; setQuery: (query: string) => void; backLabel?: string; back: () => void; facet?: PlaceFacet; clearFacet: () => void }) {
+type OpenRoute = (path: FamilyConnection['path']) => void;
+
+export function People(props: PageProps & { personId?: string; openRoute?: OpenRoute; query: string; setQuery: (query: string) => void; backLabel?: string; back: () => void; facet?: PlaceFacet; clearFacet: () => void }) {
   const { personId, actor, revision, query, setQuery, edit } = props;
   const [limit, setLimit] = useState(30);
   const [onlyOwned, setOnlyOwned] = useState(false);
@@ -25,7 +27,7 @@ export function People(props: PageProps & { personId?: string; query: string; se
   </>;
 }
 
-export function Profile(props: PageProps & { personId: string; backLabel?: string; back: () => void }) {
+export function Profile(props: PageProps & { personId: string; openRoute?: OpenRoute; backLabel?: string; back: () => void }) {
   const { actor, revision, personId, bootstrap, edit, openPerson, changed } = props;
   const personState = useResource<Person>(actor, `/people/${personId}`, revision);
   const familyState = useResource<Family>(actor, `/family/${personId}`, revision);
@@ -41,7 +43,7 @@ export function Profile(props: PageProps & { personId: string; backLabel?: strin
   }
   return <><button className="back-button" onClick={props.back}>← {props.backLabel || 'Back to people'}</button><State loading={personState.loading} error={personState.error}>{person && <>
     <section className="profile-hero"><Avatar name={person.displayName} private={person.identityHidden} /><div><div className="profile-badges"><Badge tone="green">{person.accountId ? 'Member account' : 'Person-only record'}</Badge>{person.canEdit && <Badge tone="gold">You can edit this record</Badge>}</div><h1>{person.displayName}</h1><p>{person.identityHidden ? 'This identity is restricted.' : person.residence || 'Residence not recorded'} <span className="dot-separator">·</span> <span className="record-number">{person.id}</span></p></div><div className="profile-actions">{person.canEdit && <button data-edit-person={person.id} className="button primary" disabled={props.inlineEdit?.personId === person.id} onClick={() => edit({ kind: 'person', person })}>Edit person</button>}{!bootstrap.publicDemo && !person.accountId && !person.identityHidden && <button className="button secondary" onClick={() => edit({ kind: 'account', person })}>Create linked account</button>}</div></section>
-    {bootstrap.publicDemo && <HenryConnection actor={actor} personId={personId} revision={revision} />}
+    {bootstrap.publicDemo && <HenryConnection actor={actor} personId={personId} revision={revision} openRoute={props.openRoute} />}
     {props.inlineEdit?.personId === person.id && <InlinePersonEditor actor={actor} bootstrap={bootstrap} person={person} editing={props.inlineEdit} />}
     <div className="two-columns profile-details"><section className="panel"><div className="panel-heading"><h2>About this person</h2><span aria-hidden="true" className="chart-symbol">◉</span></div>{person.identityHidden ? <div className="private-message"><span aria-hidden="true">◇</span><h3>Identity protected</h3><p>Minor identities are shared only with approved accounts. Contact information has its own separate permissions.</p><button className="button secondary" onClick={() => edit({ kind: 'request', person, field: 'identity' })}>Request identity access</button></div> : <dl className="details-list"><div><dt>Birth year</dt><dd>{person.birthYear ?? 'Not recorded'}</dd></div><div><dt>Current residence</dt><dd>{person.residence || 'Not recorded'}</dd></div><div><dt>Ancestral / home area</dt><dd>{person.homeArea || 'Not recorded'}</dd></div><div><dt>Birthplace</dt><dd>{person.birthplace || 'Not recorded'}</dd></div>{person.isChild && person.birthYear == null && <div><dt>Age status</dt><dd>Child with uncertain age</dd></div>}</dl>}{person.canEdit && !person.accountId && <div className="steward-line"><small>{person.stewardId === actor ? 'You steward this person' : `Steward: ${bootstrap.accounts.find(account => account.id === person.stewardId)?.label || person.stewardId || 'Not assigned'}`}</small>{bootstrap.actor.admin && <button className="text-button" onClick={() => edit({ kind: 'steward', person })}>Reassign steward</button>}</div>}</section>
     <section className="panel"><div className="panel-heading"><h2>Contact & professional details</h2><Badge tone="muted">Shared by choice</Badge></div>{person.canEdit && <button className="button secondary" onClick={() => edit({ kind: 'share', person })}>Share information</button>}<dl className="details-list contact-list">{(['email', 'phone'] as const).map(field => <div key={field}><dt>{field === 'email' ? 'Email' : 'Phone'}</dt><dd>{person.restricted.includes(field) ? <><span className="muted-text">Restricted</span><button className="text-button" onClick={() => edit({ kind: 'request', person, field })}>Request access</button></> : person[field] || 'Not recorded'}</dd></div>)}</dl>{!person.identityHidden && <><div className="skills-list">{person.skills?.length ? person.skills.map(skill => <Badge key={skill}>{skill}</Badge>) : <span className="muted-text">No skills recorded</span>}</div>{person.skills?.length ? <p className="availability"><span className={person.available ? 'available-dot' : 'unavailable-dot'} />{person.available ? 'Available now' : 'Not currently available'}</p> : null}{person.canEdit && <><button className="button secondary" disabled={!bootstrap.actor.subscriber} onClick={() => edit({ kind: 'professional', person })}>Edit professional profile</button>{!bootstrap.actor.subscriber && <p className="help-text">Turn on the demo subscription to edit skills. Your saved profile remains visible.</p>}</>}</>}</section></div>

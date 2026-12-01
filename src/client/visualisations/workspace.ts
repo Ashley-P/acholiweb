@@ -1,4 +1,7 @@
 import type { VisualPerson, VisualisationSnapshot } from '../../shared/visualisation-contracts';
+import type { FamilyConnection } from '../../shared/contracts';
+
+export type RecordedRoute = ReadonlyArray<Pick<FamilyConnection['path'][number], 'id' | 'via'>>;
 export const views = [
   'Comparisons',
   'World map',
@@ -57,6 +60,8 @@ export interface ViewProps {
   carrying?: boolean;
   selectedId: string;
   visitorPersonId?: string;
+  recordedRoute?: RecordedRoute;
+  recordedRouteUnavailable?: boolean;
   findSequence?: number;
   selectPerson: (id: string) => void;
   clearInspection: () => void;
@@ -86,6 +91,7 @@ export function matches(p: VisualPerson, filters: Filters) {
   );
 }
 export interface Exploration {
+  recordedRoute?: RecordedRoute;
   inspection?: InspectedGroup;
   carried?: CarriedGroup;
   view: ViewName;
