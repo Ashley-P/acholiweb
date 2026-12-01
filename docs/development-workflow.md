@@ -13,12 +13,12 @@ the package scripts own the actual checks. Keep browser execution headless.
    pointer activation, first-click submission, keyboard selection and dismissal
    when applicable. A screenshot complements behavioural checks.
 4. **Iterate narrowly.** Run the affected HTTP test, browser journey or typecheck.
-   After a failure, rerun that case first; broaden once it passes. Record the exact
-   symptom and next diagnostic action. A missing runner is not a behavioural red.
-5. **Finish once.** After implementation, run the complete check. Review the fixed
-   diff against the recorded baseline, resolve findings and commit authorised work.
-   Repeat affected checks when subsequent changes or unresolved concerns justify
-   them. Recover existing results before rerunning a completed suite.
+   If a focused check fails, record the symptom and rerun that case after
+   diagnosis. Broaden coverage when the findings warrant it.
+5. **Finish with checks that match the change.** Use the verification guidance below.
+   Review the diff against the recorded baseline, resolve findings that affect the
+   delivery and commit authorised work. Reuse evidence from the current change and
+   repeat affected checks when later edits or unresolved concerns justify it.
 6. **Check handover.** Compare the running backend version with the delivered
    version. Report a mismatch or unreachable server and the restart/start action
    needed. Leave processes and the user's database unchanged.
@@ -41,6 +41,24 @@ short; it is ignored working state, not another tracked plan. Use this shape:
 When resuming, read the checkpoint and its referenced result before repeating
 exploration. Working artifacts do not replace final project documentation. Retain
 implemented, verified and human-accepted states separately.
+
+## Choosing verification
+
+Use focused checks by default. Verify the requested behaviour and the closest
+likely regression at the boundary the change affects.
+
+- **Documentation and copy.** Review the diff and check affected commands, links
+  or wording as applicable.
+- **Scoped UI or styling.** Inspect the affected view headlessly at representative
+  sizes. Exercise the affected interaction if one changed.
+- **Scoped application logic.** Run the relevant typecheck, HTTP cases or browser
+  journeys. Include a representative end-to-end path when the change crosses
+  layers.
+
+Run `npm run verify -- check` for releases, changes whose effects span multiple
+independent workflows, or when the delivery explicitly calls for it. Broaden
+focused verification when a finding points to wider impact. Report which checks
+ran and any relevant uncertainty.
 
 ## Verification evidence
 
@@ -80,11 +98,11 @@ use testInfo.outputPath under a unique .scratch/browser-results run directory.
 Install this checkout's pre-commit hook with npm run setup:hooks. It checks staged
 whitespace, then working-tree types; a different existing local hooks path is
 preserved. It never runs the full suite, reuses passing evidence or certifies the
-exact index contents. Review and complete checks remain required finishing work.
+exact index contents. Review the diff and verify the affected behaviour separately.
 The implement skill instructs the agent to commit authorised work on the current
 branch; the hook validates commits and does not create them. No push is implied.
 
-For performance work, retain one unchanged baseline, then focused stage checks
-and one complete finishing run. Compare conditions and coverage before claiming
-savings. npm run measure:registries provides separate reproducible isolated
-registry observations; see README.md. No CI job or evidence-reuse system is added.
+For performance work, retain one unchanged baseline and run focused checks on
+the affected stages. Choose final coverage using the criteria above. Compare
+conditions and coverage before claiming savings. See README.md for
+`npm run measure:registries` and its isolated registry observations.

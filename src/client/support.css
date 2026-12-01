@@ -45,7 +45,11 @@
   font-weight: 700;
   line-height: 1.45;
 }
-.site-demo-notice p:first-child { color: #c00000; }
+.site-demo-notice p:first-child {
+  color: #c00000;
+  font-size: 29px;
+  overflow-wrap: anywhere;
+}
 :root[data-theme='dark'] .site-demo-notice p:first-child { color: #ff8a80; }
 
 

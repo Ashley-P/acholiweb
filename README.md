@@ -81,8 +81,9 @@ npm run verify -- typecheck
 npm run verify
 ```
 
-The final command wraps the existing complete `check`; focused browser checks
-still need an up-to-date build. Each run prints paths to its ignored
+The final command wraps the existing complete `check`. Use focused checks for
+scoped changes and the complete check for releases or changes spanning multiple
+workflows. Each run prints paths to its ignored
 `.scratch/verification/<run>/output.log` and `summary.json`. The summary records
 command, status, exit code, timestamps and duration, plus each complete-check
 phase's status, exit code and duration. Failure stops later phases and marks them
@@ -104,7 +105,7 @@ Install the repository-local gate with `npm run setup:hooks`. It configures only
 this checkout's `.githooks` path and refuses to replace a different configured
 path. Before a commit it checks staged whitespace and typechecks the working
 tree. It does not run the full suite or establish that the exact staged content
-passed tests. Complete verification and review remain explicit finishing steps.
+passed tests. Review the diff and choose verification that matches the change.
 The gate validates a commit; the agent's implement skill/workflow instructs it
 to make the commit. No Git hook creates commits automatically.
 
