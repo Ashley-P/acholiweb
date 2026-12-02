@@ -1,4 +1,4 @@
-import{r as d,j as e,a as p}from"./index-4smkKzPO.js";const u=`<h2 class="editorial-doc-title">The Acholi — a Luo people of the Nile</h2>\r
+import{r as d,j as e,a as p}from"./index-evqbundi.js";const u=`<h2 class="editorial-doc-title">The Acholi — a Luo people of the Nile</h2>\r
 <p class="editorial-lede">The Acholi (also written Acoli) are a Nilotic people of the wider Luo (Lwo) family. Oral history traces their journey to northern Uganda from Bahr el Ghazal in today’s South Sudan. Acholiland — the Acholi sub-region of northern Uganda — continues across the border into Magwi County, South Sudan, and its sons and daughters now live across Africa, Europe, North America and beyond.</p>\r
 <div class="editorial-facts">\r
 <div class="editorial-fact"><b>≈2 million</b><span>people living in Uganda’s Acholi sub-region (2024 census)</span></div>\r
