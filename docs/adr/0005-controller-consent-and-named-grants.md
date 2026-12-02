@@ -1,5 +1,0 @@
-# Separate proposals, shared facts and named information grants
-
-The approved 16 November 2026 design extends ADR 0003's administrator-only cross-controller family editing with controller-approved proposals and explicit administrator escalation after a declined correction. Canonical family links and business associations change only through their approved transitions; pending claims never become shared facts. Either controller may mark a spouse relationship Past, and either business party may withdraw an association, because withdrawal must not depend on the other party's continued agreement.
-
-Access bundles collect one person's field requests without coupling their decisions. Explicit named grants survive changes of controller, while pending authority moves to the current controller; this preserves deliberate sharing without granting former stewards continuing automatic access. Business consent, optional role agreement and person-owned visibility are distinct: paid proposal/confirmation/role/reveal actions preserve the subscription model, while privacy reduction and withdrawal remain free.

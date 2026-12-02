@@ -9,6 +9,7 @@ export interface RegistryDescriptor {
 }
 export interface RegistrySelection {
   publicDemo?: boolean;
+  visitCount?: number;
   activeId: RegistryId; epoch: string; registries: RegistryDescriptor[];
 }
 export interface ScenarioGuideEntry {

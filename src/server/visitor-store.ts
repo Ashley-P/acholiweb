@@ -10,12 +10,14 @@ const week = 7 * 24 * 60 * 60 * 1000;
 const idleClose = 5 * 60 * 1000;
 const cookieName = 'acholi_demo';
 const digest = (token: string) => createHash('sha256').update(token).digest('hex');
+const migrations = ['001-visitors.sql', '002-visit-counter.sql'];
 interface Entry { manager: RegistryManager; leases: number; lastUse: number }
 
 /** Only server-minted IDs in this separate catalogue can own visitor directories. */
 export class VisitorStore {
   private readonly directory: string;
   private readonly db: DatabaseSync;
+  private readonly visitCookie: string;
   private readonly open = new Map<string, Entry>();
   private readonly sweepTimer: ReturnType<typeof setInterval>;
 
@@ -28,12 +30,15 @@ export class VisitorStore {
       // As for the operator registries, one backend owns this directory. A second
       // process must not clean files while the first process holds a request lease.
       this.db.exec('PRAGMA locking_mode=EXCLUSIVE; PRAGMA busy_timeout=1000; BEGIN EXCLUSIVE; COMMIT;');
-      const version = this.db.prepare('PRAGMA user_version').get()!.user_version;
-      if (version === 0) transaction(this.db, () => {
-        this.db.exec(readFileSync(new URL('../../migrations/visitor-store/001-visitors.sql', import.meta.url), 'utf8'));
-        this.db.exec('PRAGMA user_version=1');
+      const version = Number(this.db.prepare('PRAGMA user_version').get()!.user_version);
+      if (version > migrations.length) throw new Error('Unsupported visitor catalogue version.');
+      for (let index = version; index < migrations.length; index++) transaction(this.db, () => {
+        this.db.exec(readFileSync(new URL('../../migrations/visitor-store/' + migrations[index], import.meta.url), 'utf8'));
+        this.db.exec('PRAGMA user_version=' + (index + 1));
       });
-      else if (version !== 1) throw new Error('Unsupported visitor catalogue version.');
+      const counter = this.db.prepare('SELECT cookie_suffix FROM visit_counter WHERE id=1').get()!;
+      // Browser cookies are shared across ports, so each local store needs its own name.
+      this.visitCookie = 'acholi_visit_' + counter.cookie_suffix;
       this.sweep();
     } catch (error) { this.db.close(); throw error; }
     this.sweepTimer = setInterval(() => this.sweep(), 60_000);
@@ -98,6 +103,16 @@ export class VisitorStore {
         entry.leases--;
       },
     };
+  }
+
+  countVisits(cookie: string | undefined, passive: boolean) {
+    const marker = this.visitCookie + '=1';
+    const seen = cookie?.split(';').some(value => value.trim() === marker);
+    if (passive || seen) {
+      return { count: Number(this.db.prepare('SELECT total FROM visit_counter WHERE id=1').get()!.total) };
+    }
+    const { total } = this.db.prepare('UPDATE visit_counter SET total=total+1 WHERE id=1 RETURNING total').get()!;
+    return { count: Number(total), setCookie: marker + '; Path=/; HttpOnly; SameSite=Lax' };
   }
 
   close() {

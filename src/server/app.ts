@@ -6,6 +6,7 @@ import { APP_VERSION } from '../shared/contracts';
 import { Registry } from './registry';
 import { RegistryManager } from './registry-manager';
 import { VisitorStore } from './visitor-store';
+import { feedbackPath, registerFeedback, type FeedbackSettings } from './feedback';
 import { PUBLIC_ACTOR_ID } from './public-baseline';
 import { RegistryError } from './validation';
 import { text, object, keys } from './validation';
@@ -18,15 +19,13 @@ function availability(value: unknown): boolean {
   throw new RegistryError(400, 'Availability must be true or false.');
 }
 
-export function createApp(options: { dbPath?: string; seedProfile?: RegistryId; registryDirectory?: string; clientDirectory?: string; publicDemo?: boolean; now?: () => number; feedbackAddress?: string } = {}) {
+export function createApp(options: { dbPath?: string; seedProfile?: RegistryId; registryDirectory?: string; clientDirectory?: string; publicDemo?: boolean; now?: () => number; feedback?: FeedbackSettings } = {}) {
   const app = Fastify({ logger: false, bodyLimit: 64 * 1024 });
   const publicDemo = !options.dbPath && (options.publicDemo ?? true);
   const directory = options.registryDirectory ?? process.env.REGISTRY_DATA_DIR ?? resolve('data/registries');
   const fixture = options.dbPath ? new Registry(options.dbPath, options.seedProfile) : undefined;
   const operator = !fixture && !publicDemo ? new RegistryManager(directory) : undefined;
   const visitors = publicDemo ? new VisitorStore(directory, options.now) : undefined;
-  const address = options.feedbackAddress ?? process.env.DEMO_FEEDBACK_ADDRESS;
-  const feedbackAddress = address && /^[a-z0-9._+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(address) && address.trim() === address ? address : undefined;
   const visitorRequests = new WeakMap<FastifyRequest, ReturnType<VisitorStore['acquire']>>();
   const managerFor = (request: FastifyRequest) => visitorRequests.get(request)?.manager ?? operator;
   const actorId = (request: FastifyRequest) => request.headers['x-actor-id'];
@@ -59,10 +58,14 @@ export function createApp(options: { dbPath?: string; seedProfile?: RegistryId; 
   app.addHook('onRequest', async (request, reply) => {
     if (!request.url.startsWith('/api/')) return;
     reply.header('Cache-Control', 'no-store');
-    if (['POST', 'PATCH', 'PUT', 'DELETE'].includes(request.method) && request.headers.origin) {
+    const feedback = request.method === 'POST' && request.url.split('?')[0] === feedbackPath;
+    const originHeader = request.headers.origin;
+    if (feedback && originHeader && originHeader === options.feedback?.origin) return;
+    if (feedback && !originHeader) throw new RegistryError(403, 'Feedback must originate from this site.');
+    if (['POST', 'PATCH', 'PUT', 'DELETE'].includes(request.method) && originHeader) {
       let matches = false;
       try {
-        const origin = new URL(request.headers.origin);
+        const origin = new URL(originHeader);
         matches = origin.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(origin.hostname) && origin.host === request.headers.host;
       } catch { /* Invalid origins receive the same safe rejection. */ }
       if (!matches) throw new RegistryError(403, 'Demo changes must originate from this local application.');
@@ -70,7 +73,7 @@ export function createApp(options: { dbPath?: string; seedProfile?: RegistryId; 
   });
   app.addHook('onRequest', async (request, reply) => {
     const path = request.url.split('?')[0];
-    if (!path.startsWith('/api/') || path === '/api/health') return;
+    if (!path.startsWith('/api/') || path === '/api/health' || path === feedbackPath) return;
     const discovery = path === '/api/registries' && request.method === 'GET';
     if (visitors) {
       const passive = discovery && (request.query as { poll?: string }).poll === '1';
@@ -99,10 +102,17 @@ export function createApp(options: { dbPath?: string; seedProfile?: RegistryId; 
     const status = error instanceof RegistryError ? error.statusCode : known.statusCode && known.statusCode < 500 ? known.statusCode : 500;
     reply.code(status).send({ error: status < 500 ? known.message : 'The local registry could not complete that action.' });
   });
+  registerFeedback(app, options.feedback);
   app.get('/api/health', async () => ({ version: APP_VERSION }));
-  app.get('/api/bootstrap', async request => ({ ...registry(request).bootstrap(actor(request, PUBLIC_ACTOR_ID)), publicDemo, feedbackAddress, ...(contexts.get(request)?.context ? { registry: contexts.get(request)!.context } : {}) }));
+  app.get('/api/bootstrap', async request => ({ ...registry(request).bootstrap(actor(request, PUBLIC_ACTOR_ID)), publicDemo, feedbackEnabled: Boolean(options.feedback), ...(contexts.get(request)?.context ? { registry: contexts.get(request)!.context } : {}) }));
   if (!fixture) {
-    app.get('/api/registries', async request => managerFor(request)!.state());
+    app.get<{ Querystring: { poll?: string } }>('/api/registries', async (request, reply) => {
+      const selection = managerFor(request)!.state();
+      if (!visitors) return selection;
+      const visit = visitors.countVisits(request.headers.cookie, request.method !== 'GET' || request.query.poll === '1');
+      if (visit.setCookie) reply.header('Set-Cookie', visit.setCookie);
+      return { ...selection, visitCount: visit.count };
+    });
     app.post('/api/registries/select', async request => {
       const body = object(request.body); keys(body, ['id']);
       return managerFor(request)!.select(body.id, actorId(request), request.headers['x-registry-id'], request.headers['x-registry-epoch']);
