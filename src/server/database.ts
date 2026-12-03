@@ -7,7 +7,7 @@ import { isRegistryId, type RegistryId } from '../shared/registry-contracts.js';
 
 export { PLACES } from './seed.js';
 
-const migrations = [new URL('../../migrations/001-initial.sql', import.meta.url), new URL('../../migrations/002-consent-workflows.sql', import.meta.url)];
+const migrations = [new URL('../../migrations/001-initial.sql', import.meta.url), new URL('../../migrations/002-consent-workflows.sql', import.meta.url), new URL('../../migrations/003-work-opportunities.sql', import.meta.url)];
 
 export function transaction<T>(db: DatabaseSync, operation: () => T): T {
   db.exec('BEGIN IMMEDIATE');
@@ -76,7 +76,7 @@ export function resetDatabase(db: DatabaseSync, publicDemo = false, invalidateCo
   transaction(db, () => {
     // Deferred stewardship references permit the people/accounts cycle to be
     // replaced atomically without temporarily disabling foreign-key validation.
-    db.exec('DELETE FROM request_updates; DELETE FROM proposals; DELETE FROM associations; DELETE FROM grants; DELETE FROM requests; DELETE FROM businesses; DELETE FROM professions; DELETE FROM relationships; DELETE FROM accounts; DELETE FROM people; DELETE FROM meta;');
+    db.exec('DELETE FROM adverts; DELETE FROM request_updates; DELETE FROM proposals; DELETE FROM associations; DELETE FROM grants; DELETE FROM requests; DELETE FROM businesses; DELETE FROM professions; DELETE FROM relationships; DELETE FROM accounts; DELETE FROM people; DELETE FROM meta;');
     seed(db, profile, publicDemo);
     invalidateContext?.();
   });

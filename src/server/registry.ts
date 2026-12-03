@@ -6,6 +6,7 @@ import { APP_VERSION, type Account, type Person, type PersonInput, type Relation
 import { openDatabase, resetDatabase, transaction, PLACES } from './database';
 import { boolean, date, fail, keys, object, text } from './validation';
 import { ConsentWorkflow } from './consent';
+import { WorkRegistry } from './work';
 import { PUBLIC_ACTOR_ID } from './public-baseline';
 import { OVERSEAS_RESIDENCES } from './population-seed';
 import { describePath, recordedPath } from './family-connection';
@@ -29,8 +30,10 @@ const isVisitorAccount = (id: unknown): id is string => typeof id === 'string' &
 export class Registry {
   private db: DatabaseSync;
   readonly consent: ConsentWorkflow;
+  readonly work: WorkRegistry;
   constructor(path: string, profile?: RegistryId, private publicDemo = false) {
     this.db = openDatabase(path, profile, publicDemo);
+    this.work = new WorkRegistry(this.db, { people: actor => this.people(actor), businesses: actor => this.businesses(actor) });
     this.consent = new ConsentWorkflow(this.db, {
       person: personId => this.personRow(personId), actor: actorId => this.actor(actorId),
       project: (actor, person) => this.project(actor, person),

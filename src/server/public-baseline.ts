@@ -1,10 +1,12 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { PUBLIC_BASELINE_VERSIONS, type RegistryId } from '../shared/registry-contracts.js';
+import { seedWork } from './work-seed.js';
 
 export const PUBLIC_ACTOR_ID = 'a-review';
 
 /** Applied inside the seed transaction only for a new or reset private demo. */
 export function applyPublicBaseline(db: DatabaseSync, profile: RegistryId) {
+  seedWork(db);
   const request = db.prepare(`INSERT INTO requests(id, bundle_id, person_id, requester_id, field, reason, status)
     VALUES (?, ?, ?, ?, ?, ?, 'pending')`);
   request.run('req-public-contact', 'req-public-contact', 'p001', 'a-requester', 'email',
